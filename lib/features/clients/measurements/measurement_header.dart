@@ -394,7 +394,7 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
                     onTap: _pickTemplate,
                   ),
                 ],
-                if (AdminAuthService.role.canSeeInvoice) ...[
+                if (AdminAuthService.effectiveRole.canSeeInvoice) ...[
                   const SizedBox(width: 8),
                   SizedBox(
                     height: 52,

@@ -248,7 +248,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             _violet,
                             const InstallationAgendaPage(),
                           ),
-                          if (AdminAuthService.role.canSeeAnalytics)
+                          if (AdminAuthService.effectiveRole.canSeeAnalytics)
                             tile(
                               'التقارير',
                               'أرقام الشغل',
@@ -271,7 +271,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       color: _violet,
                       onTap: () => _navTo(const AdminTeamPage()),
                     ),
-                    if (AdminAuthService.role.canManageGallery)
+                    if (AdminAuthService.effectiveRole.canManageGallery)
                       _GroupRow(
                         title: 'المعرض والمحتوى',
                         subtitle: 'رفع الصور والترتيب والسلايدر',
@@ -279,7 +279,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         color: _gold,
                         onTap: () => _navTo(const GalleryHubPage()),
                       ),
-                    if (AdminAuthService.role.canManagePrices)
+                    if (AdminAuthService.effectiveRole.canManagePrices)
                       _GroupRow(
                         title: 'ثوابت الحساب',
                         subtitle: 'أسعار الفواتير',
@@ -287,7 +287,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         color: _sky,
                         onTap: () => _navTo(const PriceSettingsPage()),
                       ),
-                    if (AdminAuthService.role.canManageBackup) ...[
+                    if (AdminAuthService.effectiveRole.canManageBackup) ...[
                       _GroupRow(
                         title: 'النسخ الاحتياطي والأرشيف',
                         subtitle: 'نسخة احتياطية يدوية واسترجاع العملاء المحذوفين',
@@ -328,7 +328,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget _buildHero() {
     return _AdminHero(
       name: _adminName,
-      role: AdminAuthService.role,
+      role: AdminAuthService.effectiveRole,
       onMenuSelected: (value) {
         switch (value) {
           case 'team':

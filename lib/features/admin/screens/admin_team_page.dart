@@ -34,7 +34,10 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
   List<AdminMember> _admins = const [];
   List<AdminMember> _invites = const [];
 
-  AdminRole get _myRole => AdminAuthService.role;
+  AdminRole get _myRole => AdminAuthService.effectiveRole;
+
+  /// الدور اللي بيتعرض ويتطبق فعلاً (في وضع الأدمن الكامل = صاحب المحل).
+  AdminRole _shownRole(AdminRole stored) => AdminAuthService.effective(stored);
 
   @override
   void initState() {
@@ -259,7 +262,10 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            isOwner
+            AdminAuthService.fullAdminMode
+                ? 'كل الصلاحيات متاحة: المعرض والأسعار والتقارير والنسخ '
+                      'الاحتياطي. أي أدمن تضيفه من هنا هيبقى بنفس الصلاحيات.'
+                : isOwner
                 ? 'كل الصلاحيات متاحة لحسابك، وتقدر تضيف أدمن جديد من هنا.'
                 : 'الأدوات زي المعرض والأسعار والتقارير بتظهر حسب الدور.',
             style: TextStyle(
@@ -454,7 +460,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    _roleChip(member.role),
+                    _roleChip(_shownRole(member.role)),
                     const SizedBox(width: 6),
                     Text(
                       'مستني أول دخول',
@@ -475,16 +481,18 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
                 if (value == 'delete') _removeInvite(member);
               },
               itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'role',
-                  child: Row(
-                    children: [
-                      Icon(Icons.swap_horiz_rounded, size: 18, color: _sky),
-                      const SizedBox(width: 8),
-                      Text('تغيير الدور', style: TextStyle(color: _white)),
-                    ],
+                // تحديد الأدوار بيتأجل لحد ما نضيف عمال بصلاحيات محدودة.
+                if (!AdminAuthService.fullAdminMode)
+                  PopupMenuItem(
+                    value: 'role',
+                    child: Row(
+                      children: [
+                        Icon(Icons.swap_horiz_rounded, size: 18, color: _sky),
+                        const SizedBox(width: 8),
+                        Text('تغيير الدور', style: TextStyle(color: _white)),
+                      ],
+                    ),
                   ),
-                ),
                 PopupMenuItem(
                   value: 'delete',
                   child: Row(
@@ -508,6 +516,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
 
   Widget _adminRow(AdminMember member) {
     final isMe = member.id == AdminAuthService.currentUser?.uid;
+    final shown = _shownRole(member.role);
     final label = member.email?.isNotEmpty == true
         ? member.email!
         : 'حساب ${member.id.length > 10 ? '${member.id.substring(0, 10)}…' : member.id}';
@@ -519,12 +528,12 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: _roleColor(member.role).withValues(alpha: 0.14),
+              color: _roleColor(shown).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(
-              _roleIcon(member.role),
-              color: _roleColor(member.role),
+              _roleIcon(shown),
+              color: _roleColor(shown),
               size: 20,
             ),
           ),
@@ -547,7 +556,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    _roleChip(member.role),
+                    _roleChip(shown),
                     if (isMe) ...[
                       const SizedBox(width: 6),
                       Text(
@@ -596,7 +605,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
             '٢) هو يفتح التطبيق ويعمل حساب بنفس الإيميل (أو يسجّل دخول لو '
             'عنده حساب).\n'
             '٣) أول ما يدخل بالنت، التطبيق بيعرف إنه مدعوّ ويدخله اللوحة '
-            'بصلاحيات الدور اللي اخترته.',
+            '${AdminAuthService.fullAdminMode ? 'بكل الصلاحيات على طول.' : 'بصلاحيات الدور اللي اخترته.'}',
             style: TextStyle(
               color: AppPalette.textSoft,
               fontSize: 11.5,
@@ -689,23 +698,58 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
                         },
                       ),
                       const SizedBox(height: 16),
-                      Text(
-                        'الدور',
-                        style: TextStyle(
-                          color: _white,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
+                      if (!AdminAuthService.fullAdminMode) ...[
+                        Text(
+                          'الدور',
+                          style: TextStyle(
+                            color: _white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final option in AdminRole.values)
-                        _RoleTile(
-                          role: option,
-                          selected: role == option,
-                          description: _roleDesc(option),
-                          color: _roleColor(option),
-                          icon: _roleIcon(option),
-                          onTap: () => setDialogState(() => role = option),
+                        const SizedBox(height: 8),
+                        for (final option in AdminRole.values)
+                          _RoleTile(
+                            role: option,
+                            selected: role == option,
+                            description: _roleDesc(option),
+                            color: _roleColor(option),
+                            icon: _roleIcon(option),
+                            onTap: () => setDialogState(() => role = option),
+                          ),
+                      ] else
+                        Container(
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: _gold.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _gold.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.workspace_premium_rounded,
+                                size: 17,
+                                color: _gold,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'هيتضاف كـ«صاحب المحل» بكل الصلاحيات، '
+                                  'زي حسابك بالظبط: يشوف ويعدّل كل حاجة. '
+                                  'تحديد صلاحيات محدودة للعمال هييجي بعدين.',
+                                  style: TextStyle(
+                                    color: AppPalette.textSoft,
+                                    fontSize: 11,
+                                    height: 1.55,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                     ],
                   ),

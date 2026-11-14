@@ -82,6 +82,21 @@ void main() {
     });
   });
 
+  group('وضع الأدمن الكامل (إنت ومراتك)', () {
+    test('طول ما الوضع شغّال: كل الأدوار بتتطبق كصاحب المحل', () {
+      if (!AdminAuthService.fullAdminMode) return;
+      expect(AdminAuthService.effectiveRole, AdminRole.owner);
+      for (final stored in AdminRole.values) {
+        expect(AdminAuthService.effective(stored), AdminRole.owner);
+      }
+    });
+
+    test('لما الأدوار تتفتح للعمال: الدور المخزّن هو اللي بيتطبق', () {
+      if (AdminAuthService.fullAdminMode) return;
+      expect(AdminAuthService.effective(AdminRole.worker), AdminRole.worker);
+    });
+  });
+
   test('كل دور له اسم عربي', () {
     for (final role in AdminRole.values) {
       expect(role.label, isNotEmpty);

@@ -74,6 +74,24 @@ enum AdminRole {
 class AdminAuthService {
   AdminAuthService._();
 
+  /// وضع التشغيل الحالي: أدمن كامل بس (صاحب المحل ومراته).
+  ///
+  /// طول ما دي `true`:
+  ///  - أي حساب عضو في `admins/` أو مدعوّ بإيميله بيشوف كل حاجة (أسعار،
+  ///    معرض، نسخ احتياطي، تقارير) وبيدخل بكل الصلاحيات.
+  ///  - تحديد الأدوار في شاشة الفريق بيتخفي، والدعوات بتتحفظ كـ owner.
+  ///
+  /// لما نضيف عمال/فنيين بصلاحيات محدودة، نخليها `false` وهترجع الأدوار
+  /// المخزّنة في حقل `role` تشتغل زي ما هي من غير أي تعديل تاني.
+  static const bool fullAdminMode = true;
+
+  /// الدور الفعلي اللي بيتطبق على الواجهة والصلاحيات.
+  static AdminRole get effectiveRole => effective(role);
+
+  /// الدور اللي بيتطبق فعلاً على دور مخزّن.
+  static AdminRole effective(AdminRole stored) =>
+      fullAdminMode ? AdminRole.owner : stored;
+
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
   static User? get currentUser => _auth.currentUser;
