@@ -1,6 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
+import '../widgets/gallery_ui.dart';
 import 'featured_works_page.dart';
 import 'gallery_management_page.dart';
 import 'gallery_reorder_page.dart';
@@ -8,164 +11,442 @@ import 'promo_management_page.dart';
 import 'upload_image_page.dart';
 import 'upload_queue_page.dart';
 
-/// صفحة واحدة لكل شغل المعرض: بدل ٦ صفوف متفرقة في الداشبورد،
-/// المالك بيدخل من مكان واحد ويختار اللي عايزه.
+/// نقطة الدخول الوحيدة لكل شغل المعرض: رفع، إدارة، ترتيب، عروض، ومتابعة الرفع.
 class GalleryHubPage extends StatelessWidget {
   const GalleryHubPage({super.key});
 
-  static Color get _bg => AppPalette.bg;
-  static Color get _panel => AppPalette.panel;
-  static Color get _line => AppPalette.line;
   static Color get _gold => AppPalette.gold;
   static Color get _sky => AppPalette.sky;
   static Color get _violet => AppPalette.violet;
   static Color get _green => AppPalette.green;
-  static Color get _muted => AppPalette.muted;
-  static Color get _white => AppPalette.text;
+  static Color get _orange => AppPalette.orange;
+
+  void _open(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final items = <_HubItem>[
-      _HubItem(
-        title: 'رفع صور جديدة',
-        subtitle: 'ضيف صور للمعرض من المعرض أو الكاميرا',
-        icon: Icons.add_photo_alternate_rounded,
-        color: _gold,
-        page: const UploadImagePage(),
-      ),
-      _HubItem(
-        title: 'أحدث الأعمال',
-        subtitle: '٢٥ صورة مميزة في الواجهة الرئيسية',
-        icon: Icons.auto_awesome_rounded,
-        color: _gold,
-        page: const FeaturedWorksPage(),
-      ),
-      _HubItem(
-        title: 'إدارة المعرض',
-        subtitle: 'تعديل وحذف صور المعرض',
-        icon: Icons.collections_rounded,
-        color: _sky,
-        page: const GalleryManagementPage(),
-      ),
-      _HubItem(
-        title: 'ترتيب الصور',
-        subtitle: 'تغيير ترتيب ظهور الصور',
-        icon: Icons.swap_vert_rounded,
-        color: _violet,
-        page: const GalleryReorderPage(),
-      ),
-      _HubItem(
-        title: 'السلايدر والعروض',
-        subtitle: 'صور البانر العلوي',
-        icon: Icons.view_carousel_rounded,
-        color: _gold,
-        page: const PromoManagementPage(),
-      ),
-      _HubItem(
-        title: 'متابعة رفع الصور',
-        subtitle: 'طابور الرفع وإعادة المحاولة',
-        icon: Icons.cloud_upload_rounded,
-        color: _green,
-        page: const UploadQueuePage(),
-      ),
-    ];
-
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: AppPalette.bg,
       appBar: AppBar(
-        backgroundColor: _panel,
-        foregroundColor: _white,
+        backgroundColor: AppPalette.bg,
+        foregroundColor: AppPalette.text,
+        elevation: 0,
         title: Text(
           'المعرض والمحتوى',
           style: TextStyle(
             fontFamily: 'Cairo',
             fontWeight: FontWeight.w900,
-            color: _gold,
+            fontSize: 17,
+            color: AppPalette.text,
           ),
         ),
       ),
-      body: SafeArea(
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          itemCount: items.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, i) {
-            final item = items[i];
-            return Material(
-              color: _panel,
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => item.page)),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _line),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('gallery_images')
+            .snapshots(),
+        builder: (context, snap) {
+          final docs = snap.data?.docs ?? const [];
+          var curtains = 0;
+          var accessories = 0;
+          for (final doc in docs) {
+            if (doc.data()['category'] == 'إكسسوارات') {
+              accessories++;
+            } else {
+              curtains++;
+            }
+          }
+          final ready = snap.hasData;
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
+            children: [
+              GalleryHero(
+                title: 'المعرض والمحتوى',
+                subtitle:
+                    'من هنا ترفع صور الشغل والإكسسوارات، ترتّب ظهورها، '
+                    'وتظبّط سلايدر الواجهة — كله من مكان واحد.',
+                icon: Icons.photo_library_rounded,
+                stats: [
+                  GalleryStat(
+                    label: 'إجمالي الصور',
+                    value: ready ? '${docs.length}' : '—',
+                    color: _gold,
                   ),
-                  child: Row(
+                  GalleryStat(
+                    label: 'ستائر',
+                    value: ready ? '$curtains' : '—',
+                    color: _sky,
+                  ),
+                  GalleryStat(
+                    label: 'إكسسوارات',
+                    value: ready ? '$accessories' : '—',
+                    color: _violet,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _UploadCallToAction(
+                onTap: () => _open(context, const UploadImagePage()),
+              ),
+              const SizedBox(height: 22),
+              _sectionTitle(
+                'تنظيم المعرض',
+                'شوف الصور اللي اترفعت ورتّبها زي ما تحب',
+                Icons.tune_rounded,
+                _sky,
+              ),
+              const SizedBox(height: 10),
+              GridView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisExtent: 116,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                    ),
+                children: [
+                  _HubTile(
+                    title: 'إدارة المعرض',
+                    subtitle: 'تعديل وحذف الصور',
+                    icon: Icons.collections_rounded,
+                    color: _sky,
+                    onTap: () => _open(context, const GalleryManagementPage()),
+                  ),
+                  _HubTile(
+                    title: 'ترتيب الصور',
+                    subtitle: 'أول صورة تظهر الأول',
+                    icon: Icons.swap_vert_rounded,
+                    color: _violet,
+                    onTap: () => _open(context, const GalleryReorderPage()),
+                  ),
+                  _HubTile(
+                    title: 'أحدث الأعمال',
+                    subtitle: 'مختارات الواجهة الرئيسية',
+                    icon: Icons.auto_awesome_rounded,
+                    color: _gold,
+                    onTap: () => _open(context, const FeaturedWorksPage()),
+                  ),
+                  _HubTile(
+                    title: 'متابعة الرفع',
+                    subtitle: 'طابور الرفع وإعادة المحاولة',
+                    icon: Icons.cloud_upload_rounded,
+                    color: _green,
+                    onTap: () => _open(context, const UploadQueuePage()),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              _sectionTitle(
+                'واجهة التطبيق',
+                'الصور اللي بتظهر للعملاء أول ما يفتحوا التطبيق',
+                Icons.view_carousel_rounded,
+                _orange,
+              ),
+              const SizedBox(height: 10),
+              _HubTile(
+                title: 'السلايدر والعروض',
+                subtitle: 'صور البانر العلوي في الصفحة الرئيسية',
+                icon: Icons.view_carousel_rounded,
+                color: _orange,
+                wide: true,
+                onTap: () => _open(context, const PromoManagementPage()),
+              ),
+              const SizedBox(height: 18),
+              const _TipCard(),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _sectionTitle(
+    String title,
+    String subtitle,
+    IconData icon,
+    Color color,
+  ) {
+    return Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.13),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(icon, size: 17, color: color),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  color: AppPalette.text,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  color: AppPalette.muted,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// الكارت الذهبي الكبير: أهم إجراء في الصفحة.
+class _UploadCallToAction extends StatelessWidget {
+  const _UploadCallToAction({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: AppColors.goldGradient,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: AppPalette.gold.withValues(alpha: 0.30),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: AppColors.bgDark.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.add_photo_alternate_rounded,
+                    color: AppColors.bgDark,
+                    size: 25,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: item.color.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Icon(item.icon, color: item.color, size: 24),
-                      ),
-                      const SizedBox(width: 13),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              style: TextStyle(
-                                color: _white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14.5,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              item.subtitle,
-                              style: TextStyle(color: _muted, fontSize: 11.5),
-                            ),
-                          ],
+                      const Text(
+                        'رفع صور جديدة',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          color: AppColors.bgDark,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
-                      const Icon(
-                        Icons.chevron_left_rounded,
-                        size: 22,
-                        color: Color(0xFF64748B),
+                      const SizedBox(height: 2),
+                      Text(
+                        'ستائر أو إكسسوارات — اختار وارفع في خطوة واحدة',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          color: AppColors.bgDark.withValues(alpha: 0.78),
+                          fontSize: 11,
+                          height: 1.4,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            );
-          },
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppColors.bgDark,
+                  size: 22,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _HubItem {
-  const _HubItem({
+class _HubTile extends StatelessWidget {
+  const _HubTile({
     required this.title,
     required this.subtitle,
     required this.icon,
     required this.color,
-    required this.page,
+    required this.onTap,
+    this.wide = false,
   });
 
   final String title;
   final String subtitle;
   final IconData icon;
   final Color color;
-  final Widget page;
+  final VoidCallback onTap;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: AppPalette.panel,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppPalette.line),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: wide
+                ? Row(
+                    children: [
+                      _icon(),
+                      const SizedBox(width: 12),
+                      Expanded(child: _texts()),
+                      Icon(
+                        Icons.chevron_left_rounded,
+                        color: AppPalette.muted,
+                        size: 22,
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _icon(),
+                          const Spacer(),
+                          Icon(
+                            Icons.chevron_left_rounded,
+                            color: AppPalette.muted.withValues(alpha: 0.7),
+                            size: 19,
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      _texts(),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+    return content;
+  }
+
+  Widget _icon() {
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Icon(icon, color: color, size: 20),
+    );
+  }
+
+  Widget _texts() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            color: AppPalette.text,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            color: AppPalette.muted,
+            fontSize: 9.5,
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TipCard extends StatelessWidget {
+  const _TipCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppPalette.panel.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppPalette.line),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.lightbulb_outline_rounded,
+            size: 18,
+            color: AppPalette.gold,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              'نصيحة: ارفع ٥ إلى ١٠ صور لكل شغل من زوايا مختلفة، '
+              'وسيب أول صورة في الترتيب لأحسن لقطة — هي اللي بتظهر في '
+              'الواجهة.',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                color: AppPalette.textSoft,
+                fontSize: 11,
+                height: 1.65,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

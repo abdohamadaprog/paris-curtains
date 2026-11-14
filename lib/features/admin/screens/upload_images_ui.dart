@@ -1,350 +1,190 @@
 part of 'upload_image_page.dart';
 
-// عرض الصور المختارة ومعاينتها
+// عرض الصور المختارة ومعاينتها.
 extension _UploadImagesUi on _UploadImagePageState {
-  Widget _buildAccessoryImagesList() {
-    if (_selectedImages.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: UploadStyle.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: UploadStyle.border),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              Icons.photo_size_select_actual_outlined,
-              size: 34,
-              color: UploadStyle.textSecondary,
-            ),
-            SizedBox(height: 8),
-            Text('لسه مفيش صور مختارة', style: UploadStyle.body),
-          ],
-        ),
-      );
-    }
+  Widget _buildSelectedImages() {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: _selectedImages.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+      ),
+      itemBuilder: (context, index) {
+        final file = _selectedImages[index];
+        final type = _imageAccessoryTypes[file.path];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+        return Stack(
+          fit: StackFit.expand,
           children: [
-            Expanded(
-              child: Text('الصور وتحديد الأنواع', style: UploadStyle.heading),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-              decoration: BoxDecoration(
-                color: UploadStyle.gold.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '${_selectedImages.length} صورة',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  color: UploadStyle.goldLight,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(13),
+                onTap: _isUploading
+                    ? null
+                    : () => _isAccessoryMode
+                          ? _pickAccessoryTypeFor(file)
+                          : _previewImage(file),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _buildImagePreview(file),
+                      // تظليل خفيف تحت عشان الرقم والنوع يبانوا
+                      if (_isAccessoryMode)
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.transparent, Colors.black54],
+                              stops: [0.55, 1],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _selectedImages.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final file = _selectedImages[index];
-            final currentType = _imageAccessoryTypes[file.path];
-
-            return Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: UploadStyle.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: UploadStyle.border),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(
-                          width: 92,
-                          height: 92,
-                          child: _buildImagePreview(file),
-                        ),
-                      ),
-                      Positioned(
-                        top: 2,
-                        right: 2,
-                        child: InkWell(
-                          onTap: _isUploading
-                              ? null
-                              : () {
-                                  _rebuild(() {
-                                    final removed = _selectedImages.removeAt(
-                                      index,
-                                    );
-                                    _imageBytesCache.remove(removed.path);
-                                    _imageAccessoryTypes.remove(removed.path);
-                                  });
-                                },
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: const BoxDecoration(
-                              color: Colors.black87,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.close_rounded,
-                              size: 14,
-                              color: AppPalette.text,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+            Positioned(
+              top: 5,
+              left: 5,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.62),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Text(
+                  '${index + 1}',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: AppPalette.text,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'صورة رقم ${index + 1}',
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 12,
-                            color: UploadStyle.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          key: ValueKey('${file.path}-$currentType'),
-                          initialValue: currentType,
-                          isExpanded: true,
-                          dropdownColor: UploadStyle.surfaceLight,
-                          hint: Text(
-                            'حدد نوع الإكسسوار',
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              color: UploadStyle.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: UploadStyle.surfaceLight,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                color: currentType == null
-                                    ? UploadStyle.border
-                                    : UploadStyle.gold,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                color: UploadStyle.gold,
-                              ),
-                            ),
-                          ),
-                          icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: UploadStyle.gold,
-                          ),
-                          items: _accessoryTypes
-                              .map(
-                                (type) => DropdownMenuItem(
-                                  value: type,
-                                  child: Text(
-                                    type,
-                                    style: TextStyle(
-                                      fontFamily: 'Cairo',
-                                      color: UploadStyle.textPrimary,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: _isUploading
-                              ? null
-                              : (value) {
-                                  if (value == null) return;
-                                  _rebuild(() {
-                                    _imageAccessoryTypes[file.path] = value;
-                                    _selectedAccessoryType = value;
-                                  });
-                                },
-                        ),
-                        if (currentType != null && _selectedImages.length > 1)
-                          TextButton(
-                            onPressed: _isUploading
-                                ? null
-                                : () {
-                                    _rebuild(() {
-                                      for (final image in _selectedImages) {
-                                        _imageAccessoryTypes[image.path] =
-                                            currentType;
-                                      }
-                                      _selectedAccessoryType = currentType;
-                                    });
-                                  },
-                            child: Text(
-                              'تطبيق النوع على كل الصور',
-                              style: TextStyle(
-                                fontFamily: 'Cairo',
-                                color: UploadStyle.goldLight,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                      ],
+                ),
+              ),
+            ),
+            Positioned(
+              top: 3,
+              right: 3,
+              child: Material(
+                color: Colors.black.withValues(alpha: 0.62),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _isUploading
+                      ? null
+                      : () => _removeImage(index),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 14,
+                      color: AppPalette.text,
                     ),
                   ),
-                ],
+                ),
               ),
-            );
-          },
-        ),
-      ],
+            ),
+            if (_isAccessoryMode)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _isUploading
+                        ? null
+                        : () => _pickAccessoryTypeFor(file),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 5,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            type == null
+                                ? Icons.add_circle_outline_rounded
+                                : Icons.check_circle_rounded,
+                            size: 11,
+                            color: type == null
+                                ? AppPalette.orange
+                                : AppPalette.green,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              type ?? 'حدد النوع',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                color: type == null
+                                    ? AppPalette.amberSoft
+                                    : AppPalette.text,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildSelectedImages() {
-    if (_selectedImages.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: UploadStyle.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: UploadStyle.border),
-        ),
+  Future<void> _previewImage(XFile file) async {
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.88),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(12),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.photo_size_select_actual_outlined,
-              size: 34,
-              color: UploadStyle.textSecondary,
-            ),
-            SizedBox(height: 8),
-            Text('لسه مفيش صور مختارة', style: UploadStyle.body),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text('الصور المختارة', style: UploadStyle.heading),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-              decoration: BoxDecoration(
-                color: UploadStyle.gold.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: IconButton(
+                tooltip: 'إغلاق',
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                icon: Icon(Icons.close_rounded, color: AppPalette.text),
               ),
-              child: Text(
-                '${_selectedImages.length} صورة',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  color: UploadStyle.goldLight,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
+            ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                width: double.infinity,
+                height: MediaQuery.of(context).size.height * 0.68,
+                child: InteractiveViewer(
+                  maxScale: 4,
+                  child: _buildImagePreview(file, fit: BoxFit.contain),
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _selectedImages.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-          ),
-          itemBuilder: (context, index) {
-            final file = _selectedImages[index];
-
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(13),
-                  child: _buildImagePreview(file),
-                ),
-                Positioned(
-                  top: 5,
-                  right: 5,
-                  child: Material(
-                    color: Colors.black.withValues(alpha: 0.72),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _isUploading
-                          ? null
-                          : () {
-                              _rebuild(() {
-                                final removed = _selectedImages.removeAt(index);
-                                _imageBytesCache.remove(removed.path);
-                              });
-                            },
-                      child: Padding(
-                        padding: EdgeInsets.all(5),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 16,
-                          color: AppPalette.text,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  bottom: 5,
-                  left: 5,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '${index + 1}',
-                      style: TextStyle(color: AppPalette.text, fontSize: 11),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ],
+      ),
     );
   }
 
@@ -365,7 +205,7 @@ extension _UploadImagesUi on _UploadImagePageState {
     }.contains(_imageExtension(file));
   }
 
-  Widget _buildImagePreview(XFile file) {
+  Widget _buildImagePreview(XFile file, {BoxFit fit = BoxFit.cover}) {
     final extension = _imageExtension(file);
 
     if (extension == 'heic' || extension == 'heif') {
@@ -376,21 +216,21 @@ extension _UploadImagesUi on _UploadImagePageState {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.image_outlined, color: UploadStyle.goldLight, size: 30),
-            SizedBox(height: 6),
+            Icon(Icons.image_outlined, color: UploadStyle.goldLight, size: 26),
+            const SizedBox(height: 6),
             Text(
               'HEIC / HEIF',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: UploadStyle.textSecondary,
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: FontWeight.bold,
               ),
             ),
             Text(
               'ستظهر الصورة بعد الرفع',
               textAlign: TextAlign.center,
-              style: TextStyle(color: UploadStyle.textSecondary, fontSize: 9),
+              style: TextStyle(color: UploadStyle.textSecondary, fontSize: 8.5),
             ),
           ],
         ),
@@ -408,7 +248,7 @@ extension _UploadImagesUi on _UploadImagePageState {
         if (snapshot.hasData) {
           return Image.memory(
             snapshot.data!,
-            fit: BoxFit.cover,
+            fit: fit,
             errorBuilder: (_, _, _) => _imagePreviewError(),
           );
         }
