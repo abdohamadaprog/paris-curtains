@@ -301,6 +301,7 @@ extension _UploadSteps on _UploadImagePageState {
                       selected: common == type,
                       onTap: () => _applyUnifiedType(type),
                     ),
+                  _addTypeChip(onTap: _addAccessoryType),
                 ],
               ),
             ],
@@ -353,6 +354,41 @@ extension _UploadSteps on _UploadImagePageState {
                   color: AppPalette.gold,
                 ),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// شريحة إضافة نوع إكسسوار جديد من غير ما تسيب الصفحة.
+  Widget _addTypeChip({required VoidCallback onTap}) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _isUploading ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            color: AppPalette.gold.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppPalette.gold.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.add_rounded, size: 13, color: AppPalette.gold),
+              SizedBox(width: 3),
+              Text(
+                'نوع جديد',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppPalette.gold,
+                ),
+              ),
             ],
           ),
         ),

@@ -9,6 +9,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../data/gallery_options.dart';
 import '../services/upload_queue_service.dart';
+import '../widgets/add_option_dialog.dart';
 import '../widgets/gallery_ui.dart';
 import '../widgets/upload_widgets.dart';
 import 'upload_queue_page.dart';

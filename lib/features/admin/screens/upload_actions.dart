@@ -6,6 +6,7 @@ const String _uploadDefaultsPrefsKey = 'gallery_upload_defaults_v2';
 extension _UploadActions on _UploadImagePageState {
   Future<void> _loadDefaults() async {
     try {
+      await GalleryOptions.ensureLoaded();
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_uploadDefaultsPrefsKey);
       if (raw != null && raw.isNotEmpty) {
@@ -430,6 +431,61 @@ extension _UploadActions on _UploadImagePageState {
                                   );
                                 },
                               ),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(11),
+                              onTap: () async {
+                                final name = await showAddOptionDialog(
+                                  context,
+                                  title: 'نوع إكسسوار جديد',
+                                  subtitle:
+                                      'هيتحفظ على الجهاز ويظهر في كل مرة من '
+                                      'غير ما تضيفه تاني.',
+                                  hint: 'مثال: تراك مخفي',
+                                  existing: GalleryOptions.accessoryTypes,
+                                );
+                                if (name == null) return;
+                                await GalleryOptions.addAccessoryType(name);
+                                if (!sheetContext.mounted) return;
+                                setSheetState(() => selected = name);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppPalette.gold.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(11),
+                                  border: Border.all(
+                                    color: AppPalette.gold.withValues(
+                                      alpha: 0.55,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.add_rounded,
+                                      size: 14,
+                                      color: AppPalette.gold,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'نوع جديد',
+                                      style: TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppPalette.gold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -651,6 +707,27 @@ extension _UploadActions on _UploadImagePageState {
                                       onTap: () =>
                                           setSheet(() => heavy = option),
                                     ),
+                                  _addOptionChip(
+                                    label: 'قماش جديد',
+                                    onTap: () async {
+                                      final name = await showAddOptionDialog(
+                                        context,
+                                        title: 'قماش ثقيل جديد',
+                                        subtitle:
+                                            'هيتحفظ على الجهاز ويظهر في كل '
+                                            'مرة من غير ما تضيفه تاني.',
+                                        hint: 'مثال: قطيفة ملكي',
+                                        existing: GalleryOptions.heavyFabrics,
+                                      );
+                                      if (name == null) return;
+                                      await GalleryOptions.addFabric(
+                                        name: name,
+                                        heavy: true,
+                                      );
+                                      if (!context.mounted) return;
+                                      setSheet(() => heavy = name);
+                                    },
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 18),
@@ -668,6 +745,27 @@ extension _UploadActions on _UploadImagePageState {
                                       onTap: () =>
                                           setSheet(() => light = option),
                                     ),
+                                  _addOptionChip(
+                                    label: 'قماش جديد',
+                                    onTap: () async {
+                                      final name = await showAddOptionDialog(
+                                        context,
+                                        title: 'قماش خفيف جديد',
+                                        subtitle:
+                                            'هيتحفظ على الجهاز ويظهر في كل '
+                                            'مرة من غير ما تضيفه تاني.',
+                                        hint: 'مثال: شيفون مطرز',
+                                        existing: GalleryOptions.lightFabrics,
+                                      );
+                                      if (name == null) return;
+                                      await GalleryOptions.addFabric(
+                                        name: name,
+                                        heavy: false,
+                                      );
+                                      if (!context.mounted) return;
+                                      setSheet(() => light = name);
+                                    },
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 18),
@@ -764,6 +862,65 @@ extension _UploadActions on _UploadImagePageState {
       color: AppPalette.muted,
     ),
   );
+
+  /// شريحة "إضافة نوع جديد" جوه شيت البيانات.
+  Widget _addOptionChip({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(11),
+        onTap: _isUploading ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            color: AppPalette.gold.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: AppPalette.gold.withValues(alpha: 0.55)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.add_rounded, size: 14, color: AppPalette.gold),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppPalette.gold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// إضافة نوع إكسسوار جديد من شاشة الرفع.
+  Future<void> _addAccessoryType() async {
+    if (_isUploading) return;
+    final name = await showAddOptionDialog(
+      context,
+      title: 'نوع إكسسوار جديد',
+      subtitle: 'اكتب الاسم اللي ظهر جديد — هيفضل محفوظ في كل مرة.',
+      hint: 'مثال: تراك مخفي',
+      existing: GalleryOptions.accessoryTypes,
+    );
+    if (name == null || !mounted) return;
+    await GalleryOptions.addAccessoryType(name);
+    if (!mounted) return;
+    if (_selectedImages.isEmpty) {
+      _rebuild(() => _selectedAccessoryType = name);
+    } else {
+      // النوع الجديد هو اللي المستخدم عايزه دلوقتي — يتطبق على الكل.
+      _applyUnifiedType(name);
+    }
+  }
 
   Widget _sheetChoice({
     required String label,

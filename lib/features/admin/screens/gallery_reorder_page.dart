@@ -28,6 +28,9 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
   void initState() {
     super.initState();
     _fetchImages();
+    GalleryOptions.ensureLoaded().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _fetchImages() async {
