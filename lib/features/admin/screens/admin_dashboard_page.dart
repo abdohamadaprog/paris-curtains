@@ -21,6 +21,7 @@ import 'admin_analytics_page.dart';
 import 'gallery_hub_page.dart';
 import 'installation_agenda_page.dart';
 
+part 'dashboard_hero.dart';
 part 'dashboard_stage_strip.dart';
 part 'dashboard_widgets.dart';
 
@@ -174,14 +175,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: _buildHeader()),
+            SliverToBoxAdapter(child: _buildHero()),
             const SliverToBoxAdapter(child: SyncStatusBanner()),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _buildWelcome(),
-                  const SizedBox(height: 16),
                   _TodaySummary(
                     loading: _stageCounts == null,
                     appointments: _appointmentsToday,
@@ -318,112 +317,23 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     );
   }
 
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 12, 8, 12),
-      decoration: BoxDecoration(
-        color: _panel,
-        border: Border(bottom: BorderSide(color: _line)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: _gold.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _gold.withValues(alpha: 0.4)),
-            ),
-            child: Icon(Icons.shield_rounded, color: _gold, size: 25),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'لوحة تحكم باريس للستائر',
-                  style: TextStyle(
-                    fontFamily: 'Aref Ruqaa',
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: _gold,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'المحتوى • العملاء • التركيبات',
-                  style: TextStyle(fontSize: 11.5, color: _muted),
-                ),
-              ],
-            ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'القائمة',
-            color: _panel,
-            icon: Icon(Icons.more_vert_rounded, color: _muted),
-            onSelected: (value) {
-              switch (value) {
-                case 'search':
-                  _openSearch();
-                case 'security':
-                  _showSecurityDialog();
-                case 'home':
-                  _goHome();
-                case 'logout':
-                  _signOut();
-              }
-            },
-            itemBuilder: (_) => [
-              _menuItem('search', Icons.search_rounded, 'بحث عن عميل', _sky),
-              _menuItem(
-                'security',
-                Icons.fingerprint_rounded,
-                'أمان التطبيق (البصمة)',
-                _gold,
-              ),
-              _menuItem(
-                'home',
-                Icons.storefront_rounded,
-                'الواجهة الرئيسية',
-                _violet,
-              ),
-              _menuItem(
-                'logout',
-                Icons.logout_rounded,
-                'تسجيل الخروج',
-                AppColors.danger,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  PopupMenuItem<String> _menuItem(
-    String value,
-    IconData icon,
-    String label,
-    Color color,
-  ) {
-    return PopupMenuItem<String>(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, size: 19, color: color),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 13,
-              color: _white,
-            ),
-          ),
-        ],
-      ),
+  Widget _buildHero() {
+    return _AdminHero(
+      name: _adminName,
+      role: AdminAuthService.role,
+      onMenuSelected: (value) {
+        switch (value) {
+          case 'search':
+            _openSearch();
+          case 'security':
+            _showSecurityDialog();
+          case 'home':
+            _goHome();
+          case 'logout':
+            _signOut();
+        }
+      },
+      onPendingTap: _showPendingInfo,
     );
   }
 
@@ -530,85 +440,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       if (prefix.isNotEmpty) return prefix;
     }
     return 'صاحب المحل';
-  }
-
-  Widget _buildWelcome() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _panel,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _line),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: _gold, width: 1.5),
-            ),
-            child: Container(
-              width: 46,
-              height: 46,
-              color: _gold.withValues(alpha: 0.2),
-              child: Icon(Icons.person, color: _gold),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'أهلاً بك، $_adminName',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.bold,
-                          color: _white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _gold.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: _gold.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Text(
-                        AdminAuthService.role.label,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: _gold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 3),
-                Text(
-                  'كل بيانات المعرض والعملاء والورشة جاهزة',
-                  style: TextStyle(fontSize: 12, color: _muted),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _sectionTitle(String title, IconData icon) {
