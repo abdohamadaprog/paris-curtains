@@ -230,6 +230,12 @@ class _AdminHero extends StatelessWidget {
       ),
       onSelected: onMenuSelected,
       itemBuilder: (_) => [
+        _item(
+          'team',
+          Icons.admin_panel_settings_rounded,
+          'الفريق والصلاحيات',
+          AppPalette.violet,
+        ),
         _item('search', Icons.search_rounded, 'بحث عن عميل', AppPalette.sky),
         _item(
           'security',

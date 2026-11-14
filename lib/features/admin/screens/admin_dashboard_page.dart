@@ -18,6 +18,7 @@ import '../../../core/widgets/sync_status_banner.dart';
 import 'backup_page.dart';
 import 'telegram_backup_page.dart';
 import 'admin_analytics_page.dart';
+import 'admin_team_page.dart';
 import 'gallery_hub_page.dart';
 import 'installation_agenda_page.dart';
 
@@ -263,6 +264,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   _sectionTitle('إدارة', Icons.settings_rounded),
                   const SizedBox(height: 12),
                   _buildGroup([
+                    _GroupRow(
+                      title: 'الفريق والصلاحيات',
+                      subtitle: 'إضافة أدمن بإيميله وتحديد دوره',
+                      icon: Icons.admin_panel_settings_rounded,
+                      color: _violet,
+                      onTap: () => _navTo(const AdminTeamPage()),
+                    ),
                     if (AdminAuthService.role.canManageGallery)
                       _GroupRow(
                         title: 'المعرض والمحتوى',
@@ -323,6 +331,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       role: AdminAuthService.role,
       onMenuSelected: (value) {
         switch (value) {
+          case 'team':
+            _navTo(const AdminTeamPage());
           case 'search':
             _openSearch();
           case 'security':

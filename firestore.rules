@@ -6,20 +6,48 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // الأدمن = عنده custom claim اسمه admin، أو له مستند في admins/{uid}.
-    // مفيش أي إيميل مكتوب هنا. الصلاحية بتتمنح من Firebase Console أو Admin SDK بس.
+    // إيميل الحساب الحالي بحروف صغيرة (نفس مفتاح مستند الدعوة).
+    function adminEmail() {
+      return signedIn() ? request.auth.token.get('email', '').lower() : '';
+    }
+
+    // الأدمن = عنده custom claim اسمه admin، أو له مستند في admins/{uid}،
+    // أو دعوة بإيميله في admin_invites/{email}. مفيش إيميل مكتوب هنا.
     function isAdmin() {
       return signedIn() && (
         request.auth.token.get('admin', false) == true ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (adminEmail() != '' &&
+          exists(/databases/$(database)/documents/admin_invites/$(adminEmail())))
       );
     }
 
-    // قائمة الأدمن: التطبيق ممنوع يكتب فيها نهائيًا.
-    // والمستخدم يقدر يقرا مستنده هو بس (عشان التطبيق يعرف هو أدمن ولا لأ).
+    // قائمة الأدمن:
+    // - الحساب يقرا مستنده هو (عشان التطبيق يعرف دوره).
+    // - الأدمن يقرا القائمة كلها (شاشة الفريق).
+    // - الحساب يعدّل دوره هو بس (استعادة صلاحيات المالك من التطبيق).
     match /admins/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list, create, update, delete: if false;
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && request.auth.uid == uid
+        && request.resource.data.role in ['owner', 'manager', 'worker'];
+      allow delete: if false;
+    }
+
+    // دعوات الأدمن بالإيميل:
+    // - صاحب الإيميل يقرا دعوته بس، والأدمن يقرا الكل.
+    // - الأدمن يضيف/يعدّل/يلغي الدعوات من التطبيق.
+    match /admin_invites/{email} {
+      allow get: if signedIn() && (adminEmail() == email || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.email == email
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 160
+        && request.resource.data.role in ['owner', 'manager', 'worker']
+        && request.resource.data.keys().hasOnly(
+             ['email', 'role', 'added_by', 'added_at', 'updated_at']);
+      allow delete: if isAdmin();
     }
 
     // المعرض والإكسسوارات والصور الترويجية:

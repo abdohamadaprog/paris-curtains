@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/constants/app_colors.dart';
 import '../admin/screens/admin_dashboard_page.dart';
 import 'admin_auth_service.dart';
+import 'admin_signup_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -332,12 +333,13 @@ class _LoginPageState extends State<LoginPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'البريد وكلمة المرور صح، بس الحساب ده مش موجود في قائمة الأدمن.',
+                'البريد وكلمة المرور صح، بس الحساب ده مش في قائمة الأدمن.',
               ),
               const SizedBox(height: 10),
               const Text(
-                'في Firebase Console → Firestore → مجموعة admins → '
-                'أنشئ مستند جديد وحط الـ ID ده:',
+                'خلّي صاحب المحل يضيف إيميلك من: لوحة الإدارة → '
+                'الفريق والصلاحيات → إضافة أدمن. أو ضيف الـ UID ده في '
+                'Firestore → مجموعة admins:',
               ),
               const SizedBox(height: 12),
               Container(
@@ -714,6 +716,30 @@ class _LoginPageState extends State<LoginPage> {
                                               ),
                                       ),
                                     ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextButton.icon(
+                                onPressed: _isLoading
+                                    ? null
+                                    : () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const AdminSignupPage(),
+                                        ),
+                                      ),
+                                icon: const Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                  size: 17,
+                                  color: gold,
+                                ),
+                                label: const Text(
+                                  'أول مرة تدخل؟ فعّل حسابك بدعوة صاحب المحل',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: gold,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ),

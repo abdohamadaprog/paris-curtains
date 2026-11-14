@@ -21,9 +21,28 @@ void main() {
       expect(AdminAuthService.parseRole('WORKER'), AdminRole.worker);
     });
 
-    test('أي قيمة غريبة = فني (أقل صلاحية) مش مالك', () {
-      expect(AdminAuthService.parseRole('superadmin'), AdminRole.worker);
-      expect(AdminAuthService.parseRole(123), AdminRole.worker);
+    test('قيم قديمة أو غريبة = صاحب المحل (مفيش أدمن يتقفل بالغلط)', () {
+      expect(AdminAuthService.parseRole('admin'), AdminRole.owner);
+      expect(AdminAuthService.parseRole('superadmin'), AdminRole.owner);
+      expect(AdminAuthService.parseRole('Owner '), AdminRole.owner);
+      expect(AdminAuthService.parseRole(123), AdminRole.owner);
+      expect(AdminAuthService.parseRole('anything'), AdminRole.owner);
+    });
+
+    test('مرادفات الفني والمدير بتتقري صح', () {
+      expect(AdminAuthService.parseRole('technician'), AdminRole.worker);
+      expect(AdminAuthService.parseRole('Staff'), AdminRole.worker);
+      expect(AdminAuthService.parseRole('manager'), AdminRole.manager);
+    });
+  });
+
+  group('emailKey', () {
+    test('الإيميل بيتنضف وبقى lowercase (مفتاح الدعوة)', () {
+      expect(
+        AdminAuthService.emailKey('  AbdoHamada@Gmail.com '),
+        'abdohamada@gmail.com',
+      );
+      expect(AdminAuthService.emailKey(''), '');
     });
   });
 

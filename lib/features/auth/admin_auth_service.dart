@@ -21,8 +21,10 @@ enum AdminStatus {
 
 /// دور المستخدم جوه لوحة الإدارة.
 ///
-/// الدور بيتحدد من حقل `role` في `admins/{uid}` على السيرفر.
-/// **غياب الحقل = owner** عشان كل الحسابات القديمة تفضل شغالة زي ما هي.
+/// الدور بيتحدد من حقل `role` في `admins/{uid}` (أو `admin_invites/{email}`
+/// للأدمن المدعوّ).
+/// **غياب الحقل أو أي قيمة غير معروفة = owner** عشان كل الحسابات القديمة
+/// تفضل شغالة بكل الصلاحيات، ومفيش أدمن يتقفل بسبب قيمة قديمة أو مكتوبة غلط.
 enum AdminRole {
   /// صاحب المحل: كل حاجة
   owner,
@@ -101,20 +103,37 @@ class AdminAuthService {
   static AdminRole get role => _cachedRole ?? AdminRole.owner;
 
   /// تحويل قيمة حقل `role` لدور معروف.
-  /// – فاضي أو مش موجود = مالك (توافق مع الحسابات القديمة)
-  /// – أي قيمة غير معروفة = فني (أقل صلاحية، أحسن من منح صلاحية بالغلط)
+  /// – manager = مدير، worker/technician/staff = فني.
+  /// – أي قيمة تانية (فاضية، owner، admin، أو قيمة قديمة/غلط) = مالك،
+  ///   لأن أي حساب موجود في `admins/` أصلاً أدمن كامل، ومش منطقي نقفله.
   static AdminRole parseRole(Object? raw) {
     switch ((raw ?? '').toString().trim().toLowerCase()) {
-      case '':
-      case 'owner':
-        return AdminRole.owner;
       case 'manager':
         return AdminRole.manager;
       case 'worker':
+      case 'technician':
+      case 'staff':
         return AdminRole.worker;
       default:
-        return AdminRole.worker;
+        return AdminRole.owner;
     }
+  }
+
+  /// مفتاح مستند الدعوة: الإيميل بحروف صغيرة (نفس اللي في القواعد).
+  static String emailKey(String email) => email.trim().toLowerCase();
+
+  static const String invitesCollection = 'admin_invites';
+
+  /// تغيير دور الحساب الحالي (استعادة صلاحيات المالك من داخل التطبيق).
+  static Future<void> setMyRole(AdminRole role) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) throw StateError('مفيش حساب مسجّل دخول');
+    await FirebaseFirestore.instance.collection('admins').doc(uid).set(
+      {'role': role.name},
+      SetOptions(merge: true),
+    );
+    _cachedRole = role;
+    await _saveRole(uid, role);
   }
 
   static String _rolePrefKey(String uid) => 'admin_role_v1_$uid';
@@ -187,18 +206,49 @@ class AdminAuthService {
           .collection('admins')
           .doc(user.uid)
           .get();
-      if (!doc.exists) {
-        return adminByClaim ? AdminStatus.admin : AdminStatus.notAdmin;
+      if (doc.exists) {
+        // الدور جاي من نفس المستند اللي بيأكد إنه أدمن.
+        _applyRole(user.uid, doc.data()?['role']);
+        return AdminStatus.admin;
       }
-      // الدور جاي من نفس المستند اللي بيأكد إنه أدمن.
-      _applyRole(user.uid, doc.data()?['role']);
-      return AdminStatus.admin;
+
+      // مفيش مستند بالـ UID: ممكن يكون مدعوّ بإيميله (admin_invites/{email}).
+      final invite = await _readInvite(user.email);
+      if (invite != null) {
+        _applyRole(user.uid, invite.data()?['role']);
+        return AdminStatus.admin;
+      }
+
+      return adminByClaim ? AdminStatus.admin : AdminStatus.notAdmin;
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied') return AdminStatus.notAdmin;
       // مفيش نت: لو الـ claim بيقول أدمن نكمّل، والدور بيتقرأ من الكاش.
       return adminByClaim ? AdminStatus.admin : AdminStatus.unknown;
     } catch (_) {
       return adminByClaim ? AdminStatus.admin : AdminStatus.unknown;
+    }
+  }
+
+  /// دعوة أدمن بالإيميل (بترجّع null لو مفيش دعوة أو مش مسموح بقراءتها).
+  static Future<DocumentSnapshot<Map<String, dynamic>>?> _readInvite(
+    String? email,
+  ) async {
+    final key = emailKey(email ?? '');
+    if (key.isEmpty) return null;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection(invitesCollection)
+          .doc(key)
+          .get();
+      if (!doc.exists) return null;
+      final data = doc.data();
+      if (data == null || data['revoked'] == true) return null;
+      return doc;
+    } on FirebaseException catch (e) {
+      // قواعد قديمة (لسه متطبقتهاش) = مفيش دعوة؛ ومشكلة الشبكة بتطلع
+      // للـ catch اللي برّه عشان ترجع unknown.
+      if (e.code == 'permission-denied' || e.code == 'not-found') return null;
+      rethrow;
     }
   }
 
