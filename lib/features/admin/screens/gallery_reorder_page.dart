@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/image_url.dart';
+import '../data/gallery_options.dart';
 import '../widgets/gallery_ui.dart';
 
 /// ترتيب ظهور صور المعرض: اضغط صورة ثم اضغط مكانها الجديد.
@@ -20,29 +21,8 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
   bool _isLoading = true;
   int? _selectedIndex;
 
-  String _selectedCategory = 'الكل';
-  String _selectedAccessoryType = 'الكل';
-
-  final List<String> _categories = [
-    'الكل',
-    'ويفي',
-    'دابل ويفي',
-    'حلقات كبس ومواسير',
-    'بلتكانة',
-    'إكسسوارات',
-  ];
-  final List<String> _accessoryTypes = [
-    'الكل',
-    'تراك ويفي',
-    'لمامة',
-    'شماعات',
-    'أربطة',
-    'شيالات',
-    'قمقم',
-    'مواسير',
-    'حلقات كبس',
-    'أخرى',
-  ];
+  String _selectedCategory = GalleryOptions.all;
+  String _selectedAccessoryType = GalleryOptions.all;
 
   @override
   void initState() {
@@ -143,12 +123,14 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
 
     final displayList = _allImages.where((doc) {
       final data = doc.data() as Map<String, dynamic>;
-      if (_selectedCategory == 'الكل') {
-        return data['category'] != 'إكسسوارات';
+      if (_selectedCategory == GalleryOptions.all) {
+        return !GalleryOptions.isAccessory(data['category']?.toString());
       }
-      if (_selectedCategory == 'إكسسوارات') {
-        final isAcc = data['category'] == 'إكسسوارات';
-        if (_selectedAccessoryType != 'الكل') {
+      if (GalleryOptions.isAccessory(_selectedCategory)) {
+        final isAcc = GalleryOptions.isAccessory(
+          data['category']?.toString(),
+        );
+        if (_selectedAccessoryType != GalleryOptions.all) {
           return isAcc && data['accessory_type'] == _selectedAccessoryType;
         }
         return isAcc;
@@ -158,17 +140,18 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
 
     final curtains = _allImages
         .where(
-          (d) =>
-              (d.data() as Map<String, dynamic>)['category'] != 'إكسسوارات',
+          (d) => !GalleryOptions.isAccessory(
+            (d.data() as Map<String, dynamic>)['category']?.toString(),
+          ),
         )
         .length;
     final accessories = _allImages.length - curtains;
 
     final categoryCounts = <String, int>{};
-    for (final category in _categories) {
-      if (category == 'الكل') {
+    for (final category in GalleryOptions.categories) {
+      if (category == GalleryOptions.all) {
         categoryCounts[category] = curtains;
-      } else if (category == 'إكسسوارات') {
+      } else if (GalleryOptions.isAccessory(category)) {
         categoryCounts[category] = accessories;
       } else {
         categoryCounts[category] = _allImages
@@ -181,12 +164,17 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
     }
 
     final accessoryCounts = <String, int>{};
-    for (final type in _accessoryTypes) {
+    for (final type in GalleryOptions.accessoryTypes) {
       accessoryCounts[type] = _allImages
           .where((d) {
             final data = d.data() as Map<String, dynamic>;
-            if (data['category'] != 'إكسسوارات') return false;
-            return type == 'الكل' || data['accessory_type'] == type;
+            if (!GalleryOptions.isAccessory(
+              data['category']?.toString(),
+            )) {
+              return false;
+            }
+            return type == GalleryOptions.all ||
+                data['accessory_type'] == type;
           })
           .length;
     }
@@ -246,22 +234,22 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: GalleryFilterBar(
-              items: _categories,
+              items: GalleryOptions.categories,
               selected: _selectedCategory,
               counts: categoryCounts,
               onSelected: (value) => setState(() {
                 _selectedCategory = value;
-                _selectedAccessoryType = 'الكل';
+                _selectedAccessoryType = GalleryOptions.all;
                 _selectedIndex = null;
               }),
             ),
           ),
-          if (_selectedCategory == 'إكسسوارات') ...[
+          if (GalleryOptions.isAccessory(_selectedCategory)) ...[
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GalleryFilterBar(
-                items: _accessoryTypes,
+                items: GalleryOptions.accessoryTypes,
                 selected: _selectedAccessoryType,
                 counts: accessoryCounts,
                 onSelected: (value) => setState(() {
@@ -304,7 +292,8 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
                       return _ReorderTile(
                         imageUrl: data['url']?.toString() ?? '',
                         number: _allImages.indexOf(doc) + 1,
-                        accessoryType: _selectedCategory == 'إكسسوارات'
+                        accessoryType:
+                            GalleryOptions.isAccessory(_selectedCategory)
                             ? data['accessory_type']?.toString()
                             : null,
                         isSelected: isSelected,

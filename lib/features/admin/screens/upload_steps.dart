@@ -1,6 +1,6 @@
 part of 'upload_image_page.dart';
 
-// أقسام صفحة الرفع: الوضع، اختيار الصور، البيانات، الإكسسوارات، والتقييم.
+// أقسام شاشة الرفع: الصور، نوع الإكسسوار الموحّد، وبيانات الشغل.
 extension _UploadSteps on _UploadImagePageState {
   Widget _sectionHeader(
     String title,
@@ -14,13 +14,13 @@ extension _UploadSteps on _UploadImagePageState {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: UploadStyle.gold.withValues(alpha: 0.11),
+            color: AppPalette.gold.withValues(alpha: 0.11),
             borderRadius: BorderRadius.circular(11),
             border: Border.all(
-              color: UploadStyle.gold.withValues(alpha: 0.28),
+              color: AppPalette.gold.withValues(alpha: 0.28),
             ),
           ),
-          child: Icon(icon, color: UploadStyle.goldLight, size: 19),
+          child: Icon(icon, color: AppPalette.gold, size: 19),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -29,7 +29,12 @@ extension _UploadSteps on _UploadImagePageState {
             children: [
               Text(title, style: UploadStyle.heading),
               const SizedBox(height: 1),
-              Text(subtitle, style: UploadStyle.body),
+              Text(
+                subtitle,
+                style: UploadStyle.body,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
@@ -38,98 +43,80 @@ extension _UploadSteps on _UploadImagePageState {
     );
   }
 
-  /// ستائر ↔ إكسسوارات
-  Widget _buildModeSwitch() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: UploadStyle.surfaceLight,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: UploadStyle.border),
-      ),
-      child: Row(
-        children: [
-          _modeTab(
-            'صور ستائر',
-            Icons.curtains_rounded,
-            !_isAccessoryMode,
-            () => _switchMode(accessory: false),
-          ),
-          _modeTab(
-            'إكسسوارات',
-            Icons.category_rounded,
-            _isAccessoryMode,
-            () => _switchMode(accessory: true),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _modeTab(
-    String label,
-    IconData icon,
-    bool isSelected,
-    VoidCallback onTap,
-  ) {
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: _isUploading ? null : onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 190),
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: isSelected ? UploadStyle.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isSelected ? UploadStyle.gold : Colors.transparent,
-              ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: UploadStyle.gold.withValues(alpha: 0.12),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : null,
+  Widget _buildPhotosSection() {
+    final hasImages = _selectedImages.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeader(
+          'الصور (${_selectedImages.length})',
+          hasImages
+              ? 'الغلاف هو أول صورة — اضغط مطول لتغييره'
+              : 'ابدأ باختيار صور الشغل',
+          Icons.photo_size_select_actual_rounded,
+          trailing: TextButton.icon(
+            onPressed: _isUploading ? null : _pickImages,
+            style: TextButton.styleFrom(
+              foregroundColor: AppPalette.gold,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 17,
-                  color: isSelected
-                      ? UploadStyle.goldLight
-                      : UploadStyle.textSecondary,
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    color: isSelected
-                        ? UploadStyle.goldLight
-                        : UploadStyle.textSecondary,
-                  ),
-                ),
-              ],
+            icon: const Icon(Icons.add_rounded, size: 17),
+            label: Text(
+              hasImages ? 'إضافة' : 'اختار',
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 10.5,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 10),
+        if (!hasImages)
+          _buildPickerCard()
+        else ...[
+          _buildSelectedImages(),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _miniStat(
+                icon: Icons.star_rounded,
+                label: 'الغلاف: صورة ١',
+                color: AppPalette.gold,
+              ),
+              const SizedBox(width: 8),
+              _miniStat(
+                icon: Icons.photo_library_outlined,
+                label: '${_selectedImages.length} صورة',
+                color: AppPalette.sky,
+              ),
+              const Spacer(),
+              if (_selectedImages.length > 1)
+                TextButton(
+                  onPressed: _isUploading ? null : _clearImages,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppPalette.red,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text(
+                    'مسح الكل',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 
-  /// كارت اختيار الصور: أول إجراء في الصفحة.
+  /// كارت اختيار الصور لما مفيش صور لسه.
   Widget _buildPickerCard() {
-    final hasImages = _selectedImages.isNotEmpty;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -137,73 +124,56 @@ extension _UploadSteps on _UploadImagePageState {
         borderRadius: BorderRadius.circular(18),
         child: Ink(
           decoration: BoxDecoration(
-            color: UploadStyle.surface,
+            color: AppPalette.panel,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: UploadStyle.gold.withValues(alpha: hasImages ? 0.35 : 0.6),
-              width: hasImages ? 1 : 1.4,
+              color: AppPalette.gold.withValues(alpha: 0.55),
+              width: 1.3,
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(13),
+            padding: const EdgeInsets.all(15),
             child: Row(
               children: [
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 50,
+                  height: 50,
                   decoration: BoxDecoration(
-                    gradient: hasImages ? null : AppColors.goldGradient,
-                    color: hasImages
-                        ? UploadStyle.gold.withValues(alpha: 0.12)
-                        : null,
-                    borderRadius: BorderRadius.circular(14),
+                    gradient: AppColors.goldGradient,
+                    borderRadius: BorderRadius.circular(15),
                   ),
-                  child: Icon(
-                    hasImages
-                        ? Icons.add_photo_alternate_outlined
-                        : Icons.photo_library_rounded,
-                    color: hasImages
-                        ? UploadStyle.goldLight
-                        : AppColors.bgDark,
-                    size: 24,
+                  child: const Icon(
+                    Icons.photo_library_rounded,
+                    color: AppColors.bgDark,
+                    size: 25,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 13),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        hasImages ? 'إضافة صور أخرى' : 'اختار صور الشغل',
+                        'اختار صور الشغل',
                         style: TextStyle(
                           fontFamily: 'Cairo',
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w900,
-                          color: UploadStyle.textPrimary,
+                          color: AppPalette.text,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        hasImages
-                            ? 'تقدر تختار أكتر من صورة في مرة واحدة'
-                            : 'من معرض الصور — أكتر من صورة في نفس الوقت',
+                        'تقدر تختار أكتر من صورة في مرة واحدة',
                         style: UploadStyle.body,
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: UploadStyle.gold.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.add_rounded,
-                    size: 20,
-                    color: UploadStyle.goldLight,
-                  ),
+                Icon(
+                  Icons.add_circle_rounded,
+                  color: AppPalette.gold,
+                  size: 27,
                 ),
               ],
             ),
@@ -213,210 +183,126 @@ extension _UploadSteps on _UploadImagePageState {
     );
   }
 
-  Widget _buildPhotosSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _sectionHeader(
-          _isAccessoryMode ? 'الصور وأنواعها' : 'الصور المختارة',
-          _isAccessoryMode
-              ? 'اضغط على أي صورة وحدد نوع الإكسسوار بتاعها'
-              : 'راجع الصور قبل النشر — تقدر تشيل أي صورة',
-          Icons.photo_size_select_actual_rounded,
-          trailing: _selectedImages.length > 1
-              ? TextButton(
-                  onPressed: _isUploading ? null : _clearImages,
-                  style: TextButton.styleFrom(
-                    foregroundColor: UploadStyle.danger,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  child: const Text(
-                    'مسح الكل',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                )
-              : null,
-        ),
-        const SizedBox(height: 10),
-        _buildSelectedImages(),
-      ],
-    );
-  }
-
-  Widget _buildDetailsSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _sectionHeader(
-          'بيانات الشغل',
-          'نوع الستارة والقماش المستخدم في التنفيذ',
-          Icons.layers_rounded,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'نوع الستارة',
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 11,
-            color: UploadStyle.textSecondary,
-            fontWeight: FontWeight.w700,
+  Widget _miniStat({
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
-        ),
-        const SizedBox(height: 7),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final category in _curtainCategories)
-              _ChoicePill(
-                label: category,
-                icon: _categoryIcon(category),
-                isSelected: _selectedCategory == category,
-                onTap: _isUploading
-                    ? null
-                    : () => _rebuild(() => _selectedCategory = category),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: GlassSelectionCard(
-                title: 'قماش ثقيل',
-                value: _selectedHeavy,
-                icon: Icons.layers_rounded,
-                onTap: () => _showSelectionSheet(
-                  'اختيار القماش الثقيل',
-                  _heavyFabrics,
-                  (value) => _rebuild(() => _selectedHeavy = value),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: GlassSelectionCard(
-                title: 'قماش خفيف',
-                value: _selectedLight,
-                icon: Icons.blur_on_rounded,
-                onTap: () => _showSelectionSheet(
-                  'اختيار القماش الخفيف',
-                  _lightFabrics,
-                  (value) => _rebuild(() => _selectedLight = value),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  IconData _categoryIcon(String category) {
-    switch (category) {
-      case 'ويفي':
-        return Icons.waves_rounded;
-      case 'دابل ويفي':
-        return Icons.layers_rounded;
-      case 'حلقات كبس ومواسير':
-        return Icons.circle_outlined;
-      case 'بلتكانة':
-        return Icons.window_rounded;
-      case 'إكسسوارات':
-        return Icons.category_rounded;
-      default:
-        return Icons.curtains_rounded;
-    }
-  }
-
-  Widget _buildAccessorySection() {
+  /// نوع الإكسسوار الموحّد لكل الصور.
+  Widget _buildAccessoryTypeSection() {
+    final total = _selectedImages.length;
     final typed = _selectedImages
         .where((file) => _imageAccessoryTypes[file.path] != null)
         .length;
-    final total = _selectedImages.length;
+    final common = _commonAccessoryType;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionHeader(
-          'أنواع الإكسسوارات',
-          'كل صورة ليها نوعها — بتتقري في المعرض حسب النوع',
+          'نوع الإكسسوار',
+          'بضغطة واحدة على الكل — والاستثناء بتعدله من الصورة',
           Icons.category_rounded,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Container(
-          padding: const EdgeInsets.fromLTRB(13, 11, 11, 11),
+          padding: const EdgeInsets.fromLTRB(13, 12, 13, 13),
           decoration: BoxDecoration(
-            color: UploadStyle.surface,
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: UploadStyle.border),
+            color: AppPalette.panel,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: AppPalette.line),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: UploadStyle.gold.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  typed == total && total > 0
-                      ? Icons.check_rounded
-                      : Icons.touch_app_rounded,
-                  color: UploadStyle.goldLight,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      typed == total && total > 0
-                          ? 'كل الصور اتحددت — جاهز للنشر'
-                          : 'لسه $typed من $total صورة محدد نوعها',
+              Row(
+                children: [
+                  Icon(
+                    typed == total && total > 0
+                        ? Icons.check_circle_rounded
+                        : Icons.touch_app_rounded,
+                    size: 17,
+                    color: typed == total && total > 0
+                        ? AppPalette.green
+                        : AppPalette.gold,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      total == 0
+                          ? 'اختار صور الأول'
+                          : (typed == total
+                                ? 'كل الصور محدد نوعها — جاهز للنشر'
+                                : 'محدد $typed من $total صورة'),
                       style: TextStyle(
                         fontFamily: 'Cairo',
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color: UploadStyle.textPrimary,
+                        color: AppPalette.text,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'اضغط على الصورة واختار النوع، أو طبّق نوع واحد على الكل.',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 10,
-                        color: UploadStyle.textSecondary,
-                        height: 1.45,
+                  ),
+                  if (_mixedAccessoryTypes)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppPalette.orange.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Text(
+                        'أنواع مختلفة',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppPalette.orange,
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
-              if (total > 1)
-                TextButton(
-                  onPressed: _isUploading ? null : _applyTypeToAll,
-                  style: TextButton.styleFrom(
-                    foregroundColor: UploadStyle.goldLight,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  child: const Text(
-                    'للكل',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+              const SizedBox(height: 11),
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  for (final type in GalleryOptions.accessoryTypeValues)
+                    _typeChip(
+                      type: type,
+                      selected: common == type,
+                      onTap: () => _applyUnifiedType(type),
                     ),
-                  ),
-                ),
+                ],
+              ),
             ],
           ),
         ),
@@ -424,92 +310,187 @@ extension _UploadSteps on _UploadImagePageState {
     );
   }
 
-  Widget _buildRatingCard() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: UploadStyle.surface,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: UploadStyle.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'تقييم العمل',
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    color: UploadStyle.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'بيظهر في ترتيب المختارات',
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 9.5,
-                    color: UploadStyle.textSecondary,
-                  ),
-                ),
-              ],
+  Widget _typeChip({
+    required String type,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _isUploading ? null : onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppPalette.gold.withValues(alpha: 0.16)
+                : AppPalette.panel2,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? AppPalette.gold : AppPalette.line,
+              width: selected ? 1.4 : 1,
             ),
           ),
-          for (var i = 0; i < 5; i++)
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-              tooltip: 'تقييم ${i + 1}',
-              onPressed: _isUploading
-                  ? null
-                  : () => _rebuild(() => _rating = i + 1.0),
-              icon: Icon(
-                i < _rating ? Icons.star_rounded : Icons.star_border_rounded,
-                color: UploadStyle.gold,
-                size: 24,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                type,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? AppPalette.goldLight : AppPalette.text,
+                ),
               ),
-            ),
-        ],
+              if (selected) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.check_rounded,
+                  size: 12,
+                  color: AppPalette.gold,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildTipCard() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: UploadStyle.surface.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: UploadStyle.border),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.tips_and_updates_outlined,
-            size: 17,
-            color: UploadStyle.gold,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              _isAccessoryMode
-                  ? 'صور الإكسسوارات بتظهر في قسم الإكسسوارات جوه المعرض، '
-                        'وبتتقري حسب النوع اللي هتحدده.'
-                  : 'اختار صور واضحة بإضاءة جيدة عشان تفاصيل القماش تبان، '
-                        'وأول صورة هي اللي بتاخد أعلى ظهور في الترتيب.',
+  /// ملخص بيانات الشغل + زر تعديل بيفتح شيت.
+  Widget _buildDetailsCard() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeader(
+          'بيانات الشغل',
+          'القسم والقماش والتقييم — بتتحفظ لآخر مرة',
+          Icons.layers_rounded,
+          trailing: TextButton(
+            onPressed: _isUploading ? null : _showDetailsSheet,
+            style: TextButton.styleFrom(
+              foregroundColor: AppPalette.gold,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+            ),
+            child: const Text(
+              'تعديل',
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 10.5,
-                color: UploadStyle.textSecondary,
-                height: 1.6,
+                fontWeight: FontWeight.w900,
               ),
             ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(17),
+            onTap: _isUploading ? null : _showDetailsSheet,
+            child: Ink(
+              decoration: BoxDecoration(
+                color: AppPalette.panel,
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(
+                  color: _selectedHeavy == null || _selectedLight == null
+                      ? AppPalette.gold.withValues(alpha: 0.45)
+                      : AppPalette.line,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(13),
+                child: Column(
+                  children: [
+                    _detailRow(
+                      icon: GalleryOptions.categoryIcon(_selectedCategory),
+                      label: 'القسم',
+                      value: _selectedCategory,
+                      color: AppPalette.sky,
+                    ),
+                    _detailRow(
+                      icon: Icons.layers_rounded,
+                      label: 'قماش ثقيل',
+                      value: _selectedHeavy ?? 'لسه متحددش',
+                      color: AppPalette.gold,
+                    ),
+                    _detailRow(
+                      icon: Icons.blur_on_rounded,
+                      label: 'قماش خفيف',
+                      value: _selectedLight ?? 'لسه متحددش',
+                      color: AppPalette.violet,
+                    ),
+                    _detailRow(
+                      icon: Icons.star_rounded,
+                      label: 'التقييم',
+                      value: '${_rating.toStringAsFixed(0)} من 5',
+                      color: AppPalette.orange,
+                      isLast: true,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _detailRow({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+    bool isLast = false,
+  }) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 8),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.11),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 16, color: color),
+          ),
+          const SizedBox(width: 9),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 10.5,
+              color: AppPalette.muted,
+            ),
+          ),
+          const Spacer(),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: value.startsWith('لسه')
+                    ? AppPalette.orange
+                    : AppPalette.text,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(
+            Icons.chevron_left_rounded,
+            size: 17,
+            color: AppPalette.muted.withValues(alpha: 0.7),
           ),
         ],
       ),
