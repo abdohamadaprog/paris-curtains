@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -5,8 +6,15 @@ import '../../../core/theme/theme_manager.dart';
 import '../widgets/gallery_grid.dart';
 import '../widgets/gallery_widgets.dart';
 
+/// كتالوج الإكسسوارات للعميل.
+///
+/// أنواع الإكسسوارات بتتبني من الشغل المرفوع نفسه (Firestore) مش من قائمة
+/// ثابتة، فأي نوع جديد بتضيفه من لوحة الإدارة بيظهر للعميل هنا على طول.
 class AccessoriesGalleryPage extends StatefulWidget {
-  const AccessoriesGalleryPage({super.key});
+  /// نوع مبدئي يتحدد لما العميل ييجي من كارت إكسسوار في الهوم.
+  final String? initialType;
+
+  const AccessoriesGalleryPage({super.key, this.initialType});
 
   @override
   State<AccessoriesGalleryPage> createState() => _AccessoriesGalleryPageState();
@@ -16,18 +24,52 @@ class _AccessoriesGalleryPageState extends State<AccessoriesGalleryPage> {
   String _selectedType = 'الكل';
   int _gridCount = 2;
 
-  static const List<String> _accessoryTypes = [
-    'الكل',
-    'تراك ويفي',
-    'لمامة',
-    'شماعات',
-    'أربطة',
-    'شيالات',
-    'قمقم',
-    'مواسير',
-    'حلقات كبس',
-    'أخرى',
-  ];
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _stream =
+      FirebaseFirestore.instance.collection('gallery_images').snapshots();
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialType?.trim();
+    if (initial != null && initial.isNotEmpty) {
+      _selectedType = initial;
+    }
+  }
+
+  /// أنواع الإكسسوارات الموجودة فعليًا + عدد الصور لكل نوع.
+  List<_TypeItem> _types(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final counts = <String, int>{};
+    var total = 0;
+
+    for (final doc in docs) {
+      final data = doc.data();
+      final category = (data['category'] ?? '').toString();
+      if (category != 'إكسسوارات' && category != 'اكسسوارات') continue;
+      final url = (data['url'] ?? '').toString().trim();
+      if (url.isEmpty) continue;
+
+      total++;
+      final type = (data['accessory_type'] ?? '').toString().trim();
+      if (type.isEmpty) continue;
+      counts.update(type, (current) => current + 1, ifAbsent: () => 1);
+    }
+
+    final items = [
+      _TypeItem(label: 'الكل', count: total),
+      ...counts.entries.map(
+        (entry) => _TypeItem(label: entry.key, count: entry.value),
+      ),
+    ];
+    // "الكل" بتفضل الأول، والباقي الأكثر استخدامًا الأول.
+    final rest = items.skip(1).toList()
+      ..sort((a, b) {
+        final byCount = b.count.compareTo(a.count);
+        return byCount != 0 ? byCount : a.label.compareTo(b.label);
+      });
+    return [items.first, ...rest];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,54 +128,79 @@ class _AccessoriesGalleryPageState extends State<AccessoriesGalleryPage> {
                 ),
               ],
             ),
-            body: Column(
-              children: [
-                SectionTitle(
-                  title: 'اختر نوع الإكسسوار',
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 12),
-                  trailing: _GridCountButton(
-                    count: _gridCount,
-                    onTap: () {
-                      setState(() {
-                        _gridCount = _gridCount == 4 ? 2 : _gridCount + 1;
-                      });
-                    },
-                  ),
-                ),
-                SizedBox(
-                  height: 46,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _accessoryTypes.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final type = _accessoryTypes[index];
+            body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: _stream,
+              builder: (context, snapshot) {
+                final types = _types(snapshot.data?.docs ?? const []);
+                final selected = types.any((t) => t.label == _selectedType)
+                    ? _selectedType
+                    : 'الكل';
 
-                      return _TypeChip(
-                        label: type,
-                        selected: _selectedType == type,
-                        isDark: isDarkMode,
-                        onTap: () => setState(() => _selectedType = type),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: GalleryGrid(
-                    category: 'إكسسوارات',
-                    accessoryType: _selectedType,
-                    crossAxisCount: _gridCount,
-                  ),
-                ),
-              ],
+                return Column(
+                  children: [
+                    SectionTitle(
+                      title: 'اختر نوع الإكسسوار',
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        16,
+                        6,
+                        16,
+                        12,
+                      ),
+                      trailing: _GridCountButton(
+                        count: _gridCount,
+                        onTap: () {
+                          setState(() {
+                            _gridCount = _gridCount == 4 ? 2 : _gridCount + 1;
+                          });
+                        },
+                      ),
+                    ),
+                    SizedBox(
+                      height: 46,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: types.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final type = types[index];
+
+                          return _TypeChip(
+                            label: type.label,
+                            count: type.count,
+                            selected: selected == type.label,
+                            isDark: isDarkMode,
+                            onTap: () =>
+                                setState(() => _selectedType = type.label),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Expanded(
+                      child: GalleryGrid(
+                        category: 'إكسسوارات',
+                        accessoryType: selected,
+                        crossAxisCount: _gridCount,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         );
       },
     );
   }
+}
+
+/// نوع إكسسوار واحد في شريط الفلترة.
+class _TypeItem {
+  final String label;
+  final int count;
+
+  const _TypeItem({required this.label, required this.count});
 }
 
 class _CircleIconButton extends StatelessWidget {
@@ -215,12 +282,14 @@ class _GridCountButton extends StatelessWidget {
 
 class _TypeChip extends StatelessWidget {
   final String label;
+  final int count;
   final bool selected;
   final bool isDark;
   final VoidCallback onTap;
 
   const _TypeChip({
     required this.label,
+    required this.count,
     required this.selected,
     required this.isDark,
     required this.onTap,
@@ -259,19 +328,47 @@ class _TypeChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(23),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Center(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                  color: selected
-                      ? AppColors.bgDark
-                      : theme.colorScheme.onSurface,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: selected
+                        ? AppColors.bgDark
+                        : theme.colorScheme.onSurface,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? AppColors.bgDark.withValues(alpha: 0.18)
+                        : AppColors.primaryGold.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$count',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      color: selected
+                          ? AppColors.bgDark
+                          : AppColors.primaryGold,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
