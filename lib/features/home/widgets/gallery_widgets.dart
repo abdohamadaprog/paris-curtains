@@ -536,26 +536,43 @@ class GalleryImageCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
+              // خلفية محيطية مغمّقة + الصورة كاملة من غير قص.
               CachedNetworkImage(
                 imageUrl: imageUrl,
-                memCacheWidth: 700,
+                memCacheWidth: 160,
                 fit: BoxFit.cover,
+                color: Colors.black.withValues(alpha: 0.72),
+                colorBlendMode: BlendMode.darken,
                 placeholder: (context, url) => const ColoredBox(
                   color: AppColors.surfaceDark,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.primaryGold,
-                      strokeWidth: 2,
-                    ),
-                  ),
                 ),
                 errorWidget: (context, url, error) => const ColoredBox(
                   color: AppColors.surfaceDark,
-                  child: Center(
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: Colors.grey,
-                      size: 36,
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(compact ? 2 : 3),
+                child: CachedNetworkImage(
+                  imageUrl: imageUrl,
+                  memCacheWidth: 700,
+                  fit: BoxFit.contain,
+                  placeholder: (context, url) => const ColoredBox(
+                    color: AppColors.surfaceDark,
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primaryGold,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  ),
+                  errorWidget: (context, url, error) => const ColoredBox(
+                    color: AppColors.surfaceDark,
+                    child: Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.grey,
+                        size: 36,
+                      ),
                     ),
                   ),
                 ),

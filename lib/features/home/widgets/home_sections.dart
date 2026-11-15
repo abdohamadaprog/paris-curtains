@@ -213,22 +213,38 @@ class HomeWorkCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
+              // خلفية محيطية من نفس الصورة (مصغّرة ومغمّقة) عشان الكارت
+              // يبقى مليان من غير ما نقص الصورة.
               CachedNetworkImage(
-                imageUrl: ImageUrl.thumbnail(
-                  item.imageUrl,
-                  width: wide ? 1000 : 620,
-                ),
-                memCacheWidth: wide ? 1000 : 620,
+                imageUrl: ImageUrl.thumbnail(item.imageUrl, width: 120),
+                memCacheWidth: 120,
                 fit: BoxFit.cover,
                 placeholder: (context, url) =>
                     ColoredBox(color: AppPalette.panel2),
-                errorWidget: (context, url, error) => ColoredBox(
-                  color: AppPalette.panel2,
-                  child: Center(
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: AppPalette.muted,
-                      size: 28,
+                errorWidget: (context, url, error) =>
+                    ColoredBox(color: AppPalette.panel2),
+              ),
+              const ColoredBox(color: Color(0xB3060504)),
+              // الصورة كاملة — العميل يشوف الستارة كلها مش جزء منها.
+              Padding(
+                padding: const EdgeInsets.all(2),
+                child: CachedNetworkImage(
+                  imageUrl: ImageUrl.thumbnail(
+                    item.imageUrl,
+                    width: wide ? 1000 : 620,
+                  ),
+                  memCacheWidth: wide ? 1000 : 620,
+                  fit: BoxFit.contain,
+                  placeholder: (context, url) =>
+                      ColoredBox(color: AppPalette.panel2),
+                  errorWidget: (context, url, error) => ColoredBox(
+                    color: AppPalette.panel2,
+                    child: Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: AppPalette.muted,
+                        size: 28,
+                      ),
                     ),
                   ),
                 ),
@@ -394,11 +410,11 @@ class HomeWorksMasonry extends StatelessWidget {
   });
 
   static const List<double> _heights = [
-    252,
-    212,
-    236,
-    268,
-    220,
+    300,
+    262,
+    318,
+    276,
+    294,
     244,
   ];
 
@@ -445,7 +461,7 @@ class HomeWorksMasonry extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: HomeWorkCard(
                 item: lead,
-                height: 226,
+                height: 292,
                 wide: true,
                 onTap: () => onTap(0),
               ),

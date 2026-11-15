@@ -77,6 +77,14 @@ class _FullGalleryPageState extends State<FullGalleryPage> {
       titles: images
           .map((doc) => (doc.data()['category'] ?? 'باريس للستائر').toString())
           .toList(),
+      metas: images.map((doc) {
+        final data = doc.data();
+        return GalleryPhotoMeta(
+          title: (data['category'] ?? 'باريس للستائر').toString(),
+          heavyFabric: (data['heavy_fabric'] ?? '').toString(),
+          lightFabric: (data['light_fabric'] ?? '').toString(),
+        );
+      }).toList(),
       initialIndex: index,
     );
   }

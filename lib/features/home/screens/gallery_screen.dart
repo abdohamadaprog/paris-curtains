@@ -243,6 +243,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
       context,
       imageUrls: images.map((item) => item.imageUrl).toList(),
       titles: images.map((item) => item.category).toList(),
+      metas: images
+          .map(
+            (item) => GalleryPhotoMeta(
+              title: item.category,
+              heavyFabric: item.heavyFabric,
+              lightFabric: item.lightFabric,
+            ),
+          )
+          .toList(),
       initialIndex: index,
     );
   }

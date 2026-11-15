@@ -32,13 +32,14 @@ class _GalleryGridState extends State<GalleryGrid> {
   void _showImageViewer(
     BuildContext context,
     List<String> imageUrls,
-    List<String> titles,
+    List<GalleryPhotoMeta> metas,
     int index,
   ) {
     AppImageViewerPage.open(
       context,
       imageUrls: imageUrls,
-      titles: titles,
+      titles: metas.map((meta) => meta.title).toList(),
+      metas: metas,
       initialIndex: index,
     );
   }
@@ -132,13 +133,17 @@ class _GalleryGridState extends State<GalleryGrid> {
         final imageUrls = images
             .map((doc) => (doc.data()['url'] ?? '').toString())
             .toList();
-        final titles = images
+        final metas = images
             .map(
-              (doc) =>
-                  (doc.data()['accessory_type'] ??
-                          doc.data()['category'] ??
-                          'إكسسوار')
-                      .toString(),
+              (doc) => GalleryPhotoMeta(
+                title:
+                    (doc.data()['accessory_type'] ??
+                            doc.data()['category'] ??
+                            'إكسسوار')
+                        .toString(),
+                heavyFabric: (doc.data()['heavy_fabric'] ?? '').toString(),
+                lightFabric: (doc.data()['light_fabric'] ?? '').toString(),
+              ),
             )
             .toList();
 
@@ -160,10 +165,10 @@ class _GalleryGridState extends State<GalleryGrid> {
 
             return GalleryImageCard(
               imageUrl: ImageUrl.thumbnail(originalUrl),
-              category: titles[index],
+              category: metas[index].title,
               isDark: isDark,
               compact: crossAxisCount >= 3,
-              onTap: () => _showImageViewer(context, imageUrls, titles, index),
+              onTap: () => _showImageViewer(context, imageUrls, metas, index),
             );
           },
         );
