@@ -456,14 +456,22 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
         _lightLayers = edit.lightLayers;
       } else {
         final room = _room ?? _defaultTemplateRooms.first;
+        // بنبدأ من آخر قالب لنفس الغرفة (لو موجود) — بيوفر وقت كبير.
+        _MeasurementTemplate? seed;
+        for (final t in _templates) {
+          if (t.room == room) {
+            seed = t;
+            break;
+          }
+        }
         _roomCtrl.text = room;
         _nameCtrl.text = 'شباك $room';
-        _width = 3.00;
-        _height = 2.95;
-        _method = _WorkMethod.wave;
-        _ceiling = _CeilingType.kaboli;
-        _velvetSides = 2;
-        _lightLayers = 1;
+        _width = seed?.widthValue ?? 3.00;
+        _height = seed?.heightValue ?? 2.95;
+        _method = seed?.method ?? _WorkMethod.wave;
+        _ceiling = seed?.ceiling ?? _CeilingType.kaboli;
+        _velvetSides = seed?.velvetSides ?? 2;
+        _lightLayers = seed?.lightLayers ?? 1;
       }
       _showForm = true;
     });
@@ -474,10 +482,21 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
     final room = _roomCtrl.text.trim().isEmpty
         ? 'أخرى'
         : _roomCtrl.text.trim();
-    final name = _nameCtrl.text.trim().isEmpty ? 'شباك $room' : _nameCtrl.text.trim();
+    final name = _nameCtrl.text.trim().isEmpty
+        ? 'شباك $room'
+        : _nameCtrl.text.trim();
+
+    // لو فيه قالب بنفس الاسم والغرفة: بنحدّثه بدل ما نكرره.
+    _MeasurementTemplate? duplicate;
+    for (final t in _templates) {
+      if (t.id != _editing?.id && t.room == room && t.name == name) {
+        duplicate = t;
+        break;
+      }
+    }
 
     final template = _MeasurementTemplate(
-      id: _editing?.id ?? _TemplateStore.newId(),
+      id: _editing?.id ?? duplicate?.id ?? _TemplateStore.newId(),
       room: room,
       name: name,
       width: _width.toStringAsFixed(2),
@@ -495,17 +514,32 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
 
     if (widget.seedItem != null && _editing == null) {
       // حفظ كقالب: بنرجع القالب من غير ما نضيفه للعميل تاني
-      Navigator.of(context).pop(_TemplateEditorResult(
-        template: template,
-        addToClient: false,
-      ));
+      Navigator.of(context).pop(
+        _TemplateEditorResult(template: template, addToClient: false),
+      );
       return;
     }
 
-    if (_editing != null) {
+    final onAdd = widget.onAdd;
+    if (onAdd != null) {
+      // شاشة القوالب: بنضيف المقاس على طول ونفضل في الشاشة.
+      final added = onAdd(template);
       setState(() {
         _saving = false;
         _showForm = false;
+        _editing = null;
+        _room = room;
+        _lastAdded = added;
+      });
+      await _load();
+      return;
+    }
+
+    if (_editing != null || duplicate != null) {
+      setState(() {
+        _saving = false;
+        _showForm = false;
+        _editing = null;
         _room = room;
       });
       await _load();
