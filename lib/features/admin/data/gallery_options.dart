@@ -341,17 +341,25 @@ class GalleryOptions {
   }
 
   /// أول مرة: بنرفع اللي على الجهاز للسحابة.
+  ///
+  /// بنرفع الحقول اللي فيها بيانات بس، عشان لو جهاز تاني أنشأ المستند في نفس
+  /// اللحظة مايحصلش استبدال لقائمة فاضية فوق قائمته (واللي ضاع بيترجع
+  /// لوحده من [_healCloud] في أول تحميل).
   static Future<void> _seedCloud(
     DocumentReference<Map<String, dynamic>> doc,
   ) async {
+    final payload = <String, dynamic>{};
+    if (_customHeavy.isNotEmpty) payload['custom_heavy'] = [..._customHeavy];
+    if (_customLight.isNotEmpty) payload['custom_light'] = [..._customLight];
+    if (_customAccessories.isNotEmpty) {
+      payload['custom_accessories'] = [..._customAccessories];
+    }
+    if (payload.isEmpty) return;
+    payload['updated_at'] = FieldValue.serverTimestamp();
+
     try {
       await SyncStatus.instance.settle(
-        doc.set({
-          'custom_heavy': [..._customHeavy],
-          'custom_light': [..._customLight],
-          'custom_accessories': [..._customAccessories],
-          'updated_at': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true)),
+        doc.set(payload, SetOptions(merge: true)),
       );
     } catch (error) {
       debugPrint('Failed to seed gallery options: $error');

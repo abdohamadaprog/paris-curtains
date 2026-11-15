@@ -38,6 +38,9 @@ class LocalBackupService {
     'gallery_images',
     'promo_images',
     'accessories',
+    // إعدادات التطبيق العامة: عدد صور الرئيسية وأنواع القماش/الإكسسوارات
+    // المخصصة. قراءتها عامة ومفيهاش أي بيانات حساسة.
+    'public_config',
   ];
 
   /// دي ليها subcollection اسمها details (المقاسات).
