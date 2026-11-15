@@ -20,6 +20,7 @@ part 'invoice_summary_bar.dart';
 part 'invoice_quick_edit.dart';
 part 'invoice_payments_dialog.dart';
 part 'invoice_custom_dialogs.dart';
+part 'invoice_order_sheet.dart';
 part 'invoice_share.dart';
 
 // ألوان الفاتورة (لون مميز واحد = الذهبي، عشان الشكل يبقى هادي وواضح)
@@ -130,6 +131,13 @@ class _InvoicePageState extends State<InvoicePage>
   final Set<String> _aptExcluded = {};
   final Set<String> _balcExcluded = {};
   bool _hideExcluded = false;
+
+  // ترتيب البنود اليدوي — كل قسم ليه ترتيبه المستقل (قائمة مفاتيح).
+  // بيتحفظ مع الفاتورة، فأي فاتورة قديمة بترجع بترتيبها زي ما اتظبط.
+  final List<String> _aptAccOrder = [];
+  final List<String> _aptFabOrder = [];
+  final List<String> _balcAccOrder = [];
+  final List<String> _balcFabOrder = [];
 
   // لقطة الأسعار: لو الفاتورة محفوظة قبل كده، أسعارها متجمّدة ومش بتتأثر
   // بتغيير «ثوابت الحساب». بنعرض تنبيه صغير يوضّح ده للمستخدم.
@@ -303,6 +311,18 @@ class _InvoicePageState extends State<InvoicePage>
           final l = _lineFromMap(raw);
           if (l != null) _balcCustomLines.add(l);
         }
+        // ترتيب البنود المحفوظ (لو موجود)
+        void loadOrder(List<String> target, dynamic raw) {
+          for (final item in (raw as List? ?? const [])) {
+            final k = item.toString();
+            if (k.isNotEmpty && !target.contains(k)) target.add(k);
+          }
+        }
+
+        loadOrder(_aptAccOrder, inv['apt_acc_order']);
+        loadOrder(_aptFabOrder, inv['apt_fab_order']);
+        loadOrder(_balcAccOrder, inv['balc_acc_order']);
+        loadOrder(_balcFabOrder, inv['balc_fab_order']);
         if (inv['balcony_fabric_key'] is String) {
           _balconyFabricKey = inv['balcony_fabric_key'] as String;
         }
@@ -383,6 +403,10 @@ class _InvoicePageState extends State<InvoicePage>
       'balc_custom_lines': _balcCustomLines.map(_lineToMap).toList(),
       'apt_excluded': _aptExcluded.toList(),
       'balc_excluded': _balcExcluded.toList(),
+      'apt_acc_order': _aptAccOrder,
+      'apt_fab_order': _aptFabOrder,
+      'balc_acc_order': _balcAccOrder,
+      'balc_fab_order': _balcFabOrder,
       'balcony_fabric_key': _balconyFabricKey,
       'deposit_paid': _depositPaid,
       'saved_at': FieldValue.serverTimestamp(),
@@ -461,6 +485,22 @@ class _InvoicePageState extends State<InvoicePage>
 
   // ============================ الحسابات المطبقة ============================
 
+  /// بيرتّب البنود حسب ترتيب المستخدم اليدوي. أي بند جديد مش موجود في
+  /// الترتيب بيتحط في آخره — يعني مفيش بند بيختفي أو يتكرر لوحده.
+  List<InvoiceLine> _sortLines(List<InvoiceLine> lines, List<String> order) {
+    if (order.isEmpty || lines.length < 2) return lines;
+    final pos = <String, int>{
+      for (var i = 0; i < order.length; i++) order[i]: i,
+    };
+    final idx = List<int>.generate(lines.length, (i) => i);
+    int rank(int i) => pos[lines[i].key] ?? order.length + i;
+    idx.sort((a, b) {
+      final byOrder = rank(a).compareTo(rank(b));
+      return byOrder != 0 ? byOrder : a.compareTo(b);
+    });
+    return [for (final i in idx) lines[i]];
+  }
+
   ApartmentInvoice _getApartmentInvoice() {
     final base = calculateApartmentInvoice(
       windows: _windows,
@@ -476,8 +516,11 @@ class _InvoicePageState extends State<InvoicePage>
     }
 
     return ApartmentInvoice(
-      fabricLines: apply(base.fabricLines),
-      accessoryLines: apply([...base.accessoryLines, ..._aptCustomLines]),
+      fabricLines: _sortLines(apply(base.fabricLines), _aptFabOrder),
+      accessoryLines: _sortLines(apply([
+        ...base.accessoryLines,
+        ..._aptCustomLines,
+      ]), _aptAccOrder),
     );
   }
 
@@ -497,8 +540,11 @@ class _InvoicePageState extends State<InvoicePage>
     }
 
     return BalconyInvoice(
-      fabricLines: apply(base.fabricLines),
-      accessoryLines: apply([...base.accessoryLines, ..._balcCustomLines]),
+      fabricLines: _sortLines(apply(base.fabricLines), _balcFabOrder),
+      accessoryLines: _sortLines(apply([
+        ...base.accessoryLines,
+        ..._balcCustomLines,
+      ]), _balcAccOrder),
     );
   }
 
@@ -662,7 +708,7 @@ class _InvoicePageState extends State<InvoicePage>
               minimumSize: const Size(38, 38),
             ),
             icon: const Icon(Icons.ios_share_rounded, size: 19),
-            onPressed: _shareAsText,
+            onPressed: _openInvoiceImage,
           ),
         ),
       ],

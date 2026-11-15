@@ -8,7 +8,10 @@ extension _InvoiceShare on _InvoicePageState {
     ShareLine toLine(InvoiceLine l) => ShareLine(
       label: l.label,
       detail: '${_fmtQty(l.qty)} ${l.unit} × ${_money(l.unitPrice)} ج',
+      qty: '${_fmtQty(l.qty)} ${_shortUnit(l.unit)}'.trim(),
+      price: '${_money(l.unitPrice)} ج',
       total: _money(l.total),
+      note: (l.note != null && l.note!.contains('استثناء')) ? l.note : null,
     );
 
     List<ShareLine> picked(
@@ -69,8 +72,15 @@ extension _InvoiceShare on _InvoicePageState {
     final data = InvoiceShareData(
       clientName: widget.clientName,
       phone: (phone == null || phone.isEmpty) ? null : _arNum(phone),
+      address: (widget.address ?? '').trim().isEmpty
+          ? null
+          : widget.address!.trim(),
       number: _invoiceNumber,
       date: issued == null ? null : _fmtDate(issued),
+      statusLabel: invoiceStatusLabel(
+        invoiceStatusFor(total: total, paid: _depositPaid),
+      ),
+      stageLabel: WorkStage.labels[_stage],
       sections: sections,
       subtotal: hasDiscount ? _money(_subtotal) : null,
       discount: hasDiscount ? _money(_discountAmount) : null,
@@ -132,6 +142,11 @@ extension _InvoiceShare on _InvoicePageState {
     if (widget.phone != null && widget.phone!.isNotEmpty) {
       b.writeln('📱 الهاتف: ${_arNum(widget.phone!)}');
     }
+    if ((widget.address ?? '').trim().isNotEmpty) {
+      b.writeln('📍 العنوان: ${widget.address!.trim()}');
+    }
+    final st = WorkStage.labels[_stage];
+    if (st != null) b.writeln('🛠️ مرحلة الشغل: $st');
     b.writeln('━━━━━━━━━━━━━━━━━━━━');
 
     final aptLines = _hasApt

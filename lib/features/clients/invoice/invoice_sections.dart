@@ -325,6 +325,29 @@ extension _InvoiceSectionsUi on _InvoicePageState {
                       ),
                     ),
                   ),
+                // حرية ترتيب البنود — الترتيب بيتحفظ مع الفاتورة
+                if (lines.length > 1)
+                  IconButton(
+                    tooltip: 'ترتيب البنود',
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 30,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _openLineOrder(
+                      title: isFabric ? 'القماش' : 'الإكسسوارات',
+                      lines: lines,
+                      excluded: excluded,
+                      isBalcony: isBalcony,
+                      isFabric: isFabric,
+                    ),
+                    icon: Icon(
+                      Icons.swap_vert_rounded,
+                      size: 20,
+                      color: _kGold.withValues(alpha: 0.85),
+                    ),
+                  ),
               ],
             ),
           ),
