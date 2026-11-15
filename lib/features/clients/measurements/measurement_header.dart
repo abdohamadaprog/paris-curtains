@@ -2,155 +2,11 @@ part of 'paris_client_measurements_page.dart';
 
 extension _MeasurementHeader on _ParisClientMeasurementsPageState {
   // ============================================================================
-  // شريط معلومات العميل: رقم الهاتف + موعد التركيب في بطاقتين صغيرتين واضحتين
-  // ============================================================================
-  Widget _clientInfoBar() {
-    final phone = (widget.phone ?? '').trim();
-    final address = (widget.address ?? '').trim();
-    final hasPhone = phone.isNotEmpty;
-    final hasAddress = address.isNotEmpty;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: AppPalette.isDark
-            ? const Color(0xFF16202F)
-            : const Color(0xFFFBF8F2),
-        border: Border(
-          bottom: BorderSide(color: _gold.withValues(alpha: 0.16)),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _infoTile(
-              icon: Icons.phone_rounded,
-              label: 'الهاتف',
-              value: hasPhone
-                  ? _toArabic(phone)
-                  : (hasAddress ? address : 'مفيش رقم مسجل'),
-              strong: hasPhone,
-            ),
-          ),
-          const SizedBox(width: 8),
-          _installationTile(),
-        ],
-      ),
-    );
-  }
-
-  Widget _infoTile({
-    required IconData icon,
-    required String label,
-    required String value,
-    required bool strong,
-  }) {
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppPalette.insetAlt,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _line.withValues(alpha: 0.8)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: _gold),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: _muted,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: strong ? AppPalette.text : _muted,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _installationTile() {
-    final hasDate = _installationDate != null;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: _pickInstallationDate,
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [
-                _gold.withValues(alpha: 0.12),
-                _gold.withValues(alpha: 0.04),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _gold.withValues(alpha: 0.28)),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.event_rounded, size: 16, color: _gold),
-              const SizedBox(width: 7),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'موعد التركيب',
-                    style: TextStyle(
-                      color: _muted,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    _date(_installationDate),
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: hasDate ? _gold : _muted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ============================================================================
-  // تبويبات (الشقة / البلكونات)
+  // تبويبات (الشقة / البلكونات) — مضغوطة عشان تسيب مساحة أكتر للكروت
   // ============================================================================
   Widget _measureTabsBar() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+      margin: const EdgeInsets.fromLTRB(10, 6, 10, 2),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppPalette.insetAlt,
@@ -198,7 +54,7 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
 
   Tab _tabLabel(IconData icon, String label, int count) {
     return Tab(
-      height: 42,
+      height: 34,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -318,9 +174,9 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 9, 12, 0),
+            padding: const EdgeInsets.fromLTRB(10, 7, 10, 0),
             child: SizedBox(
-              height: 31,
+              height: 28,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: pills.length,
@@ -331,12 +187,12 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+            padding: const EdgeInsets.fromLTRB(10, 7, 10, 6),
             child: Row(
               children: [
                 Expanded(
                   child: SizedBox(
-                    height: 52,
+                    height: 48,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -397,7 +253,7 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
                 if (AdminAuthService.effectiveRole.canSeeInvoice) ...[
                   const SizedBox(width: 8),
                   SizedBox(
-                    height: 52,
+                    height: 48,
                     child: OutlinedButton.icon(
                       onPressed: _openInvoice,
                       style: OutlinedButton.styleFrom(
@@ -423,7 +279,63 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
               ],
             ),
           ),
+          _installationStrip(),
         ],
+      ),
+    );
+  }
+
+  /// موعد التركيب — بقى تحت خالص في شريط رفيع عشان الشاشة تفضل فاضية.
+  Widget _installationStrip() {
+    final hasDate = _installationDate != null;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _pickInstallationDate,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 5, 12, 7),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: _gold.withValues(alpha: 0.14)),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.event_rounded, size: 14, color: _gold),
+              const SizedBox(width: 6),
+              Text(
+                'موعد التركيب',
+                style: TextStyle(
+                  color: _muted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _date(_installationDate),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: hasDate ? _gold : _muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                hasDate ? 'تغيير' : 'تحديد',
+                style: TextStyle(
+                  color: _gold.withValues(alpha: 0.85),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Icon(Icons.chevron_left_rounded, size: 15, color: _muted),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -442,8 +354,8 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            width: 52,
-            height: 52,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: _line.withValues(alpha: 0.8)),

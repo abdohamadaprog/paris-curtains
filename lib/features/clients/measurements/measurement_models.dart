@@ -668,7 +668,7 @@ const double _compactZoom = 0.80;
 // ============================================================================
 // قوالب المقاسات: إعدادات جاهزة بتتضاف بضغطة
 //
-// كل قالب ليه غرفة (صالة / بلكونة صالة / كركة / ليفينج / نوم / أطفال / مطبخ)
+// كل قالب ليه غرفة (صالة / بلكونة صالة / طرقة / ليفينج / نوم / أطفال / مطبخ)
 // ورقم ثابت (id) عشان يتزامن مع السحابة من غير تكرار. القوالب بتتحفظ على
 // الجهاز **وعلى Firestore** (public_config/measurement_templates).
 // ============================================================================
@@ -677,7 +677,7 @@ const double _compactZoom = 0.80;
 const List<String> _defaultTemplateRooms = [
   'صالة',
   'بلكونة صالة',
-  'كركة',
+  'طرقة',
   'ليفينج',
   'نوم',
   'أطفال',
@@ -813,7 +813,9 @@ class _MeasurementTemplate {
     int intOf(dynamic v, int fallback) => v is num ? v.toInt() : fallback;
     double? dblOf(dynamic v) => v is num ? v.toDouble() : null;
     final id = (raw['id'] ?? '').toString().trim();
-    final room = (raw['room'] ?? '').toString().trim();
+    var room = (raw['room'] ?? '').toString().trim();
+    // تصحيح الاسم القديم اللي كان مكتوب غلط.
+    if (room == 'كركة') room = 'طرقة';
     final updatedAt = intOf(raw['updated_at'], 0);
     return _MeasurementTemplate(
       // القوالب القديمة (v1) ملهاش id: بنولّد واحد ثابت من الاسم عشان

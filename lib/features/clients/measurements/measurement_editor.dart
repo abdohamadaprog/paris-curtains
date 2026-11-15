@@ -29,11 +29,6 @@ class _EditField {
 }
 
 extension _MeasurementEditorLauncher on _ParisClientMeasurementsPageState {
-  void _openCard(_Measurement item) {
-    final i = _measurements.indexOf(item);
-    if (i >= 0) _pushEditor(balcony: false, index: i);
-  }
-
   void _openBalconyEditor(_Balcony item) {
     final i = _balconies.indexOf(item);
     if (i >= 0) _pushEditor(balcony: true, index: i);

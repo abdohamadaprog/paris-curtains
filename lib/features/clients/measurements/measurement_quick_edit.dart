@@ -21,9 +21,9 @@ extension _MeasurementQuickEdit on _ParisClientMeasurementsPageState {
           _rebuild(() {});
           _triggerAutoSave();
         },
-        onOpenEditor: () {
+        onSaveAsTemplate: () {
           Navigator.of(context).pop();
-          _openCard(item);
+          _saveAsTemplate(item);
         },
       ),
     );
@@ -34,12 +34,12 @@ class _QuickEditSheet extends StatefulWidget {
   const _QuickEditSheet({
     required this.item,
     required this.onChanged,
-    required this.onOpenEditor,
+    required this.onSaveAsTemplate,
   });
 
   final _Measurement item;
   final VoidCallback onChanged;
-  final VoidCallback onOpenEditor;
+  final VoidCallback onSaveAsTemplate;
 
   @override
   State<_QuickEditSheet> createState() => _QuickEditSheetState();
@@ -47,6 +47,69 @@ class _QuickEditSheet extends StatefulWidget {
 
 class _QuickEditSheetState extends State<_QuickEditSheet> {
   _Measurement get item => widget.item;
+
+  late final TextEditingController _widthCtrl;
+  late final TextEditingController _heightCtrl;
+  late final TextEditingController _heavyWidthCtrl;
+  late final TextEditingController _heavyRatioCtrl;
+  late final TextEditingController _lightWidthCtrl;
+  late final TextEditingController _lightRatioCtrl;
+  late final TextEditingController _blackoutWidthCtrl;
+  late final TextEditingController _blackoutRatioCtrl;
+  bool _showExceptions = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _widthCtrl = TextEditingController(text: item.width.text);
+    _heightCtrl = TextEditingController(text: item.height.text);
+    _heavyWidthCtrl = _ctrlFor(item.heavyWidthOverride);
+    _heavyRatioCtrl = _ctrlFor(item.heavyRatioOverride);
+    _lightWidthCtrl = _ctrlFor(item.lightWidthOverride);
+    _lightRatioCtrl = _ctrlFor(item.lightRatioOverride);
+    _blackoutWidthCtrl = _ctrlFor(item.blackoutWidthOverride);
+    _blackoutRatioCtrl = _ctrlFor(item.blackoutRatioOverride);
+  }
+
+  TextEditingController _ctrlFor(double? value) =>
+      TextEditingController(text: value == null ? '' : _fmt(value));
+
+  @override
+  void dispose() {
+    _widthCtrl.dispose();
+    _heightCtrl.dispose();
+    _heavyWidthCtrl.dispose();
+    _heavyRatioCtrl.dispose();
+    _lightWidthCtrl.dispose();
+    _lightRatioCtrl.dispose();
+    _blackoutWidthCtrl.dispose();
+    _blackoutRatioCtrl.dispose();
+    super.dispose();
+  }
+
+  /// قراءة استثناء: فاضي = القيمة الافتراضية.
+  void _applyOverride(
+    String raw,
+    TextEditingController own,
+    void Function(double?) apply,
+  ) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      apply(null);
+      _touch();
+      return;
+    }
+    final value = _Measurement.toDouble(trimmed);
+    apply(value > 0 ? value : null);
+    _touch();
+    if (value > 0) {
+      final fixed = _fmt(value);
+      if (own.text != fixed) {
+        own.text = fixed;
+        own.selection = TextSelection.collapsed(offset: fixed.length);
+      }
+    }
+  }
 
   void _bump(bool isWidth, double delta) {
     final current = isWidth
@@ -58,10 +121,26 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
 
   void _setSize(bool isWidth, double value) {
     final text = value.toStringAsFixed(2);
+    final ctrl = isWidth ? _widthCtrl : _heightCtrl;
     if (isWidth) {
       item.width.text = text;
     } else {
       item.height.text = text;
+    }
+    if (ctrl.text != text) {
+      ctrl.text = text;
+      ctrl.selection = TextSelection.collapsed(offset: text.length);
+    }
+    setState(() {});
+    widget.onChanged();
+  }
+
+  /// كتابة المقاس بالكيبورد مباشرة (أسرع من الزراير).
+  void _onSizeTyped(bool isWidth, String raw) {
+    if (isWidth) {
+      item.width.text = raw;
+    } else {
+      item.height.text = raw;
     }
     setState(() {});
     widget.onChanged();
@@ -154,16 +233,23 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                               ],
                             ),
                           ),
-                          TextButton(
-                            onPressed: widget.onOpenEditor,
+                          TextButton.icon(
+                            onPressed: widget.onSaveAsTemplate,
                             style: TextButton.styleFrom(
                               foregroundColor: _muted,
                               visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
                             ),
-                            child: const Text(
-                              'المحرر الكامل',
+                            icon: const Icon(
+                              Icons.bookmark_add_outlined,
+                              size: 15,
+                            ),
+                            label: const Text(
+                              'حفظ كقالب',
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -209,8 +295,8 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                             Expanded(
                               child: _sizeBox(
                                 label: 'العرض',
-                                value: item.width.text,
-                                numeric: _Measurement.toDouble(item.width.text),
+                                controller: _widthCtrl,
+                                onTyped: (v) => _onSizeTyped(true, v),
                                 onBump: (d) => _bump(true, d),
                                 presets: const [2.00, 2.50, 3.00, 3.50, 4.00],
                                 onPreset: (v) => _setSize(true, v),
@@ -220,10 +306,8 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                             Expanded(
                               child: _sizeBox(
                                 label: 'الارتفاع',
-                                value: item.height.text,
-                                numeric: _Measurement.toDouble(
-                                  item.height.text,
-                                ),
+                                controller: _heightCtrl,
+                                onTyped: (v) => _onSizeTyped(false, v),
                                 onBump: (d) => _bump(false, d),
                                 presets: const [2.40, 2.60, 2.80, 2.95, 3.20],
                                 onPreset: (v) => _setSize(false, v),
@@ -396,13 +480,145 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                   },
                                 ),
                               ),
-                            const Spacer(),
-                            Text(
-                              '${_toArabic(item.lightSides)} جنب خفيف',
-                              style: TextStyle(color: _muted, fontSize: 11),
-                            ),
                           ],
                         ),
+                        if (item.lightLayers > 0) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              _label('أجناب الخفيف'),
+                              const SizedBox(width: 8),
+                              for (final n in const [1, 2])
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 6),
+                                  child: _chip(
+                                    label: '${_toArabic(n)} جنب',
+                                    on: item.lightSides == n,
+                                    onTap: () {
+                                      item.lightSides = n;
+                                      _touch();
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+
+                        // ------------------------------------ استثناءات القماش
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => setState(
+                            () => _showExceptions = !_showExceptions,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _showExceptions
+                                      ? Icons.keyboard_arrow_up_rounded
+                                      : Icons.keyboard_arrow_down_rounded,
+                                  size: 18,
+                                  color: _muted,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'استثناءات القماش (اختياري)',
+                                  style: TextStyle(
+                                    color: _muted,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (item.hasException) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppPalette.violet.withValues(
+                                        alpha: 0.15,
+                                      ),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: Text(
+                                      'مفعّل',
+                                      style: TextStyle(
+                                        color: AppPalette.violet,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (_showExceptions) ...[
+                          const SizedBox(height: 4),
+                          if (item.heavyEnabled)
+                            _exceptionRow(
+                              title: 'ثقيل',
+                              color: AppPalette.amber,
+                              widthCtrl: _heavyWidthCtrl,
+                              ratioCtrl: _heavyRatioCtrl,
+                              widthHint: 'عرض ${_fmtAr(item.baseWidth)}',
+                              ratioHint: '× ${_fmtAr(item.defaultHeavyRatio)}',
+                              onWidth: (v) => _applyOverride(
+                                v,
+                                _heavyWidthCtrl,
+                                (x) => item.heavyWidthOverride = x,
+                              ),
+                              onRatio: (v) => _applyOverride(
+                                v,
+                                _heavyRatioCtrl,
+                                (x) => item.heavyRatioOverride = x,
+                              ),
+                            ),
+                          if (item.lightLayers > 0)
+                            _exceptionRow(
+                              title: 'خفيف',
+                              color: AppPalette.mint,
+                              widthCtrl: _lightWidthCtrl,
+                              ratioCtrl: _lightRatioCtrl,
+                              widthHint: 'عرض ${_fmtAr(item.baseWidth)}',
+                              ratioHint: '× ${_fmtAr(item.defaultLightRatio)}',
+                              onWidth: (v) => _applyOverride(
+                                v,
+                                _lightWidthCtrl,
+                                (x) => item.lightWidthOverride = x,
+                              ),
+                              onRatio: (v) => _applyOverride(
+                                v,
+                                _lightRatioCtrl,
+                                (x) => item.lightRatioOverride = x,
+                              ),
+                            ),
+                          if (item.blackoutEnabled)
+                            _exceptionRow(
+                              title: 'بلاك أوت',
+                              color: AppPalette.violet,
+                              widthCtrl: _blackoutWidthCtrl,
+                              ratioCtrl: _blackoutRatioCtrl,
+                              widthHint: 'عرض ${_fmtAr(item.baseWidth)}',
+                              ratioHint: '× ${_fmtAr(item.blackoutRatio)}',
+                              onWidth: (v) => _applyOverride(
+                                v,
+                                _blackoutWidthCtrl,
+                                (x) => item.blackoutWidthOverride = x,
+                              ),
+                              onRatio: (v) => _applyOverride(
+                                v,
+                                _blackoutRatioCtrl,
+                                (x) => item.blackoutRatioOverride = x,
+                              ),
+                            ),
+                          const SizedBox(height: 2),
+                        ],
                         const SizedBox(height: 14),
 
                         // ------------------------------------------- ملخص القماش
@@ -430,7 +646,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                 _summaryItem(
                                   'قماش خفيف',
                                   '${_fmtAr(calc.lightMeters)} م',
-                                  AppPalette.skyLight,
+                                  AppPalette.mint,
                                 ),
                               if (item.blackoutEnabled)
                                 _summaryItem(
@@ -442,6 +658,11 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                 'قماش العجل',
                                 '${_fmtAr(calc.wheelsFabricMeters)} م',
                                 AppPalette.cream,
+                              ),
+                              _summaryItem(
+                                'شريط العجل',
+                                '${_fmtAr(calc.heavyTapeMeters + calc.lightTapeMeters)} م',
+                                AppPalette.amberSoft,
                               ),
                             ],
                           ),
@@ -476,6 +697,80 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _exceptionRow({
+    required String title,
+    required Color color,
+    required TextEditingController widthCtrl,
+    required TextEditingController ratioCtrl,
+    required String widthHint,
+    required String ratioHint,
+    required ValueChanged<String> onWidth,
+    required ValueChanged<String> onRatio,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Text(
+              title,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Expanded(child: _miniField(widthCtrl, widthHint, onWidth)),
+          const SizedBox(width: 6),
+          Expanded(child: _miniField(ratioCtrl, ratioHint, onRatio)),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniField(
+    TextEditingController controller,
+    String hint,
+    ValueChanged<String> onChanged,
+  ) {
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      onChanged: onChanged,
+      textInputAction: TextInputAction.done,
+      style: TextStyle(
+        color: AppPalette.text,
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+      ),
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: AppPalette.insetAlt,
+        hintText: hint,
+        hintStyle: TextStyle(color: _muted, fontSize: 11),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: 9,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9),
+          borderSide: BorderSide(color: _line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9),
+          borderSide: BorderSide(color: _line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9),
+          borderSide: BorderSide(color: _gold),
         ),
       ),
     );
@@ -604,8 +899,8 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
 
   Widget _sizeBox({
     required String label,
-    required String value,
-    required double numeric,
+    required TextEditingController controller,
+    required ValueChanged<String> onTyped,
     required ValueChanged<double> onBump,
     required List<double> presets,
     required ValueChanged<double> onPreset,
@@ -639,13 +934,34 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
             children: [
               _stepBtn(Icons.remove_rounded, () => onBump(-0.05)),
               Expanded(
-                child: Center(
-                  child: Text(
-                    '${_fmtAr(numeric)} م',
-                    style: TextStyle(
-                      color: AppPalette.text,
+                child: TextField(
+                  controller: controller,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textAlign: TextAlign.center,
+                  onChanged: onTyped,
+                  textInputAction: TextInputAction.next,
+                  style: TextStyle(
+                    color: AppPalette.text,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                    hintText: '٠٫٠٠',
+                    hintStyle: TextStyle(
+                      color: _muted.withValues(alpha: 0.6),
                       fontSize: 19,
                       fontWeight: FontWeight.w900,
+                    ),
+                    suffixText: 'م',
+                    suffixStyle: TextStyle(
+                      color: _neon,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),

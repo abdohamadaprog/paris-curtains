@@ -20,6 +20,7 @@ import '../../auth/admin_auth_service.dart';
 import '../data/client_details_repository.dart';
 
 part 'balcony_card.dart';
+part 'balcony_quick_edit.dart';
 part 'measurement_card_hero.dart';
 part 'measurement_card_shell.dart';
 part 'measurement_data.dart';
@@ -262,7 +263,6 @@ class _ParisClientMeasurementsPageState
           child: Column(
             children: [
               const SyncStatusBanner(),
-              _clientInfoBar(),
               _measureTabsBar(),
               if (_showTrash)
                 ConstrainedBox(
@@ -535,6 +535,9 @@ class _ParisClientMeasurementsPageState
               : ReorderableListView.builder(
                   key: const PageStorageKey<String>('apartment-list'),
                   scrollController: _aptScroll,
+                  // السحب لإعادة الترتيب متاح من أيقونة السحب بس — عشان
+                  // الإصبع يتنقل في الصفحة عادي من غير ما الكارت يتعلّق.
+                  buildDefaultDragHandles: false,
                   padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
                   itemCount: _measurements.length,
                   onReorderItem: (oldIndex, newIndex) {

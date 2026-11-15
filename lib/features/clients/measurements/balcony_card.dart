@@ -55,7 +55,7 @@ extension _BalconyCardUi on _ParisClientMeasurementsPageState {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(18),
               ),
-              onTap: () => _openBalconyEditor(item),
+              onTap: () => _openBalconyQuickEdit(item),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -213,11 +213,21 @@ extension _BalconyCardUi on _ParisClientMeasurementsPageState {
                       onPressed: () => _deleteBalcony(index),
                     ),
 
-                    // لمسة على الكارت بتفتح المحرر
-                    Icon(
-                      Icons.edit_rounded,
-                      color: AppPalette.cyan,
-                      size: 19,
+                    // المحرر الكامل (دقيق) — اللمسة العادية بتفتح التعديل السريع
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 32,
+                        height: 34,
+                      ),
+                      padding: EdgeInsets.zero,
+                      tooltip: 'المحرر الدقيق',
+                      icon: Icon(
+                        Icons.tune_rounded,
+                        color: AppPalette.cyan,
+                        size: 19,
+                      ),
+                      onPressed: () => _openBalconyEditor(item),
                     ),
                   ],
                 ),
@@ -233,7 +243,7 @@ extension _BalconyCardUi on _ParisClientMeasurementsPageState {
                 borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(18),
                 ),
-                onTap: () => _openBalconyEditor(item),
+                onTap: () => _openBalconyQuickEdit(item),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
                   child: Column(
@@ -282,7 +292,7 @@ extension _BalconyCardUi on _ParisClientMeasurementsPageState {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            'اضغط للتعديل',
+                            'لمسة = تعديل سريع',
                             style: TextStyle(
                               color: AppPalette.textSoft,
                               fontSize: 11.5,
@@ -306,9 +316,13 @@ extension _BalconyCardUi on _ParisClientMeasurementsPageState {
   // ============================================================================
   // الرسم الهندسي التفاعلي الحي للبلكونة
   // ============================================================================
-  Widget _buildLiveBalconySketch(_Balcony item, {int selectedSide = 0}) {
+  Widget _buildLiveBalconySketch(
+    _Balcony item, {
+    int selectedSide = 0,
+    double height = 116,
+  }) {
     return Container(
-      height: 116,
+      height: height,
       decoration: BoxDecoration(
         color: AppPalette.inset,
         borderRadius: BorderRadius.circular(12),

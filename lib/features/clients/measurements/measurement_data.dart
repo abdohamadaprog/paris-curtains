@@ -274,7 +274,7 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
     _rebuild(() => _measurements.add(item));
     _triggerAutoSave();
     _scrollToEnd(_aptScroll);
-    _openCard(item);
+    _openQuickEdit(item);
   }
 
   // بتتنادى من المحرر: تضيف مقاس جديد بنفس إعدادات الحالي وتفضل جوه المحرر.
@@ -303,7 +303,7 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
     });
     _triggerAutoSave();
     _scrollToEnd(_balcScroll);
-    _openBalconyEditor(b);
+    _openBalconyQuickEdit(b);
   }
 
   void _scrollToEnd(ScrollController c) {
