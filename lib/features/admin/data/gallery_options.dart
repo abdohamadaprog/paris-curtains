@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/services/sync_status_service.dart';
 
 /// مصدر واحد لكل قوائم المعرض: الأقسام، أنواع الإكسسوارات، والأقمشة.
 ///
@@ -9,13 +13,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// الأقسام تختلف بين الصفحات. أي تعديل هنا بيوصل لكل الصفحات مرة واحدة.
 ///
 /// وكمان بقى فيه **أنواع مخصصة**: أي قماش ثقيل/خفيف أو إكسسوار جديد بيتضاف
-/// من الشاشة نفسها، بيتحفظ على الجهاز، وبيظهر في كل الصفحات والفلاتر.
+/// من الشاشة نفسها، بيتحفظ على الجهاز **وعلى السحابة** (public_config/gallery_types)،
+/// فبيظهر على كل الأجهزة ويفضل موجود بعد تحديث التطبيق أو تغيير الموبايل.
 class GalleryOptions {
   GalleryOptions._();
 
   static const String all = 'الكل';
   static const String accessories = 'إكسسوارات';
   static const String other = 'أخرى';
+
+  /// مكان الأنواع المخصصة على السحابة (قراءة عامة، كتابة للأدمن).
+  static const String cloudDocId = 'gallery_types';
 
   /// أقسام المعرض الرئيسية (شاملة "الكل" و"إكسسوارات").
   static const List<String> categories = [
@@ -76,6 +84,21 @@ class GalleryOptions {
 
   static bool _loaded = false;
   static Future<void>? _loading;
+  static StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _cloudSub;
+
+  /// أقصى وقت نستنى فيه السحابة أول مرة. بعدها بنكمّل بالنسخة المحلية
+  /// (الشغل مايقفش لو النت بطيء أو مقطوع).
+  static const Duration _cloudWait = Duration(milliseconds: 900);
+
+  static DocumentReference<Map<String, dynamic>>? get _cloudDoc {
+    try {
+      return FirebaseFirestore.instance
+          .collection('public_config')
+          .doc(cloudDocId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// لازم تتنادى مرة قبل ما تعرض القوائم (بتحمّل الأنواع المخصصة).
   static Future<void> ensureLoaded() {
@@ -84,6 +107,27 @@ class GalleryOptions {
   }
 
   static Future<void> _load() async {
+    await _loadLocal();
+    _loaded = true;
+
+    // مزامنة السحابة (قراءة + سماع للتغييرات). أي فشل هنا مايوقفش التطبيق.
+    try {
+      await _syncFromCloud();
+    } catch (error) {
+      debugPrint('Gallery options cloud unavailable: $error');
+    }
+    try {
+      _listenCloud();
+    } catch (error) {
+      debugPrint('Gallery options listener failed: $error');
+    }
+
+    _loading = null;
+    revision.value++;
+  }
+
+  /// قراءة الأنواع المخصصة من نسخة الجهاز (بتشتغل من غير نت فورًا).
+  static Future<void> _loadLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
 
@@ -106,9 +150,6 @@ class GalleryOptions {
     } catch (error) {
       debugPrint('Failed to load custom gallery options: $error');
     }
-    _loaded = true;
-    _loading = null;
-    revision.value++;
   }
 
   static List<String> _stringList(Object? value) {
@@ -160,7 +201,8 @@ class GalleryOptions {
       (heavy ? _defaultHeavyFabrics : _defaultLightFabrics).contains(value) ||
       value == other;
 
-  /// إضافة قماش جديد (تقيل أو خفيف) وحفظه على الجهاز.
+  /// إضافة قماش جديد (تقيل أو خفيف): بيتحفظ على الجهاز وعلى السحابة،
+  /// فبيظهر على كل الأجهزة ويفضل بعد تحديث التطبيق.
   /// بيرجع false لو الاسم فاضي أو موجود بالفعل.
   static Future<bool> addFabric({
     required String name,
@@ -177,10 +219,11 @@ class GalleryOptions {
     (heavy ? _customHeavy : _customLight).add(value);
     await _persistFabrics();
     revision.value++;
+    unawaited(_pushFabricsToCloud());
     return true;
   }
 
-  /// إضافة نوع إكسسوار جديد وحفظه على الجهاز.
+  /// إضافة نوع إكسسوار جديد: بيتحفظ على الجهاز وعلى السحابة.
   static Future<bool> addAccessoryType(String name) async {
     final value = name.trim();
     if (value.isEmpty) return false;
@@ -192,6 +235,7 @@ class GalleryOptions {
     _customAccessories.add(value);
     await _persistAccessories();
     revision.value++;
+    unawaited(_pushAccessoriesToCloud());
     return true;
   }
 
@@ -216,6 +260,186 @@ class GalleryOptions {
       );
     } catch (error) {
       debugPrint('Failed to save custom accessory types: $error');
+    }
+  }
+
+  // ============================ مزامنة السحابة ============================
+  //
+  // الأنواع المخصصة متخزّنة في public_config/gallery_types:
+  //   custom_heavy       [أسماء الأقمشة الثقيلة المضافة]
+  //   custom_light       [أسماء الأقمشة الخفيفة المضافة]
+  //   custom_accessories [أنواع الإكسسوارات المضافة]
+  //
+  // القواعد: قراءة للجميع وكتابة للأدمن فقط، فمفيش أي بيانات حساسة هنا.
+  // الدمج "اتحاد" (union) عشان مفيش إضافة تضيع من أي جهاز، والقيمة اللي
+  // على الجهاز بتترفع لوحدها لو كانت لسه مرفعتش.
+
+  /// أول تحميل: بنقرأ السحابة (بحد أقصى [_cloudWait])، ولو المستند مش موجود
+  /// بنرفع اللي على الجهاز عشان يبدأ من عنده.
+  static Future<void> _syncFromCloud() async {
+    final doc = _cloudDoc;
+    if (doc == null) return;
+
+    final snap = await doc.get().timeout(_cloudWait);
+    if (!snap.exists) {
+      await _seedCloud(doc);
+      return;
+    }
+
+    final data = snap.data() ?? const <String, dynamic>{};
+    await _applyCloud(data);
+
+    // لو الجهاز فيه أنواع السحابة ماشافتهاش (إضافة حصلت وإنت أوفلاين)
+    // بنرفعها لوحدها من غير ما نستنى.
+    unawaited(_healCloud(doc, data));
+  }
+
+  /// سماع مباشر لتغييرات السحابة: أي نوع تضيفه من جهاز تاني يظهر هنا فورًا
+  /// من غير ما تقفل التطبيق.
+  static void _listenCloud() {
+    if (_cloudSub != null) return;
+    final doc = _cloudDoc;
+    if (doc == null) return;
+
+    _cloudSub = doc.snapshots().listen(
+      (snap) {
+        if (!snap.exists) return;
+        unawaited(_applyCloud(snap.data() ?? const <String, dynamic>{}));
+      },
+      onError: (Object error) {
+        debugPrint('Gallery options cloud stream error: $error');
+      },
+    );
+  }
+
+  /// دمج اللي جاي من السحابة في نسخة الجهاز.
+  static Future<void> _applyCloud(Map<String, dynamic> data) async {
+    var changed = false;
+    changed = _mergeCloudList(_customHeavy, data['custom_heavy']) || changed;
+    changed = _mergeCloudList(_customLight, data['custom_light']) || changed;
+    changed =
+        _mergeCloudList(_customAccessories, data['custom_accessories']) ||
+        changed;
+
+    if (!changed) return;
+
+    await _persistFabrics();
+    await _persistAccessories();
+    revision.value++;
+  }
+
+  static bool _mergeCloudList(List<String> target, Object? raw) {
+    var changed = false;
+    for (final value in _stringList(raw)) {
+      if (value == all || value == other) continue;
+      if (!target.contains(value)) {
+        target.add(value);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /// أول مرة: بنرفع اللي على الجهاز للسحابة.
+  static Future<void> _seedCloud(
+    DocumentReference<Map<String, dynamic>> doc,
+  ) async {
+    try {
+      await SyncStatus.instance.settle(
+        doc.set({
+          'custom_heavy': [..._customHeavy],
+          'custom_light': [..._customLight],
+          'custom_accessories': [..._customAccessories],
+          'updated_at': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true)),
+      );
+    } catch (error) {
+      debugPrint('Failed to seed gallery options: $error');
+    }
+  }
+
+  /// رفع أي أنواع موجودة على الجهاز ومش موجودة في السحابة.
+  static Future<void> _healCloud(
+    DocumentReference<Map<String, dynamic>> doc,
+    Map<String, dynamic> data,
+  ) async {
+    final missingHeavy = _missingInCloud(_customHeavy, data['custom_heavy']);
+    final missingLight = _missingInCloud(_customLight, data['custom_light']);
+    final missingAccessories = _missingInCloud(
+      _customAccessories,
+      data['custom_accessories'],
+    );
+    if (missingHeavy.isEmpty &&
+        missingLight.isEmpty &&
+        missingAccessories.isEmpty) {
+      return;
+    }
+
+    final payload = <String, dynamic>{
+      'updated_at': FieldValue.serverTimestamp(),
+    };
+    if (missingHeavy.isNotEmpty) {
+      payload['custom_heavy'] = FieldValue.arrayUnion(missingHeavy);
+    }
+    if (missingLight.isNotEmpty) {
+      payload['custom_light'] = FieldValue.arrayUnion(missingLight);
+    }
+    if (missingAccessories.isNotEmpty) {
+      payload['custom_accessories'] = FieldValue.arrayUnion(missingAccessories);
+    }
+
+    try {
+      await SyncStatus.instance.settle(
+        doc.set(payload, SetOptions(merge: true)),
+      );
+    } catch (error) {
+      debugPrint('Failed to sync gallery options: $error');
+    }
+  }
+
+  static List<String> _missingInCloud(List<String> local, Object? raw) {
+    final cloud = _stringList(raw).toSet();
+    return local.where((value) => !cloud.contains(value)).toList();
+  }
+
+  static Future<void> _pushFabricsToCloud() async {
+    final doc = _cloudDoc;
+    if (doc == null) return;
+
+    final payload = <String, dynamic>{
+      'updated_at': FieldValue.serverTimestamp(),
+    };
+    if (_customHeavy.isNotEmpty) {
+      payload['custom_heavy'] = FieldValue.arrayUnion([..._customHeavy]);
+    }
+    if (_customLight.isNotEmpty) {
+      payload['custom_light'] = FieldValue.arrayUnion([..._customLight]);
+    }
+
+    try {
+      await SyncStatus.instance.settle(
+        doc.set(payload, SetOptions(merge: true)),
+      );
+    } catch (error) {
+      debugPrint('Failed to push fabrics to cloud: $error');
+    }
+  }
+
+  static Future<void> _pushAccessoriesToCloud() async {
+    final doc = _cloudDoc;
+    if (doc == null) return;
+
+    try {
+      await SyncStatus.instance.settle(
+        doc.set({
+          'custom_accessories': FieldValue.arrayUnion([
+            ..._customAccessories,
+          ]),
+          'updated_at': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true)),
+      );
+    } catch (error) {
+      debugPrint('Failed to push accessories to cloud: $error');
     }
   }
 

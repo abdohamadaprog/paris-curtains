@@ -438,8 +438,8 @@ extension _UploadActions on _UploadImagePageState {
                                   context,
                                   title: 'نوع إكسسوار جديد',
                                   subtitle:
-                                      'هيتحفظ على الجهاز ويظهر في كل مرة من '
-                                      'غير ما تضيفه تاني.',
+                                      'هيتحفظ على السحابة ويظهر على كل '
+                                      'الأجهزة.',
                                   hint: 'مثال: تراك مخفي',
                                   existing: GalleryOptions.accessoryTypes,
                                 );
@@ -714,8 +714,8 @@ extension _UploadActions on _UploadImagePageState {
                                         context,
                                         title: 'قماش ثقيل جديد',
                                         subtitle:
-                                            'هيتحفظ على الجهاز ويظهر في كل '
-                                            'مرة من غير ما تضيفه تاني.',
+                                            'هيتحفظ على السحابة ويظهر على كل '
+                                            'الأجهزة.',
                                         hint: 'مثال: قطيفة ملكي',
                                         existing: GalleryOptions.heavyFabrics,
                                       );
@@ -752,8 +752,8 @@ extension _UploadActions on _UploadImagePageState {
                                         context,
                                         title: 'قماش خفيف جديد',
                                         subtitle:
-                                            'هيتحفظ على الجهاز ويظهر في كل '
-                                            'مرة من غير ما تضيفه تاني.',
+                                            'هيتحفظ على السحابة ويظهر على كل '
+                                            'الأجهزة.',
                                         hint: 'مثال: شيفون مطرز',
                                         existing: GalleryOptions.lightFabrics,
                                       );

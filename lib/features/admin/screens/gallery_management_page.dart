@@ -404,7 +404,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                     context,
                                     title: 'نوع إكسسوار جديد',
                                     subtitle:
-                                        'هيتحفظ على الجهاز ويظهر في كل مرة.',
+                                        'هيتحفظ على السحابة ويظهر على كل الأجهزة.',
                                     hint: 'مثال: تراك مخفي',
                                     existing: GalleryOptions.accessoryTypes,
                                   );
@@ -426,7 +426,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                     context,
                                     title: 'قماش ثقيل جديد',
                                     subtitle:
-                                        'هيتحفظ على الجهاز ويظهر في كل مرة.',
+                                        'هيتحفظ على السحابة ويظهر على كل الأجهزة.',
                                     hint: 'مثال: قطيفة ملكي',
                                     existing: GalleryOptions.heavyFabrics,
                                   );
@@ -451,7 +451,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                     context,
                                     title: 'قماش خفيف جديد',
                                     subtitle:
-                                        'هيتحفظ على الجهاز ويظهر في كل مرة.',
+                                        'هيتحفظ على السحابة ويظهر على كل الأجهزة.',
                                     hint: 'مثال: شيفون مطرز',
                                     existing: GalleryOptions.lightFabrics,
                                   );
