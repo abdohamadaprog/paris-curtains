@@ -666,10 +666,29 @@ Color get _muted => AppPalette.muted;
 const double _compactZoom = 0.80;
 
 // ============================================================================
-// قوالب المقاسات: إعدادات جاهزة بتتضاف بضغطة (بتتحفظ على الجهاز)
+// قوالب المقاسات: إعدادات جاهزة بتتضاف بضغطة
+//
+// كل قالب ليه غرفة (صالة / بلكونة صالة / كركة / ليفينج / نوم / أطفال / مطبخ)
+// ورقم ثابت (id) عشان يتزامن مع السحابة من غير تكرار. القوالب بتتحفظ على
+// الجهاز **وعلى Firestore** (public_config/measurement_templates).
 // ============================================================================
+
+/// الغرف الافتراضية — أي اسم تاني بيتضاف كغرفة جديدة تلقائيًا.
+const List<String> _defaultTemplateRooms = [
+  'صالة',
+  'بلكونة صالة',
+  'كركة',
+  'ليفينج',
+  'نوم',
+  'أطفال',
+  'مطبخ',
+  'أخرى',
+];
+
 class _MeasurementTemplate {
   const _MeasurementTemplate({
+    required this.id,
+    required this.room,
     required this.name,
     required this.width,
     required this.height,
@@ -687,8 +706,12 @@ class _MeasurementTemplate {
     this.blackoutType = 'fabric_blackout3d',
     this.blackoutWidth,
     this.blackoutRatio,
+    this.updatedAt = 0,
+    this.deleted = false,
   });
 
+  final String id;
+  final String room;
   final String name;
   final String width;
   final String height;
@@ -707,28 +730,61 @@ class _MeasurementTemplate {
   final double? blackoutWidth;
   final double? blackoutRatio;
 
-  factory _MeasurementTemplate.fromItem(_Measurement m, String name) =>
-      _MeasurementTemplate(
-        name: name,
-        width: m.width.text,
-        height: m.height.text,
-        method: m.method,
-        ceiling: m.ceiling,
-        velvetSides: m.velvetSides,
-        lightLayers: m.lightLayers,
-        lightSides: m.lightSides,
-        heavyEnabled: m.heavyEnabled,
-        heavyWidth: m.heavyWidthOverride,
-        heavyRatio: m.heavyRatioOverride,
-        lightWidth: m.lightWidthOverride,
-        lightRatio: m.lightRatioOverride,
-        blackoutEnabled: m.blackoutEnabled,
-        blackoutType: m.blackoutType,
-        blackoutWidth: m.blackoutWidthOverride,
-        blackoutRatio: m.blackoutRatioOverride,
-      );
+  /// وقت آخر تعديل (ملي ثانية) — بيحكم مين يكسب لو الجهازين عدّلوا نفس القالب.
+  final int updatedAt;
+
+  /// علامة حذف: بترحّل للسحابة عشان القالب المحذوف مايرجعش من جهاز تاني.
+  final bool deleted;
+
+  double get widthValue => _Measurement.toDouble(width);
+  double get heightValue => _Measurement.toDouble(height);
+
+  /// ملخص قصير يظهر في شاشة القوالب.
+  String get summary =>
+      '${_fmtAr(widthValue)} × ${_fmtAr(heightValue)} م • ${method.label} • ${ceiling.label}';
+
+  _MeasurementTemplate copyWith({
+    String? room,
+    String? name,
+    String? width,
+    String? height,
+    _WorkMethod? method,
+    _CeilingType? ceiling,
+    int? velvetSides,
+    int? lightLayers,
+    int? lightSides,
+    bool? heavyEnabled,
+    int? updatedAt,
+    bool? deleted,
+  }) {
+    return _MeasurementTemplate(
+      id: id,
+      room: room ?? this.room,
+      name: name ?? this.name,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      method: method ?? this.method,
+      ceiling: ceiling ?? this.ceiling,
+      velvetSides: velvetSides ?? this.velvetSides,
+      lightLayers: lightLayers ?? this.lightLayers,
+      lightSides: lightSides ?? this.lightSides,
+      heavyEnabled: heavyEnabled ?? this.heavyEnabled,
+      heavyWidth: heavyWidth,
+      heavyRatio: heavyRatio,
+      lightWidth: lightWidth,
+      lightRatio: lightRatio,
+      blackoutEnabled: blackoutEnabled,
+      blackoutType: blackoutType,
+      blackoutWidth: blackoutWidth,
+      blackoutRatio: blackoutRatio,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+    );
+  }
 
   Map<String, dynamic> toMap() => {
+    'id': id,
+    'room': room,
     'name': name,
     'width': width,
     'height': height,
@@ -746,6 +802,8 @@ class _MeasurementTemplate {
     'blackout_type': blackoutType,
     'blackout_width': blackoutWidth,
     'blackout_ratio': blackoutRatio,
+    'updated_at': updatedAt,
+    'deleted': deleted,
   };
 
   static _MeasurementTemplate? fromMap(dynamic raw) {
@@ -754,7 +812,14 @@ class _MeasurementTemplate {
     if (name.isEmpty) return null;
     int intOf(dynamic v, int fallback) => v is num ? v.toInt() : fallback;
     double? dblOf(dynamic v) => v is num ? v.toDouble() : null;
+    final id = (raw['id'] ?? '').toString().trim();
+    final room = (raw['room'] ?? '').toString().trim();
+    final updatedAt = intOf(raw['updated_at'], 0);
     return _MeasurementTemplate(
+      // القوالب القديمة (v1) ملهاش id: بنولّد واحد ثابت من الاسم عشان
+      // مايتكررش كل مرة نحمّلها.
+      id: id.isEmpty ? 't${name.hashCode.abs()}' : id,
+      room: room.isEmpty ? 'أخرى' : room,
       name: name,
       width: (raw['width'] ?? '3.00').toString(),
       height: (raw['height'] ?? '2.95').toString(),
@@ -778,6 +843,8 @@ class _MeasurementTemplate {
       blackoutType: (raw['blackout_type'] ?? 'fabric_blackout3d').toString(),
       blackoutWidth: dblOf(raw['blackout_width']),
       blackoutRatio: dblOf(raw['blackout_ratio']),
+      updatedAt: updatedAt,
+      deleted: raw['deleted'] == true,
     );
   }
 
@@ -802,34 +869,5 @@ class _MeasurementTemplate {
   }
 }
 
-class _TemplateStore {
-  _TemplateStore._();
+// مخزن القوالب (محلي + سحابة) موجود في measurement_templates.dart
 
-  static const String _key = 'measurement_templates_v1';
-
-  static Future<List<_MeasurementTemplate>> load() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key);
-      if (raw == null || raw.isEmpty) return [];
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return [];
-      return decoded
-          .map(_MeasurementTemplate.fromMap)
-          .whereType<_MeasurementTemplate>()
-          .toList();
-    } catch (_) {
-      return [];
-    }
-  }
-
-  static Future<void> save(List<_MeasurementTemplate> list) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        _key,
-        jsonEncode(list.map((t) => t.toMap()).toList()),
-      );
-    } catch (_) {}
-  }
-}

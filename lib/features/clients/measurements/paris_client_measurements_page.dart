@@ -29,6 +29,8 @@ part 'measurement_header.dart';
 part 'measurement_image_page.dart';
 part 'measurement_models.dart';
 part 'measurement_quick_add.dart';
+part 'measurement_quick_edit.dart';
+part 'measurement_templates.dart';
 
 /// ============================================================================
 /// شاشة مقاسات العميل الفاخرة لتطبيق ستائر باريس — Paris Curtains

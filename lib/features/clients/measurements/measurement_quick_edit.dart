@@ -1,0 +1,728 @@
+part of 'paris_client_measurements_page.dart';
+
+// ============================================================================
+// التعديل السريع من الكارت
+//
+// الفكرة: وانت واقف مع الزبون، مش محتاج تفتح المحرر الكامل عشان تغيّر اسم أو
+// عرض/ارتفاع أو العجل — كل حاجة بلمسة واحدة من الكارت، والتغيير بيتحفظ على
+// طول. المحرر الكامل باقي موجود للاستثناءات والتفاصيل الدقيقة.
+// ============================================================================
+
+extension _MeasurementQuickEdit on _ParisClientMeasurementsPageState {
+  Future<void> _openQuickEdit(_Measurement item) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (_) => _QuickEditSheet(
+        item: item,
+        onChanged: () {
+          _rebuild(() {});
+          _triggerAutoSave();
+        },
+        onOpenEditor: () {
+          Navigator.of(context).pop();
+          _openCard(item);
+        },
+      ),
+    );
+  }
+}
+
+class _QuickEditSheet extends StatefulWidget {
+  const _QuickEditSheet({
+    required this.item,
+    required this.onChanged,
+    required this.onOpenEditor,
+  });
+
+  final _Measurement item;
+  final VoidCallback onChanged;
+  final VoidCallback onOpenEditor;
+
+  @override
+  State<_QuickEditSheet> createState() => _QuickEditSheetState();
+}
+
+class _QuickEditSheetState extends State<_QuickEditSheet> {
+  _Measurement get item => widget.item;
+
+  void _bump(bool isWidth, double delta) {
+    final current = isWidth
+        ? _Measurement.toDouble(item.width.text)
+        : _Measurement.toDouble(item.height.text);
+    final next = (current + delta).clamp(0.30, 20.0);
+    _setSize(isWidth, next);
+  }
+
+  void _setSize(bool isWidth, double value) {
+    final text = value.toStringAsFixed(2);
+    if (isWidth) {
+      item.width.text = text;
+    } else {
+      item.height.text = text;
+    }
+    setState(() {});
+    widget.onChanged();
+  }
+
+  void _touch() {
+    setState(() {});
+    widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final calc = item.calculation;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        margin: EdgeInsets.only(top: MediaQuery.of(context).size.height * 0.10),
+        decoration: BoxDecoration(
+          color: _panel,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          border: Border(top: BorderSide(color: _line)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 24,
+              offset: const Offset(0, -6),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // مقبض + عنوان
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  child: Column(
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: _line,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: _gold.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              Icons.bolt_rounded,
+                              color: _gold,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'تعديل سريع',
+                                  style: TextStyle(
+                                    color: AppPalette.text,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                Text(
+                                  'أي تغيير هنا بيتحفظ لوحده على طول.',
+                                  style: TextStyle(
+                                    color: _muted,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: widget.onOpenEditor,
+                            style: TextButton.styleFrom(
+                              foregroundColor: _muted,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            child: const Text(
+                              'المحرر الكامل',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'إغلاق',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: Icon(Icons.close_rounded, color: _muted),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // ------------------------------------------------ الاسم
+                        _label('اسم المقاس'),
+                        const SizedBox(height: 5),
+                        TextField(
+                          controller: item.name,
+                          onChanged: (_) => widget.onChanged(),
+                          textInputAction: TextInputAction.done,
+                          style: TextStyle(
+                            color: _gold,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                          decoration: _fieldDecoration(
+                            hint: 'مثال: شباك صالة ١',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // --------------------------------------- العرض والارتفاع
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _sizeBox(
+                                label: 'العرض',
+                                value: item.width.text,
+                                numeric: _Measurement.toDouble(item.width.text),
+                                onBump: (d) => _bump(true, d),
+                                presets: const [2.00, 2.50, 3.00, 3.50, 4.00],
+                                onPreset: (v) => _setSize(true, v),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _sizeBox(
+                                label: 'الارتفاع',
+                                value: item.height.text,
+                                numeric: _Measurement.toDouble(
+                                  item.height.text,
+                                ),
+                                onBump: (d) => _bump(false, d),
+                                presets: const [2.40, 2.60, 2.80, 2.95, 3.20],
+                                onPreset: (v) => _setSize(false, v),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+
+                        // -------------------------------------- العجل (يدوي/تلقائي)
+                        _label('العجل'),
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: item.wheels,
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => _touch(),
+                                style: TextStyle(
+                                  color: AppPalette.text,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                decoration: _fieldDecoration(
+                                  hint: 'تلقائي — سيبها فاضية',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppPalette.amber.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(11),
+                                border: Border.all(
+                                  color: AppPalette.amber.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'عجل',
+                                    style: TextStyle(
+                                      color: AppPalette.amber,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    _autoWheelsLabel(calc),
+                                    style: TextStyle(
+                                      color: AppPalette.amber,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (item.wheels.text.trim().isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              'الفاضي = الحساب التلقائي. اكتب رقم لو محتاج تظبطه.',
+                              style: TextStyle(color: _muted, fontSize: 10.5),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+
+                        // --------------------------------------------- الطريقة والسقف
+                        _label('طريقة التعليق'),
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final m in _WorkMethod.values)
+                              _chip(
+                                label: m.label,
+                                on: item.method == m,
+                                onTap: () {
+                                  item.method = m;
+                                  _touch();
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        _label('السقف'),
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final c in _CeilingType.values)
+                              _chip(
+                                label: c.label,
+                                on: item.ceiling == c,
+                                onTap: () {
+                                  item.ceiling = c;
+                                  _touch();
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+
+                        // --------------------------------------------------- الطبقات
+                        _label('الطبقات'),
+                        const SizedBox(height: 5),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _toggle(
+                                title: 'ثقيل',
+                                subtitle: 'قطيفة',
+                                value: item.heavyEnabled,
+                                onChanged: (v) {
+                                  item.heavyEnabled = v;
+                                  _touch();
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _toggle(
+                                title: 'خفيف',
+                                subtitle: 'كسرات',
+                                value: item.lightLayers > 0,
+                                onChanged: (v) {
+                                  item.lightLayers = v ? 1 : 0;
+                                  _touch();
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _toggle(
+                                title: 'بلاك أوت',
+                                subtitle: 'طبقة',
+                                value: item.blackoutEnabled,
+                                onChanged: (v) {
+                                  item.blackoutEnabled = v;
+                                  _touch();
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            _label('أجناب القطيفة'),
+                            const SizedBox(width: 8),
+                            for (final n in const [1, 2])
+                              Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: _chip(
+                                  label: '${_toArabic(n)} جنب',
+                                  on: item.velvetSides == n,
+                                  onTap: () {
+                                    item.velvetSides = n;
+                                    _touch();
+                                  },
+                                ),
+                              ),
+                            const Spacer(),
+                            Text(
+                              '${_toArabic(item.lightSides)} جنب خفيف',
+                              style: TextStyle(color: _muted, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        // ------------------------------------------- ملخص القماش
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppPalette.insetAlt,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: _line),
+                          ),
+                          child: Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              if (item.heavyEnabled)
+                                _summaryItem(
+                                  'قماش ثقيل',
+                                  '${_fmtAr(calc.heavyMeters)} م',
+                                  AppPalette.amber,
+                                ),
+                              if (item.lightLayers > 0)
+                                _summaryItem(
+                                  'قماش خفيف',
+                                  '${_fmtAr(calc.lightMeters)} م',
+                                  AppPalette.skyLight,
+                                ),
+                              if (item.blackoutEnabled)
+                                _summaryItem(
+                                  'بلاك أوت',
+                                  '${_fmtAr(calc.blackoutMeters)} م',
+                                  AppPalette.violet,
+                                ),
+                              _summaryItem(
+                                'قماش العجل',
+                                '${_fmtAr(calc.wheelsFabricMeters)} م',
+                                AppPalette.cream,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 50,
+                          child: FilledButton.icon(
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _gold,
+                              foregroundColor: _bg,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            icon: const Icon(Icons.check_rounded, size: 20),
+                            label: const Text(
+                              'تم',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _autoWheelsLabel(_Calculation calc) {
+    final h = item.heavyEnabled ? calc.heavyWheels : 0;
+    final l = item.lightLayers > 0 ? calc.lightWheels : 0;
+    if (h > 0 && l > 0 && h != l) {
+      return '${_toArabic(h)} / ${_toArabic(l)}';
+    }
+    return _toArabic(h > 0 ? h : l);
+  }
+
+  InputDecoration _fieldDecoration({required String hint}) {
+    return InputDecoration(
+      isDense: true,
+      filled: true,
+      fillColor: AppPalette.insetAlt,
+      hintText: hint,
+      hintStyle: TextStyle(color: _muted, fontSize: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: _line),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: _line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: _gold),
+      ),
+    );
+  }
+
+  Widget _label(String text) => Text(
+    text,
+    style: TextStyle(
+      color: _muted,
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+
+  Widget _chip({
+    required String label,
+    required bool on,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: on ? _gold : AppPalette.insetAlt,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: on ? _gold : _line),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: on ? _bg : AppPalette.text,
+            fontWeight: FontWeight.w800,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _toggle({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(11),
+      onTap: () => onChanged(!value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        decoration: BoxDecoration(
+          color: value ? _gold.withValues(alpha: 0.10) : AppPalette.insetAlt,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: value ? _gold.withValues(alpha: 0.40) : _line,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              value ? Icons.check_circle_rounded : Icons.circle_outlined,
+              size: 16,
+              color: value ? _gold : _muted,
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: AppPalette.text,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(color: _muted, fontSize: 9),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sizeBox({
+    required String label,
+    required String value,
+    required double numeric,
+    required ValueChanged<double> onBump,
+    required List<double> presets,
+    required ValueChanged<double> onPreset,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            _gold.withValues(alpha: 0.16),
+            _gold.withValues(alpha: 0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _gold.withValues(alpha: 0.30)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: _muted,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Row(
+            children: [
+              _stepBtn(Icons.remove_rounded, () => onBump(-0.05)),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    '${_fmtAr(numeric)} م',
+                    style: TextStyle(
+                      color: AppPalette.text,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+              _stepBtn(Icons.add_rounded, () => onBump(0.05)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final p in presets)
+                InkWell(
+                  borderRadius: BorderRadius.circular(7),
+                  onTap: () => onPreset(p),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _panel.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(color: _line),
+                    ),
+                    child: Text(
+                      _fmtAr(p),
+                      style: TextStyle(
+                        color: AppPalette.textSoft,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stepBtn(IconData icon, VoidCallback onTap) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(9),
+      onTap: onTap,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: _panel.withValues(alpha: 0.75),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: _line),
+        ),
+        child: Icon(icon, size: 18, color: _gold),
+      ),
+    );
+  }
+
+  Widget _summaryItem(String label, String value, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$label ',
+          style: TextStyle(color: _muted, fontSize: 10.5),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
+    );
+  }
+}

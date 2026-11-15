@@ -165,90 +165,86 @@ extension _MeasurementCardShell on _ParisClientMeasurementsPageState {
                                 ),
                                 const SizedBox(width: 8),
 
-                                // اسم المقاس
+                                // اسم المقاس (لمسة = تعديل سريع)
                                 Expanded(
-                                  child: Row(
-                                    children: [
-                                      const Text(
-                                        '🌟',
-                                        style: TextStyle(fontSize: 13),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          item.name.text.trim().isEmpty
-                                              ? 'مقاس بدون اسم'
-                                              : item.name.text.trim(),
-                                          style: TextStyle(
-                                            color: disabled
-                                                ? AppPalette.text.withValues(
-                                                    alpha: 0.54,
-                                                  )
-                                                : (AppPalette.isDark
-                                                      ? AppPalette.goldLight
-                                                      : _gold),
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w900,
-                                            decoration: cardDecoration,
-                                            decorationColor: cardDecorColor,
-                                            decorationThickness: 2,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      if (item.hasException) ...[
-                                        const SizedBox(width: 5),
-                                        Tooltip(
-                                          message: item.exceptionSummary,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 5,
-                                              vertical: 1,
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => _openQuickEdit(item),
+                                    child: Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            item.name.text.trim().isEmpty
+                                                ? 'مقاس بدون اسم'
+                                                : item.name.text.trim(),
+                                            style: TextStyle(
+                                              color: disabled
+                                                  ? AppPalette.text.withValues(
+                                                      alpha: 0.54,
+                                                    )
+                                                  : (AppPalette.isDark
+                                                        ? AppPalette.goldLight
+                                                        : _gold),
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w900,
+                                              decoration: cardDecoration,
+                                              decorationColor: cardDecorColor,
+                                              decorationThickness: 2,
                                             ),
-                                            decoration: BoxDecoration(
-                                              color: AppPalette.violet
-                                                  .withValues(alpha: 0.15),
-                                              borderRadius:
-                                                  BorderRadius.circular(5),
-                                              border: Border.all(
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (item.hasException) ...[
+                                          const SizedBox(width: 5),
+                                          Tooltip(
+                                            message: item.exceptionSummary,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 5,
+                                                    vertical: 1,
+                                                  ),
+                                              decoration: BoxDecoration(
                                                 color: AppPalette.violet
-                                                    .withValues(alpha: 0.5),
+                                                    .withValues(alpha: 0.15),
+                                                borderRadius:
+                                                    BorderRadius.circular(5),
+                                                border: Border.all(
+                                                  color: AppPalette.violet
+                                                      .withValues(alpha: 0.5),
+                                                ),
                                               ),
-                                            ),
-                                            child: Text(
-                                              'استثناء',
-                                              style: TextStyle(
-                                                color: AppPalette.violet,
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w900,
+                                              child: Text(
+                                                'استثناء',
+                                                style: TextStyle(
+                                                  color: AppPalette.violet,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
+                                        ],
                                       ],
-                                    ],
+                                    ),
                                   ),
                                 ),
 
-                                // أدوات سريعة
+                                // تعديل سريع (اسم/مقاس/عجل/طبقات)
                                 IconButton(
                                   visualDensity: VisualDensity.compact,
                                   constraints: BoxConstraints.tightFor(
-                                    width: 28,
+                                    width: 30,
                                     height: btnH,
                                   ),
                                   padding: EdgeInsets.zero,
-                                  tooltip: popup
-                                      ? 'طي التعديل'
-                                      : 'تعديل تفصيلي',
+                                  tooltip: 'تعديل سريع',
                                   icon: Icon(
-                                    popup
-                                        ? Icons.keyboard_arrow_up
-                                        : Icons.edit_note_rounded,
+                                    Icons.bolt_rounded,
                                     color: _neon,
                                     size: 21,
                                   ),
-                                  onPressed: () => _openCard(item),
+                                  onPressed: () => _openQuickEdit(item),
                                 ),
                                 IconButton(
                                   visualDensity: VisualDensity.compact,
@@ -288,68 +284,72 @@ extension _MeasurementCardShell on _ParisClientMeasurementsPageState {
                             SizedBox(height: gap),
 
                             // ========================================================
-                            // السطر ٢: [المقاس] ⬅️ [أمتار القماش]
+                            // السطر ٢: [المقاس: عرض × ارتفاع] + [أمتار القماش]
                             // ========================================================
                             Row(
                               children: [
-                                // بادج المقاس (العرض)
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: pb + 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topRight,
-                                      end: Alignment.bottomLeft,
-                                      colors: [
-                                        _gold.withValues(alpha: 0.20),
-                                        _gold.withValues(alpha: 0.07),
-                                      ],
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => _openQuickEdit(item),
+                                  child: Container(
+                                    padding: EdgeInsets.fromLTRB(
+                                      9,
+                                      pb + 3,
+                                      9,
+                                      pb + 2,
                                     ),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: _gold.withValues(alpha: 0.38),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text(
-                                        '📌',
-                                        style: TextStyle(fontSize: 14),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topRight,
+                                        end: Alignment.bottomLeft,
+                                        colors: [
+                                          _gold.withValues(alpha: 0.18),
+                                          _gold.withValues(alpha: 0.05),
+                                        ],
                                       ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        _toArabic(
-                                          item.width.text.trim().isNotEmpty
-                                              ? item.width.text.trim()
-                                              : _fmt(wVal),
-                                        ),
-                                        style: TextStyle(
-                                          color: AppPalette.text,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 25,
-                                          height: 1.05,
+                                      borderRadius: BorderRadius.circular(11),
+                                      border: Border.all(
+                                        color: _gold.withValues(alpha: 0.34),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _sizeCell(
+                                          label: 'عرض',
+                                          value: _toArabic(
+                                            item.width.text.trim().isNotEmpty
+                                                ? item.width.text.trim()
+                                                : _fmt(wVal),
+                                          ),
                                           decoration: cardDecoration,
                                           decorationColor: cardDecorColor,
                                         ),
-                                      ),
-                                      Text(
-                                        ' م',
-                                        style: TextStyle(
-                                          color: _neon,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 15.5,
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                          ),
+                                          child: Text(
+                                            '×',
+                                            style: TextStyle(
+                                              color: _muted,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      const Text(
-                                        '📌',
-                                        style: TextStyle(fontSize: 14),
-                                      ),
-                                    ],
+                                        _sizeCell(
+                                          label: 'ارتفاع',
+                                          value: _toArabic(
+                                            item.height.text.trim().isNotEmpty
+                                                ? item.height.text.trim()
+                                                : _fmt(hVal),
+                                          ),
+                                          decoration: cardDecoration,
+                                          decorationColor: cardDecorColor,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
 
@@ -362,20 +362,13 @@ extension _MeasurementCardShell on _ParisClientMeasurementsPageState {
                                         WrapCrossAlignment.center,
                                     spacing: 0,
                                     runSpacing: 2,
-                                    children: [
-                                      const Text(
-                                        '⬅️',
-                                        style: TextStyle(fontSize: 12),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      ..._fabricPills(
-                                        item,
-                                        calc,
-                                        pb,
-                                        cardDecoration,
-                                        cardDecorColor,
-                                      ),
-                                    ],
+                                    children: _fabricPills(
+                                      item,
+                                      calc,
+                                      pb,
+                                      cardDecoration,
+                                      cardDecorColor,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -384,7 +377,7 @@ extension _MeasurementCardShell on _ParisClientMeasurementsPageState {
                             SizedBox(height: gap),
 
                             // ========================================================
-                            // السطر ٣: [الارتفاع] + [الطراز] + [السقف]
+                            // السطر ٣: [الطراز] + [السقف] — تغيير بلمسة
                             // ========================================================
                             Align(
                               alignment: Alignment.centerRight,
@@ -394,38 +387,6 @@ extension _MeasurementCardShell on _ParisClientMeasurementsPageState {
                                 spacing: 5,
                                 runSpacing: 2,
                                 children: [
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: pb,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppPalette.insetAlt,
-                                      borderRadius: BorderRadius.circular(7),
-                                      border: Border.all(
-                                        color: _line.withValues(alpha: 0.85),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Text(
-                                          '📩 ',
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                        Text(
-                                          'ارتفاع ${_toArabic(item.height.text.trim().isNotEmpty ? item.height.text.trim() : _fmt(hVal))} م',
-                                          style: TextStyle(
-                                            color: AppPalette.text,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
-                                            decoration: cardDecoration,
-                                            decorationColor: cardDecorColor,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                   _quickSelectMenu<_WorkMethod>(
                                     label: item.method.label,
                                     icon: _methodIcon(item.method),
@@ -561,13 +522,63 @@ extension _MeasurementCardShell on _ParisClientMeasurementsPageState {
     return Icons.compress_rounded;
   }
 
+  /// خلية صغيرة للتعديل السريع: عنوان + رقم + "م".
+  Widget _sizeCell({
+    required String label,
+    required String value,
+    TextDecoration? decoration,
+    Color? decorationColor,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: _muted,
+            fontSize: 9,
+            fontWeight: FontWeight.w600,
+            height: 1.1,
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                color: AppPalette.text,
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+                height: 1.05,
+                decoration: decoration,
+                decorationColor: decorationColor,
+              ),
+            ),
+            Text(
+              ' م',
+              style: TextStyle(
+                color: _neon,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   /// سطر الخياطة (ثقيل/خفيف) — بيرجع null لو مفيش طبقات شغّالة.
   Widget? _sewingLine(_Measurement item, _Calculation calc) {
     final parts = <Widget>[];
     if (item.heavyEnabled) {
       parts.add(
         Text(
-          '🪡 خياطة ثقيل ${_fmtAr(calc.heavyHeight)} م',
+          'خياطة ثقيل ${_fmtAr(calc.heavyHeight)} م',
           style: TextStyle(
             color: AppPalette.amberSoft,
             fontWeight: FontWeight.bold,
@@ -594,7 +605,7 @@ extension _MeasurementCardShell on _ParisClientMeasurementsPageState {
       }
       parts.add(
         Text(
-          '🪡 خياطة خفيف ${_fmtAr(calc.lightHeight)} م',
+          'خياطة خفيف ${_fmtAr(calc.lightHeight)} م',
           style: TextStyle(
             color: AppPalette.mint,
             fontWeight: FontWeight.bold,

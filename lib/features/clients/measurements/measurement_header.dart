@@ -391,7 +391,7 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
                   _dockIconButton(
                     icon: Icons.bookmarks_rounded,
                     tooltip: 'إضافة من قالب',
-                    onTap: _pickTemplate,
+                    onTap: _openTemplates,
                   ),
                 ],
                 if (AdminAuthService.effectiveRole.canSeeInvoice) ...[
