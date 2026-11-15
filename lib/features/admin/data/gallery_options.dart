@@ -47,9 +47,9 @@ class GalleryOptions {
   ];
 
   static const List<String> _defaultHeavyFabrics = [
+    'قطيفة بوليفار',
     'قطيفة هامر',
     'قطيفة هامر بلس',
-    'قطيفة بوليفار',
     'كتان',
     'كتان بلاك اوت',
     'جلد مقلوب',

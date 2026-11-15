@@ -192,24 +192,24 @@ class PromoBanner extends StatelessWidget {
     final count = images.isEmpty ? 1 : images.length;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
       child: Container(
-        height: 200,
+        height: 112,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: AppColors.primaryGold.withValues(alpha: 0.6),
+            color: AppColors.primaryGold.withValues(alpha: 0.5),
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primaryGold.withValues(alpha: 0.18),
-              blurRadius: 26,
-              offset: const Offset(0, 10),
+              color: AppColors.primaryGold.withValues(alpha: 0.14),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(25),
+          borderRadius: BorderRadius.circular(19),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -257,85 +257,101 @@ class PromoBanner extends StatelessWidget {
                       begin: AlignmentDirectional.centerStart,
                       end: AlignmentDirectional.centerEnd,
                       colors: [
-                        AppColors.bgDark.withValues(alpha: 0.95),
-                        AppColors.bgDark.withValues(alpha: 0.7),
+                        AppColors.bgDark.withValues(alpha: 0.92),
+                        AppColors.bgDark.withValues(alpha: 0.55),
                         Colors.transparent,
                       ],
-                      stops: const [0, 0.5, 1],
+                      stops: const [0, 0.55, 1],
                     ),
                   ),
                 ),
               ),
+              // أي دوسة على البانر تفتح المعرض الكامل.
+              Positioned.fill(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(onTap: onBrowse),
+                ),
+              ),
               PositionedDirectional(
-                start: 22,
+                start: 16,
+                end: 62,
+                top: 0,
+                bottom: 0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.primaryGold.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Text(
+                        'تشكيلة باريس',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: AppColors.lightGold,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'أجمل الستائر لبيتك',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        height: 1.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PositionedDirectional(
+                end: 14,
                 top: 0,
                 bottom: 0,
                 child: Center(
-                  child: SizedBox(
-                    width: 220,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: AppColors.primaryGold.withValues(
-                                alpha: 0.7,
-                              ),
-                            ),
-                          ),
-                          child: Text(
-                            'تشكيلة مميزة',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.lightGold,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                  child: Material(
+                    color: AppColors.primaryGold.withValues(alpha: 0.92),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onBrowse,
+                      child: const SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          size: 17,
+                          color: AppColors.bgDark,
                         ),
-                        const SizedBox(height: 10),
-                        GoldText(
-                          'أجمل الستائر',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            height: 1.15,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'تصاميم عصرية تليق بمنزلك',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.white70,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        GoldPillButton(
-                          label: 'استعرض المعرض',
-                          icon: Icons.arrow_back_rounded,
-                          onTap: onBrowse,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
               PositionedDirectional(
-                end: 18,
-                bottom: 14,
+                end: 14,
+                bottom: 9,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: List.generate(
                     count,
                     (i) => AnimatedContainer(
                       duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: index == i ? 20 : 6,
-                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      width: index == i ? 14 : 5,
+                      height: 5,
                       decoration: BoxDecoration(
                         color: index == i
                             ? AppColors.lightGold

@@ -5,79 +5,10 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/image_url.dart';
 
-/// عناصر صفحة الهوم للعميل: شريط المزايا، كروت الأقسام بعدّادات،
-/// شرائح فلتر القماش، وكروت الإكسسوارات.
+/// عناصر صفحة الهوم للعميل.
 ///
-/// كل العناصر بتقرأ من [AppPalette] عشان تتحول مع الثيم (فاتح/غامق)
-/// من غير ألوان ثابتة، وبنفس لغة التصميم الذهبية بتاعة التطبيق.
-
-/// شريط صغير تحت البانر بيطمّن العميل: مقاس، معاينة، سعر.
-class HomeTrustStrip extends StatelessWidget {
-  const HomeTrustStrip({super.key});
-
-  static const List<(IconData, String)> _items = [
-    (Icons.straighten_rounded, 'تفصيل بالمقاس'),
-    (Icons.home_work_rounded, 'معاينة في المنزل'),
-    (Icons.request_quote_rounded, 'أسعار عند الطلب'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        decoration: BoxDecoration(
-          color: AppPalette.panel,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppPalette.line),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            for (var i = 0; i < _items.length; i++) ...[
-              if (i > 0)
-                Container(
-                  width: 1,
-                  height: 28,
-                  color: AppPalette.line,
-                ),
-              Expanded(
-                child: Column(
-                  children: [
-                    Icon(
-                      _items[i].$1,
-                      size: 19,
-                      color: AppPalette.gold,
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      _items[i].$2,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 10,
-                        height: 1.3,
-                        fontWeight: FontWeight.w800,
-                        color: AppPalette.textSoft,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
+/// الهدف الأساسي إن العميل يشوف الصور بسرعة ويعرف الخامة: كل كارت
+/// بيعرض القماش الثقيل والخفيف، والبانر بقى شريط صغير في الأول.
 
 /// عنوان قسم في الهوم: عنوان + وصف صغير + عنصر على الشمال.
 class HomeSectionHeader extends StatelessWidget {
@@ -150,19 +81,17 @@ class HomeSectionHeader extends StatelessWidget {
   }
 }
 
-/// كارت قسم كبير بصورة حقيقية من شغلنا + عدد الصور.
-class CategoryShowcaseCard extends StatelessWidget {
+/// شريحة قسم صغيرة (ويفي / دابل ويفي / ...) مع عدد الأعمال.
+class CategoryChip extends StatelessWidget {
   final String label;
-  final String imageUrl;
   final int count;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
-  const CategoryShowcaseCard({
+  const CategoryChip({
     super.key,
     required this.label,
-    required this.imageUrl,
     required this.count,
     required this.icon,
     required this.selected,
@@ -171,132 +100,365 @@ class CategoryShowcaseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      width: 116,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: selected ? AppPalette.gold : AppPalette.line,
-          width: selected ? 2 : 1,
-        ),
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: AppPalette.gold.withValues(alpha: 0.28),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : const [],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CachedNetworkImage(
-              imageUrl: ImageUrl.thumbnail(imageUrl, width: 340),
-              memCacheWidth: 340,
-              fit: BoxFit.cover,
-              placeholder: (context, url) =>
-                  ColoredBox(color: AppPalette.panel2),
-              errorWidget: (context, url, error) => ColoredBox(
-                color: AppPalette.panel2,
-                child: Center(
-                  child: Icon(
-                    Icons.curtains_rounded,
-                    color: AppPalette.gold,
-                    size: 26,
-                  ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(23),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppPalette.gold.withValues(alpha: 0.18)
+                : AppPalette.panel,
+            borderRadius: BorderRadius.circular(23),
+            border: Border.all(
+              color: selected ? AppPalette.gold : AppPalette.line,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? AppPalette.gold : AppPalette.muted,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? AppPalette.goldLight : AppPalette.text,
                 ),
               ),
-            ),
-            if (!selected)
-              ColoredBox(color: Colors.black.withValues(alpha: 0.22)),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.10),
-                    Colors.black.withValues(alpha: 0.92),
-                  ],
-                  stops: const [0.3, 1],
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 1,
                 ),
-              ),
-            ),
-            PositionedDirectional(
-              top: 7,
-              start: 7,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.45),
+                  color: selected
+                      ? AppPalette.gold.withValues(alpha: 0.26)
+                      : AppPalette.line.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppPalette.gold.withValues(alpha: 0.4),
-                  ),
                 ),
                 child: Text(
                   '$count',
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Cairo',
-                    fontSize: 10,
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w900,
+                    color: selected ? AppPalette.goldLight : AppPalette.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// بيانات صورة واحدة في شبكة الهوم.
+class HomeWorkItem {
+  final String imageUrl;
+  final String category;
+  final String? heavyFabric;
+  final String? lightFabric;
+
+  const HomeWorkItem({
+    required this.imageUrl,
+    required this.category,
+    this.heavyFabric,
+    this.lightFabric,
+  });
+}
+
+/// كارت عمل واحد: صورة كبيرة + القسم + اسم القماش الثقيل والخفيف.
+class HomeWorkCard extends StatelessWidget {
+  final HomeWorkItem item;
+  final double height;
+  final bool wide;
+  final VoidCallback onTap;
+
+  const HomeWorkCard({
+    super.key,
+    required this.item,
+    required this.height,
+    required this.onTap,
+    this.wide = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final heavy = item.heavyFabric?.trim() ?? '';
+    final light = item.lightFabric?.trim() ?? '';
+
+    return SizedBox(
+      height: height,
+      child: Material(
+        color: AppPalette.panel,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CachedNetworkImage(
+                imageUrl: ImageUrl.thumbnail(
+                  item.imageUrl,
+                  width: wide ? 1000 : 620,
+                ),
+                memCacheWidth: wide ? 1000 : 620,
+                fit: BoxFit.cover,
+                placeholder: (context, url) =>
+                    ColoredBox(color: AppPalette.panel2),
+                errorWidget: (context, url, error) => ColoredBox(
+                  color: AppPalette.panel2,
+                  child: Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: AppPalette.muted,
+                      size: 28,
+                    ),
+                  ),
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.0),
+                      Colors.black.withValues(alpha: 0.15),
+                      Colors.black.withValues(alpha: 0.90),
+                    ],
+                    stops: const [0.38, 0.62, 1],
+                  ),
+                ),
+              ),
+              // القسم (ويفي / دابل ويفي / ...)
+              PositionedDirectional(
+                top: 9,
+                start: 9,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.42),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppColors.primaryGold.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Text(
+                    item.category,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: wide ? 10.5 : 9.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.lightGold,
+                    ),
+                  ),
+                ),
+              ),
+              PositionedDirectional(
+                top: 9,
+                end: 9,
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.40),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: const Icon(
+                    Icons.open_in_full_rounded,
+                    size: 13,
                     color: Colors.white,
                   ),
                 ),
               ),
-            ),
-            PositionedDirectional(
-              top: 7,
-              end: 7,
-              child: Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color: AppPalette.gold.withValues(alpha: 0.35),
+              // الخامة: القماش الثقيل وتحته الخفيف
+              if (heavy.isNotEmpty || light.isNotEmpty)
+                PositionedDirectional(
+                  start: wide ? 14 : 10,
+                  end: wide ? 14 : 10,
+                  bottom: wide ? 13 : 10,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (heavy.isNotEmpty)
+                        _FabricLine(
+                          label: heavy,
+                          dotColor: AppColors.lightGold,
+                          fontSize: wide ? 13 : 11,
+                          bold: true,
+                        ),
+                      if (light.isNotEmpty)
+                        _FabricLine(
+                          label: light,
+                          dotColor: const Color(0xFFC4B5FD),
+                          fontSize: wide ? 11.5 : 10,
+                          topPadding: heavy.isNotEmpty ? 4 : 0,
+                        ),
+                    ],
                   ),
                 ),
-                child: Icon(icon, size: 14, color: AppColors.lightGold),
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 9,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Cairo',
-                    fontSize: 11,
-                    height: 1.25,
-                    fontWeight: FontWeight.w800,
-                    color: selected ? AppColors.lightGold : Colors.white,
-                  ),
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(onTap: onTap),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// سطر قماش داخل الكارت: نقطة ملونة + اسم الخامة.
+class _FabricLine extends StatelessWidget {
+  final String label;
+  final Color dotColor;
+  final double fontSize;
+  final bool bold;
+  final double topPadding;
+
+  const _FabricLine({
+    required this.label,
+    required this.dotColor,
+    required this.fontSize,
+    this.bold = false,
+    this.topPadding = 0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(top: topPadding),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: fontSize,
+                fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
+                height: 1.25,
+                color: Colors.white,
+                shadows: const [
+                  Shadow(blurRadius: 6, color: Colors.black54),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// شبكة أعمال بشكل متدرّج (ماسونري): أول صورة كبيرة، والباقي عمودين
+/// بارتفاعات مختلفة عشان الصور تبقى هي البطل مش التصميم.
+class HomeWorksMasonry extends StatelessWidget {
+  final List<HomeWorkItem> items;
+  final void Function(int index) onTap;
+
+  const HomeWorksMasonry({
+    super.key,
+    required this.items,
+    required this.onTap,
+  });
+
+  static const List<double> _heights = [
+    252,
+    212,
+    236,
+    268,
+    220,
+    244,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    final hasLead = items.length > 2;
+    final lead = hasLead ? items.first : null;
+    final rest = items.skip(hasLead ? 1 : 0).toList(growable: false);
+
+    final left = <Widget>[];
+    final right = <Widget>[];
+    var leftHeight = 0.0;
+    var rightHeight = 0.0;
+
+    for (var i = 0; i < rest.length; i++) {
+      final index = i + (hasLead ? 1 : 0);
+      final height = _heights[i % _heights.length];
+      final card = Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: HomeWorkCard(
+          item: rest[i],
+          height: height,
+          onTap: () => onTap(index),
+        ),
+      );
+
+      if (leftHeight <= rightHeight) {
+        left.add(card);
+        leftHeight += height + 12;
+      } else {
+        right.add(card);
+        rightHeight += height + 12;
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          if (lead != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: HomeWorkCard(
+                item: lead,
+                height: 226,
+                wide: true,
+                onTap: () => onTap(0),
+              ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Column(children: left)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(children: right)),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -398,7 +560,7 @@ class AccessoryShowcaseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 112,
+      width: 108,
       child: Material(
         color: AppPalette.panel,
         borderRadius: BorderRadius.circular(16),
