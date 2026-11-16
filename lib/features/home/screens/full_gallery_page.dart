@@ -1,12 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/image_url.dart';
 
+import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/widgets/paris_footer.dart';
+import '../../admin/data/gallery_options.dart';
 import '../widgets/app_image_viewer.dart';
 import '../widgets/gallery_widgets.dart';
+import '../widgets/home_sections.dart';
+import '../widgets/home_skeleton.dart';
 import 'accessories_gallery_page.dart';
 
+/// المعرض الكامل: كل صور الستائر بنفس شكل كروت الهوم (مش صور تجريبية).
 class FullGalleryPage extends StatefulWidget {
   const FullGalleryPage({super.key});
 
@@ -15,76 +20,100 @@ class FullGalleryPage extends StatefulWidget {
 }
 
 class _FullGalleryPageState extends State<FullGalleryPage> {
-  // اشتراك واحد ثابت بدل إعادة الاشتراك مع كل rebuild
-  late final Stream<QuerySnapshot<Map<String, dynamic>>> _galleryStream =
+  late Stream<QuerySnapshot<Map<String, dynamic>>> _galleryStream =
+      _newStream();
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _newStream() =>
       FirebaseFirestore.instance.collection('gallery_images').snapshots();
 
-  static const Color _gold = AppColors.primaryGold;
+  static const String _all = 'ستائر';
 
-  // نفس تصنيفات المعرض الخارجي
   static const List<String> _categories = [
-    'ستائر',
+    _all,
     'ويفي',
     'دابل ويفي',
     'حلقات كبس ومواسير',
     'بلتكانة',
   ];
 
-  static const Map<String, String> _categoryImages = {
-    'ستائر':
-        'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=400&q=65',
-    'ويفي':
-        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=400&q=65',
-    'دابل ويفي':
-        'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=400&q=65',
-    'حلقات كبس ومواسير':
-        'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=400&q=65',
-    'بلتكانة':
-        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=400&q=65',
-  };
+  String _selectedCategory = _all;
 
-  String _selectedCategory = 'ستائر';
+  void _reload() => setState(() => _galleryStream = _newStream());
 
-  List<QueryDocumentSnapshot<Map<String, dynamic>>> _filterImages(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-  ) {
-    return docs.where((doc) {
-      final data = doc.data();
-      final category = (data['category'] ?? 'عام').toString();
-      final url = data['url'];
-      if (category == 'إكسسوارات') return false;
-      if (url is! String || url.trim().isEmpty) return false;
-
-      if (_selectedCategory == 'ستائر') return true;
-      if (_selectedCategory == 'حلقات كبس ومواسير') {
-        return category == 'حلقات كبس ومواسير' ||
-            category == 'حلقات كبس' ||
-            category == 'مواسير';
-      }
-      return category == _selectedCategory;
-    }).toList();
+  Future<void> _refresh() async {
+    _reload();
+    await Future<void>.delayed(const Duration(milliseconds: 700));
   }
 
-  void _openImage(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> images,
-    int index,
+  static String _urlOf(Map<String, dynamic> data) =>
+      (data['url'] ?? '').toString().trim();
+
+  static bool _isAccessory(Map<String, dynamic> data) {
+    final category = (data['category'] ?? '').toString();
+    return category == GalleryOptions.accessories || category == 'اكسسوارات';
+  }
+
+  static bool _inCategory(Map<String, dynamic> data, String category) {
+    final value = (data['category'] ?? '').toString();
+    if (category == _all) {
+      return !_isAccessory(data) && _urlOf(data).isNotEmpty;
+    }
+    if (category == 'حلقات كبس ومواسير') {
+      return value == 'حلقات كبس ومواسير' ||
+          value == 'حلقات كبس' ||
+          value == 'مواسير';
+    }
+    return value == category && _urlOf(data).isNotEmpty;
+  }
+
+  String _chipLabel(String category) {
+    if (category == _all) return 'كل الستائر';
+    if (category == 'حلقات كبس ومواسير') return 'كبس ومواسير';
+    return category;
+  }
+
+  int _compare(
+    QueryDocumentSnapshot<Map<String, dynamic>> a,
+    QueryDocumentSnapshot<Map<String, dynamic>> b,
   ) {
+    final ad = a.data();
+    final bd = b.data();
+    final ao = ad['sort_order'];
+    final bo = bd['sort_order'];
+    final aHas = ao is num;
+    final bHas = bo is num;
+    if (aHas && bHas) {
+      final order = ao.compareTo(bo);
+      if (order != 0) return order;
+    } else if (aHas != bHas) {
+      return aHas ? -1 : 1;
+    }
+    final at = ad['created_at'];
+    final bt = bd['created_at'];
+    final am = at is Timestamp ? at.millisecondsSinceEpoch : 0;
+    final bm = bt is Timestamp ? bt.millisecondsSinceEpoch : 0;
+    final byDate = bm.compareTo(am);
+    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+  }
+
+  void _openImage(List<HomeWorkItem> items, int index) {
     AppImageViewerPage.open(
       context,
-      imageUrls: images
-          .map((doc) => (doc.data()['url'] ?? '').toString())
+      imageUrls: items.map((item) => item.imageUrl).toList(),
+      titles: items.map((item) => item.category).toList(),
+      heroTags: [
+        for (var i = 0; i < items.length; i++)
+          workHeroTag(items[i].imageUrl, i),
+      ],
+      metas: items
+          .map(
+            (item) => GalleryPhotoMeta(
+              title: item.category,
+              heavyFabric: item.heavyFabric,
+              lightFabric: item.lightFabric,
+            ),
+          )
           .toList(),
-      titles: images
-          .map((doc) => (doc.data()['category'] ?? 'باريس للستائر').toString())
-          .toList(),
-      metas: images.map((doc) {
-        final data = doc.data();
-        return GalleryPhotoMeta(
-          title: (data['category'] ?? 'باريس للستائر').toString(),
-          heavyFabric: (data['heavy_fabric'] ?? '').toString(),
-          lightFabric: (data['light_fabric'] ?? '').toString(),
-        );
-      }).toList(),
       initialIndex: index,
     );
   }
@@ -101,132 +130,229 @@ class _FullGalleryPageState extends State<FullGalleryPage> {
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.bgDark : AppColors.background,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_forward_ios_rounded, color: _gold),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text(
-          'معرض باريس للستائر',
-          style: TextStyle(
-            fontFamily: 'Aref Ruqaa',
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: _gold,
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF1C1B25), AppColors.bgDark]
+                : const [AppColors.bgCreamy, AppColors.background],
           ),
         ),
-      ),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: _galleryStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator(color: _gold));
-          }
+        child: SafeArea(
+          bottom: false,
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: _galleryStream,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return GalleryMessageView(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'تعذر تحميل المعرض',
+                  subtitle: 'راجع اتصال الإنترنت وصلاحيات Firebase.',
+                  onRetry: _reload,
+                );
+              }
+              if (snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData) {
+                return const HomeSkeleton();
+              }
 
-          final allDocs = snapshot.data?.docs ?? [];
-          // عرض كامل الصور للتصنيف المحدد بدون حد الـ 25
-          final images = _filterImages(allDocs);
+              final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs = [
+                ...(snapshot.data?.docs ?? const []),
+              ]..sort(_compare);
 
-          return CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            slivers: [
-              // 1. نفس عنوان المجموعات وزر الإكسسوارات مثل الهوم
-              SliverToBoxAdapter(
-                child: SectionTitle(
-                  title: 'تصفّح مجموعتنا',
-                  trailing: GoldPillButton(
-                    label: 'الإكسسوارات',
-                    icon: Icons.auto_awesome,
-                    compact: true,
-                    onTap: _openAccessories,
+              final counts = <String, int>{
+                _all: docs.where((d) => _isAccessory(d.data()) == false && _urlOf(d.data()).isNotEmpty).length,
+              };
+              for (final category in _categories.skip(1)) {
+                counts[category] = docs
+                    .where((d) => _inCategory(d.data(), category))
+                    .length;
+              }
+
+              final filtered = docs
+                  .where((d) => _inCategory(d.data(), _selectedCategory))
+                  .toList(growable: false);
+
+              final items = filtered
+                  .map((doc) {
+                    final data = doc.data();
+                    return HomeWorkItem(
+                      imageUrl: _urlOf(data),
+                      category: (data['category'] ?? 'ستائر').toString(),
+                      heavyFabric: (data['heavy_fabric'] ?? '').toString(),
+                      lightFabric: (data['light_fabric'] ?? '').toString(),
+                      isFeatured: data['is_featured'] == true,
+                    );
+                  })
+                  .toList(growable: false);
+
+              return RefreshIndicator(
+                color: AppPalette.gold,
+                backgroundColor: AppPalette.panel,
+                onRefresh: _refresh,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
                   ),
-                ),
-              ),
-
-              // 2. نفس شريط التصنيفات الدائرية الأنيق
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 118,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _categories.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (context, index) {
-                      final category = _categories[index];
-                      return CategoryTile(
-                        label: category == 'ستائر' ? 'كل الستائر' : category,
-                        imageUrl: _categoryImages[category]!,
-                        selected: category == _selectedCategory,
-                        onTap: () {
-                          setState(() => _selectedCategory = category);
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 18)),
-
-              // 3. عنوان المعرض الكلي مع عدد الصور الإجمالي
-              SliverToBoxAdapter(
-                child: SectionTitle(
-                  title: _selectedCategory == 'ستائر'
-                      ? 'كافة الستائر'
-                      : 'موديلات $_selectedCategory',
-                  trailing: CountPill(count: images.length),
-                ),
-              ),
-
-              // 4. شبكة جميع الصور بالكامل
-              images.isEmpty
-                  ? SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: GalleryMessageView(
-                        icon: Icons.photo_library_outlined,
-                        title: 'لا توجد صور في هذا التصنيف',
-                        subtitle: 'سيتم إضافة صور جديدة قريباً.',
-                      ),
-                    )
-                  : SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                      sliver: SliverGrid(
-                        delegate: SliverChildBuilderDelegate((context, index) {
-                          final data = images[index].data();
-                          final url = ImageUrl.thumbnail(
-                            data['url'].toString(),
-                          );
-                          final category = (data['category'] ?? 'ستائر')
-                              .toString();
-                          return GalleryImageCard(
-                            imageUrl: url,
-                            category: category,
-                            isDark: isDark,
-                            onTap: () => _openImage(images, index),
-                          );
-                        }, childCount: images.length),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 14,
-                              mainAxisSpacing: 14,
-                              childAspectRatio: 0.78,
+                  slivers: [
+                    // شريط أعلى مخصص
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                        child: Row(
+                          children: [
+                            Material(
+                              color: AppPalette.panel,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => Navigator.of(context).maybePop(),
+                                child: SizedBox(
+                                  width: 42,
+                                  height: 42,
+                                  child: Icon(
+                                    Icons.arrow_forward_rounded,
+                                    color: AppPalette.gold,
+                                    size: 21,
+                                  ),
+                                ),
+                              ),
                             ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'معرض باريس',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Aref Ruqaa',
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.2,
+                                      color: AppPalette.gold,
+                                    ),
+                                  ),
+                                  Text(
+                                    'شغل حقيقي من تنفيذنا — مش صور تجريبية',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 9.5,
+                                      color: AppPalette.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            GoldPillButton(
+                              label: 'الإكسسوارات',
+                              icon: Icons.auto_awesome,
+                              compact: true,
+                              onTap: _openAccessories,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-            ],
-          );
-        },
+
+                    // تصنيفات بعدد الأعمال
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 56,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _categories.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 7),
+                          itemBuilder: (context, index) {
+                            final category = _categories[index];
+                            return CategoryChip(
+                              label: _chipLabel(category),
+                              count: counts[category] ?? 0,
+                              icon: GalleryOptions.categoryIcon(category),
+                              selected: category == _selectedCategory,
+                              onTap: () {
+                                setState(() => _selectedCategory = category);
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+
+                    // عدد الصور
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.collections_rounded,
+                              size: 14,
+                              color: AppPalette.gold,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              '${items.length} صورة',
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: AppPalette.text,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '· دوس على أي صورة تكبّرها أو تطلب زيها',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 10,
+                                  color: AppPalette.muted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    if (items.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: GalleryMessageView(
+                          icon: Icons.photo_library_outlined,
+                          title: 'لا توجد صور في التصنيف ده',
+                          subtitle: 'سيتم إضافة صور جديدة قريباً.',
+                        ),
+                      )
+                    else
+                      SliverToBoxAdapter(
+                        child: HomeWorksMasonry(
+                          items: items,
+                          onTap: (index) => _openImage(items, index),
+                        ),
+                      ),
+
+                    const SliverToBoxAdapter(child: ParisFooter()),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

@@ -161,14 +161,34 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     return Scaffold(
       backgroundColor: _bg,
       // زرار عايم: عميل جديد من أول شاشة بضغطة واحدة
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _navTo(const ClientsListPage(autoAdd: true)),
-        backgroundColor: _gold,
-        foregroundColor: Colors.black,
-        icon: const Icon(Icons.person_add_alt_1_rounded, size: 22),
-        label: const Text(
-          'عميل جديد',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: _gold.withValues(alpha: 0.40),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.22),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: FloatingActionButton.extended(
+          onPressed: () => _navTo(const ClientsListPage(autoAdd: true)),
+          backgroundColor: _gold,
+          foregroundColor: Colors.black,
+          elevation: 0,
+          highlightElevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          icon: const Icon(Icons.person_add_alt_1_rounded, size: 22),
+          label: const Text(
+            'عميل جديد',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5),
+          ),
         ),
       ),
       body: SafeArea(
@@ -456,22 +476,37 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     return Row(
       children: [
         Container(
-          width: 4,
-          height: 18,
+          width: 28,
+          height: 28,
           decoration: BoxDecoration(
-            color: _gold,
-            borderRadius: BorderRadius.circular(2),
+            color: _gold.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: _gold.withValues(alpha: 0.25)),
           ),
+          child: Icon(icon, size: 15, color: _gold),
         ),
         const SizedBox(width: 10),
-        Icon(icon, size: 18, color: _gold),
-        const SizedBox(width: 7),
         Text(
           title,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: 15.5,
             fontWeight: FontWeight.w900,
             color: _white,
+            letterSpacing: 0.2,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  _gold.withValues(alpha: 0.22),
+                  Colors.transparent,
+                ],
+              ),
+            ),
           ),
         ),
       ],

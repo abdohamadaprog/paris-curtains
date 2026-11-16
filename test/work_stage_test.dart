@@ -3,78 +3,111 @@ import 'package:paris_curtains/core/constants/work_stage.dart';
 
 void main() {
   group('WorkStage.fromData', () {
-    test('بيقرا work_stage لو موجود', () {
-      expect(WorkStage.fromData({'work_stage': 2}), 2);
-      expect(WorkStage.fromData({'work_stage': 3}), 3);
+    test('بيقرا work_stage لو موجود (مخطط جديد)', () {
+      expect(
+        WorkStage.fromData({'work_stage': 2, 'stage_schema': 2}),
+        WorkStage.preparing,
+      );
+      expect(
+        WorkStage.fromData({'work_stage': 3, 'stage_schema': 2}),
+        WorkStage.sewn,
+      );
+      expect(
+        WorkStage.fromData({'work_stage': 4, 'stage_schema': 2}),
+        WorkStage.drilled,
+      );
+      expect(
+        WorkStage.fromData({'work_stage': 5, 'stage_schema': 2}),
+        WorkStage.done,
+      );
+      expect(
+        WorkStage.fromData({'work_stage': 6, 'stage_schema': 2}),
+        WorkStage.cancelled,
+      );
     });
 
-    test('بيقصّ القيم اللي برا المدى ١ إلى ٤ وأي رقم تالف بيبقى "تمت"', () {
-      // ٥ = ملغي (مرحلة نهائية صريحة)، وأي رقم تاني برا ١–٤ بيتقصّ على ٤
-      // عشان البيانات البايظة متحوّلش عميل لـ"ملغي" وتخفيه من الشغل.
-      expect(WorkStage.fromData({'work_stage': 9}), WorkStage.done);
+    test('بيحوّل المراحل القديمة (من غير stage_schema) للشكل الجديد', () {
+      expect(WorkStage.fromData({'work_stage': 1}), WorkStage.started);
+      expect(WorkStage.fromData({'work_stage': 2}), WorkStage.preparing);
+      expect(WorkStage.fromData({'work_stage': 3}), WorkStage.drilled);
+      expect(WorkStage.fromData({'work_stage': 4}), WorkStage.done);
+      expect(WorkStage.fromData({'work_stage': 5}), WorkStage.cancelled);
+      expect(WorkStage.fromData({'work_stage': 9}), WorkStage.cancelled);
       expect(WorkStage.fromData({'work_stage': 0}), WorkStage.started);
       expect(WorkStage.fromData({'work_stage': -3}), WorkStage.started);
     });
 
-    test('المرحلة ٥ (ملغي) بتتقري صح', () {
-      expect(WorkStage.fromData({'work_stage': 5}), WorkStage.cancelled);
-      expect(WorkStage.isCancelled(5), isTrue);
-    });
-
-    test('عميل قديم من غير work_stage: تمت = ٤', () {
-      expect(WorkStage.fromData({'installation_done': true}), 4);
+    test('عميل قديم من غير work_stage: تمت = ٥', () {
+      expect(
+        WorkStage.fromData({'installation_done': true}),
+        WorkStage.done,
+      );
     });
 
     test('عميل قديم لسه شغال = ١', () {
-      expect(WorkStage.fromData({}), 1);
-      expect(WorkStage.fromData({'installation_done': false}), 1);
+      expect(WorkStage.fromData({}), WorkStage.started);
+      expect(
+        WorkStage.fromData({'installation_done': false}),
+        WorkStage.started,
+      );
     });
 
     test('work_stage مش رقم: بيتجاهل ويرجع للقديم', () {
       expect(
         WorkStage.fromData({'work_stage': 'x', 'installation_done': true}),
-        4,
+        WorkStage.done,
       );
     });
   });
 
   group('WorkStage.updateFields', () {
-    test('مرحلة غير مكتملة: installation_done = false ومفيش وقت تنفيذ', () {
-      for (final stage in [1, 2, 3]) {
+    test('مراحل قبل الإنهاء: installation_done = false ومفيش وقت تنفيذ', () {
+      for (final stage in [
+        WorkStage.started,
+        WorkStage.preparing,
+        WorkStage.sewn,
+        WorkStage.drilled,
+      ]) {
         final fields = WorkStage.updateFields(stage);
         expect(fields['work_stage'], stage);
+        expect(fields['stage_schema'], WorkStage.schemaVersion);
         expect(fields['installation_done'], false);
         expect(fields['installation_done_at'], isNull);
       }
     });
 
-    test('المرحلة ٤: installation_done = true ووقت التنفيذ بيتحط', () {
-      final fields = WorkStage.updateFields(4, doneAt: 'ts');
-      expect(fields['work_stage'], 4);
+    test('المرحلة ٥ (تمت): installation_done = true ووقت التنفيذ بيتحط', () {
+      final fields = WorkStage.updateFields(WorkStage.done, doneAt: 'ts');
+      expect(fields['work_stage'], WorkStage.done);
+      expect(fields['stage_schema'], WorkStage.schemaVersion);
       expect(fields['installation_done'], true);
       expect(fields['installation_done_at'], 'ts');
     });
 
-    test('المرحلة ٥ (ملغي): installation_done = false وفيها وقت إلغاء', () {
-      final fields = WorkStage.updateFields(5);
-      expect(fields['work_stage'], 5);
+    test('المرحلة ٦ (ملغي): installation_done = false وفيها وقت إلغاء', () {
+      final fields = WorkStage.updateFields(WorkStage.cancelled);
+      expect(fields['work_stage'], WorkStage.cancelled);
+      expect(fields['stage_schema'], WorkStage.schemaVersion);
       expect(fields['installation_done'], false);
       expect(fields['installation_done_at'], isNull);
       expect(fields['cancelled_at'], isNotNull);
     });
 
     test('مرحلة برا المدى بتتقصّ', () {
-      expect(WorkStage.updateFields(0)['work_stage'], 1);
-      // ٧ برا المدى → ٤ (تمت) مش ٥ (ملغي)
-      expect(WorkStage.updateFields(7, doneAt: 'ts')['work_stage'], 4);
+      expect(WorkStage.updateFields(0)['work_stage'], WorkStage.started);
+      expect(
+        WorkStage.updateFields(9, doneAt: 'ts')['work_stage'],
+        WorkStage.cancelled,
+      );
     });
   });
 
   test('isOpen: المنتهي والملغي مش شغالين', () {
-    expect(WorkStage.isOpen(1), isTrue);
-    expect(WorkStage.isOpen(3), isTrue);
-    expect(WorkStage.isOpen(4), isFalse);
-    expect(WorkStage.isOpen(5), isFalse);
+    expect(WorkStage.isOpen(WorkStage.started), isTrue);
+    expect(WorkStage.isOpen(WorkStage.sewn), isTrue);
+    expect(WorkStage.isOpen(WorkStage.drilled), isTrue);
+    expect(WorkStage.isOpen(WorkStage.done), isFalse);
+    expect(WorkStage.isOpen(WorkStage.cancelled), isFalse);
   });
 
   test('كل مرحلة ليها لون واسم', () {

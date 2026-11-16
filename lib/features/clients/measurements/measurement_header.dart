@@ -2,16 +2,28 @@ part of 'paris_client_measurements_page.dart';
 
 extension _MeasurementHeader on _ParisClientMeasurementsPageState {
   // ============================================================================
-  // تبويبات (الشقة / البلكونات) — مضغوطة عشان تسيب مساحة أكتر للكروت
+  // تبويبات (الشقة / البلكونات)
   // ============================================================================
   Widget _measureTabsBar() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(10, 6, 10, 2),
-      padding: const EdgeInsets.all(3),
+      margin: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppPalette.insetAlt,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _line.withValues(alpha: 0.8)),
+        gradient: LinearGradient(
+          colors: [
+            AppPalette.insetAlt,
+            AppPalette.insetAlt.withValues(alpha: 0.85),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _line.withValues(alpha: 0.7)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: AppPalette.isDark ? 0.12 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: TabBar(
         controller: _tabs,
@@ -23,12 +35,12 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
             end: Alignment.bottomLeft,
             colors: [_gold, AppPalette.goldLight],
           ),
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: _gold.withValues(alpha: 0.22),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+              color: _gold.withValues(alpha: 0.28),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -39,10 +51,10 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
           fontSize: 13.5,
         ),
         unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           fontSize: 13.5,
         ),
-        splashBorderRadius: BorderRadius.circular(11),
+        splashBorderRadius: BorderRadius.circular(12),
         overlayColor: WidgetStateProperty.all(Colors.transparent),
         tabs: [
           _tabLabel(Icons.window_rounded, 'الشقة', _measurements.length),
@@ -54,17 +66,29 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
 
   Tab _tabLabel(IconData icon, String label, int count) {
     return Tab(
-      height: 34,
+      height: 36,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 17),
           const SizedBox(width: 6),
           Text(label),
-          const SizedBox(width: 5),
-          Text(
-            '(${_toArabic(count)})',
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+          const SizedBox(width: 6),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+            child: Container(
+              key: ValueKey(count),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                _toArabic(count),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+              ),
+            ),
           ),
         ],
       ),
@@ -158,15 +182,20 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
               ? const [Color(0xFF1E293B), Color(0xFF17202E)]
               : const [Color(0xFFFFFFFF), Color(0xFFFBF7EF)],
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        border: Border(top: BorderSide(color: _gold.withValues(alpha: 0.22))),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        border: Border(top: BorderSide(color: _gold.withValues(alpha: 0.30), width: 1.2)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(
-              alpha: AppPalette.isDark ? 0.26 : 0.06,
+              alpha: AppPalette.isDark ? 0.28 : 0.07,
             ),
-            blurRadius: 18,
-            offset: const Offset(0, -4),
+            blurRadius: 20,
+            offset: const Offset(0, -6),
+          ),
+          BoxShadow(
+            color: _gold.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, -2),
           ),
         ],
       ),

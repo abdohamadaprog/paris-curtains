@@ -174,97 +174,153 @@ extension _ClientCard on _ClientsListPageState {
     final title = c.name.isEmpty ? 'بدون اسم' : c.name;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(
-            color.withValues(alpha: dark ? 0.10 : 0.09),
-            _surfaceColor(context),
-          ),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: color.withValues(alpha: dark ? 0.65 : 0.55),
-            width: 1.3,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: dark ? 0.30 : 0.20),
-              blurRadius: 14,
-            ),
-          ],
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, child) => Opacity(
+          opacity: v,
+          child: Transform.translate(offset: Offset(0, (1 - v) * 8), child: child),
         ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _openClient(c),
-            child: Row(
-              children: [
-                const SizedBox(width: 8),
-                _stageCircle(c, color),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: WorkStage.isCancelled(c.stage)
-                          ? _mutedText(context)
-                          : _primaryText(context),
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      decoration: WorkStage.isCancelled(c.stage)
-                          ? TextDecoration.lineThrough
-                          : null,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.centerEnd,
+              colors: [
+                Color.alphaBlend(
+                  color.withValues(alpha: dark ? 0.13 : 0.10),
+                  _surfaceColor(context),
+                ),
+                _surfaceColor(context),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: color.withValues(alpha: dark ? 0.55 : 0.45),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: dark ? 0.22 : 0.14),
+                blurRadius: 16,
+                offset: const Offset(0, 5),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? 0.10 : 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _openClient(c),
+              child: Row(
+                children: [
+                  Container(
+                    width: 4,
+                    margin: const EdgeInsetsDirectional.only(start: 6, top: 10, bottom: 10),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: color.withValues(alpha: 0.45),
+                          blurRadius: 6,
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                PopupMenuButton<String>(
-                  tooltip: 'إجراءات العميل',
-                  iconColor: _mutedText(context),
-                  color: _dialogColor(context),
-                  onSelected: (value) async {
-                    switch (value) {
-                      case 'edit':
-                        await _editClient(c.doc);
-                      case 'call':
-                        _call(c.phone);
-                      case 'whatsapp':
-                        _whatsapp(c.phone, c.name);
-                      case 'map':
-                        _openMap(c.address);
-                      case 'delete':
-                        await _deleteClient(c.doc.id, c.name);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    _menuItem(
-                      'edit',
-                      Icons.edit_outlined,
-                      'تعديل بيانات العميل',
+                  const SizedBox(width: 6),
+                  _stageCircle(c, color),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: WorkStage.isCancelled(c.stage)
+                                ? _mutedText(context)
+                                : _primaryText(context),
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                            decoration: WorkStage.isCancelled(c.stage)
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                        if (c.phone.isNotEmpty || c.address.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            c.phone.isNotEmpty ? c.phone : c.address,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _mutedText(context),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    if (c.phone.isNotEmpty)
-                      _menuItem('call', Icons.call_outlined, 'اتصال'),
-                    if (c.phone.isNotEmpty)
-                      _menuItem('whatsapp', Icons.chat_outlined, 'واتساب'),
-                    if (c.address.isNotEmpty)
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'إجراءات العميل',
+                    iconColor: _mutedText(context),
+                    color: _dialogColor(context),
+                    onSelected: (value) async {
+                      switch (value) {
+                        case 'edit':
+                          await _editClient(c.doc);
+                        case 'call':
+                          _call(c.phone);
+                        case 'whatsapp':
+                          _whatsapp(c.phone, c.name);
+                        case 'map':
+                          _openMap(c.address);
+                        case 'delete':
+                          await _deleteClient(c.doc.id, c.name);
+                      }
+                    },
+                    itemBuilder: (_) => [
                       _menuItem(
-                        'map',
-                        Icons.location_on_outlined,
-                        'فتح الخريطة',
+                        'edit',
+                        Icons.edit_outlined,
+                        'تعديل بيانات العميل',
                       ),
-                    _menuItem(
-                      'delete',
-                      Icons.delete_outline_rounded,
-                      'حذف العميل',
-                      color: Colors.redAccent,
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 2),
-              ],
+                      if (c.phone.isNotEmpty)
+                        _menuItem('call', Icons.call_outlined, 'اتصال'),
+                      if (c.phone.isNotEmpty)
+                        _menuItem('whatsapp', Icons.chat_outlined, 'واتساب'),
+                      if (c.address.isNotEmpty)
+                        _menuItem(
+                          'map',
+                          Icons.location_on_outlined,
+                          'فتح الخريطة',
+                        ),
+                      _menuItem(
+                        'delete',
+                        Icons.delete_outline_rounded,
+                        'حذف العميل',
+                        color: Colors.redAccent,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 2),
+                ],
+              ),
             ),
           ),
         ),

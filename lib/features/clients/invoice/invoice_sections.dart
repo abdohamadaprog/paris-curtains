@@ -274,25 +274,60 @@ extension _InvoiceSectionsUi on _InvoicePageState {
     return Container(
       decoration: BoxDecoration(
         color: _kPanel,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _kLine),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // عنوان القسم
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 6, 8),
+            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
             child: Row(
               children: [
-                Icon(icon, color: _kGold, size: 19),
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: _kGold.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: _kGold.withValues(alpha: 0.24),
+                    ),
+                  ),
+                  child: Icon(icon, color: _kGold, size: 17),
+                ),
                 const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: _kGold,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 15.5,
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _kGold,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15.5,
+                        ),
+                      ),
+                      Text(
+                        '${_arNum(lines.length)} بند'
+                        '${includedCount == lines.length ? '' : ' · ${_arNum(includedCount)} داخل الحساب'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: _kMuted, fontSize: 10),
+                      ),
+                    ],
                   ),
                 ),
                 const Spacer(),
@@ -413,15 +448,24 @@ extension _InvoiceSectionsUi on _InvoicePageState {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
               color: _kBg,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(15)),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(17)),
+              border: Border(
+                top: BorderSide(color: _kLine.withValues(alpha: 0.7)),
+              ),
             ),
             child: Row(
               children: [
+                Icon(
+                  Icons.summarize_rounded,
+                  size: 15,
+                  color: noneIn ? _kMuted : _kGold,
+                ),
+                const SizedBox(width: 6),
                 Text(
                   totalLabel,
                   style: TextStyle(
                     color: _kMuted,
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -429,7 +473,7 @@ extension _InvoiceSectionsUi on _InvoicePageState {
                 Text(
                   '${_money(totalVal)} ج.م',
                   style: TextStyle(
-                    color: noneIn ? _kMuted : AppPalette.text,
+                    color: noneIn ? _kMuted : _kGold,
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
                   ),
@@ -456,19 +500,20 @@ extension _InvoiceSectionsUi on _InvoicePageState {
     Widget? nameWidget,
   }) {
     Widget chip(String text, VoidCallback onTap) => InkWell(
-      borderRadius: BorderRadius.circular(7),
+      borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
           color: _kBg,
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: _kGold.withValues(alpha: 0.16)),
         ),
         child: Text(
           text,
-          style: const TextStyle(
-            color: Color(0xFFE2E8F0),
-            fontWeight: FontWeight.w700,
+          style: TextStyle(
+            color: AppPalette.text,
+            fontWeight: FontWeight.w800,
             fontSize: 12.5,
           ),
         ),
@@ -516,8 +561,8 @@ extension _InvoiceSectionsUi on _InvoicePageState {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: AppPalette.text,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14.5,
                               ),
                             ),
                             // ملاحظة الاستثناء بتظهر صريحة تحت اسم البند
@@ -551,14 +596,14 @@ extension _InvoiceSectionsUi on _InvoicePageState {
                   chip(_money(line.unitPrice), onPrice),
                   const SizedBox(width: 8),
                   ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 58),
+                    constraints: const BoxConstraints(minWidth: 64),
                     child: Text(
                       '${_money(line.total)} ج',
                       textAlign: TextAlign.end,
                       style: TextStyle(
                         color: _kGold,
                         fontWeight: FontWeight.w900,
-                        fontSize: 14.5,
+                        fontSize: 15,
                         decoration: included ? null : TextDecoration.lineThrough,
                       ),
                     ),
@@ -619,11 +664,15 @@ extension _InvoiceSectionsUi on _InvoicePageState {
     );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
-        color: _kPanel,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _kGold.withValues(alpha: 0.5), width: 1.2),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_kGold.withValues(alpha: 0.12), _kPanel],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _kGold.withValues(alpha: 0.55), width: 1.2),
       ),
       child: Column(
         children: [

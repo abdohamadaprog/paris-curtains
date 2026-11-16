@@ -181,16 +181,18 @@ class _ClientsListPageState extends State<ClientsListPage>
   void _listen() {
     _sub = FirebaseFirestore.instance
         .collection('clients')
+        .orderBy(FieldPath.documentId)
         .limit(_limit)
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
         .listen(
           (snap) {
-            if (mounted) _applyDocs(snap.docs);
+            if (!mounted) return;
+            // لو فيه كاش السيرفر لسه بيحمّل، نفضّل نحدّث من اللقطات الجاهزة
+            // لكن دايمًا نطبّق اللقطة عشان التغييرات المحلية/الأوفلاين تظهر فورًا.
+            _applyDocs(snap.docs);
           },
           onError: (Object error) {
             if (!mounted) return;
-            // رفض الصلاحية بنوضّحه بدل ما القايمة تفضل فاضية من غير تفسير.
-            // أي خطأ تاني (مثلاً النت) بنكمّل بآخر بيانات معروضة.
             final denied =
                 error is FirebaseException && error.code == 'permission-denied';
             setState(() {
@@ -216,6 +218,7 @@ class _ClientsListPageState extends State<ClientsListPage>
     final data = doc.data();
     final created = data['created_at'];
     final name = (data['name'] ?? 'بدون اسم').toString().trim();
+    final stage = _stageOf(data);
     return _ClientItem(
       doc: doc,
       name: name,
@@ -224,8 +227,8 @@ class _ClientsListPageState extends State<ClientsListPage>
       address: (data['address'] ?? '').toString().trim(),
       installDate: _dateFrom(data['installation_date']),
       registrationDate: _dateFrom(created),
-      done: _stageOf(data) == 4,
-      stage: _stageOf(data),
+      done: stage == WorkStage.done,
+      stage: stage,
       createdMs: created is Timestamp ? created.millisecondsSinceEpoch : 0,
     );
   }
@@ -312,15 +315,34 @@ class _ClientsListPageState extends State<ClientsListPage>
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addClient,
-        backgroundColor: _gold,
-        foregroundColor: Colors.black,
-        elevation: 4,
-        icon: const Icon(Icons.person_add_alt_1_rounded, size: 22),
-        label: const Text(
-          'إضافة عميل',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: _gold.withValues(alpha: 0.38),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: _isDark(context) ? 0.25 : 0.10),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: FloatingActionButton.extended(
+          onPressed: _addClient,
+          backgroundColor: _gold,
+          foregroundColor: Colors.black,
+          elevation: 0,
+          highlightElevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          icon: const Icon(Icons.person_add_alt_1_rounded, size: 22),
+          label: const Text(
+            'إضافة عميل',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, letterSpacing: 0.2),
+          ),
         ),
       ),
     );
@@ -329,23 +351,41 @@ class _ClientsListPageState extends State<ClientsListPage>
   Widget _buildHeader(BuildContext context) {
     final isDark = _isDark(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 8, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 4),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 44,
+            height: 44,
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: _gold, width: 1.5),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE8C977), _gold],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: _gold.withValues(alpha: 0.28),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            child: ClipOval(
-              child: Image.asset(
-                'assets/images/logo.png',
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
-                    const Icon(Icons.curtains, color: _gold, size: 22),
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isDark ? const Color(0xFF0F172A) : Colors.white,
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      const Icon(Icons.curtains, color: _gold, size: 22),
+                ),
               ),
             ),
           ),
@@ -359,24 +399,36 @@ class _ClientsListPageState extends State<ClientsListPage>
                   'العملاء',
                   style: TextStyle(
                     color: _primaryText(context),
-                    fontSize: 21,
-                    fontWeight: FontWeight.bold,
-                    height: 1.2,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    height: 1.15,
                   ),
                 ),
-                Text(
-                  _loaded ? '${_ar(_items.length)} عميل' : 'ستائر باريس',
-                  style: TextStyle(color: _mutedText(context), fontSize: 12),
+                const SizedBox(height: 2),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: Text(
+                    _loaded ? '${_ar(_items.length)} عميل مسجّل' : 'ستائر باريس',
+                    key: ValueKey('$_loaded-${_items.length}'),
+                    style: TextStyle(color: _mutedText(context), fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            tooltip: isDark ? 'الوضع الفاتح' : 'الوضع الداكن',
-            onPressed: () => themeManager.toggleTheme(),
-            icon: Icon(
-              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-              color: _gold,
+          Container(
+            decoration: BoxDecoration(
+              color: _gold.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _gold.withValues(alpha: 0.18)),
+            ),
+            child: IconButton(
+              tooltip: isDark ? 'الوضع الفاتح' : 'الوضع الداكن',
+              onPressed: () => themeManager.toggleTheme(),
+              icon: Icon(
+                isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                color: _gold,
+              ),
             ),
           ),
         ],
@@ -474,30 +526,49 @@ class _ClientsListPageState extends State<ClientsListPage>
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: _surfaceColor(context),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _gold.withValues(alpha: 0.12)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: _isDark(context) ? 0.14 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: TabBar(
         controller: _tabs,
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          color: _gold,
-          borderRadius: BorderRadius.circular(10),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFE8C977), _gold],
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: _gold.withValues(alpha: 0.28),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         labelColor: Colors.black,
         unselectedLabelColor: _mutedText(context),
-        labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-        unselectedLabelStyle: const TextStyle(fontSize: 13.5),
-        splashBorderRadius: BorderRadius.circular(10),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+        unselectedLabelStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+        splashBorderRadius: BorderRadius.circular(12),
         tabs: [
-          Tab(height: 38, text: 'شغل حالي (${_ar(_current.length)})'),
-          Tab(height: 38, text: 'الأرشيف (${_ar(_archive.length)})'),
+          Tab(height: 40, text: 'شغل حالي (${_ar(_current.length)})'),
+          Tab(height: 40, text: 'الأرشيف (${_ar(_archive.length)})'),
         ],
       ),
     );
   }
 
-  /// فلتر المراحل: الكل + ١ أحمر + ٢ أصفر + ٣ أزرق + ٤ أخضر (بالعدد)
+  /// فلتر المراحل: الكل + كل مراحل الشغل بالألوان والعدد
   Widget _buildStageFilter(BuildContext context) {
     final counts = {for (final s in WorkStage.all) s: 0};
     final query = _normalizeName(_search);

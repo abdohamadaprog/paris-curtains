@@ -7,14 +7,14 @@ import 'package:flutter/material.dart';
 /// والإجماليات كلها في صفحة واحدة، بأعمدة واضحة (الكمية × السعر = الإجمالي).
 
 const Color _paper = Color(0xFFFFFBF3);
-const Color _paperSoft = Color(0xFFFAF3E4);
-const Color _ink = Color(0xFF1F2937);
-const Color _inkDeep = Color(0xFF16202F);
+const Color _paperSoft = Color(0xFFF8F0DF);
+const Color _ink = Color(0xFF1E293B);
+const Color _inkDeep = Color(0xFF111827);
 const Color _inkMuted = Color(0xFF6B7280);
 const Color _gold = Color(0xFFB8893A);
-const Color _goldDeep = Color(0xFF8D6524);
-const Color _goldSoft = Color(0xFFF3E7CC);
-const Color _line = Color(0xFFE5D9BF);
+const Color _goldDeep = Color(0xFF7A5318);
+const Color _goldSoft = Color(0xFFF1E3C3);
+const Color _line = Color(0xFFE3D3B4);
 const Color _green = Color(0xFF15803D);
 const Color _red = Color(0xFFB91C1C);
 
@@ -145,6 +145,14 @@ class InvoiceShareCard extends StatelessWidget {
     letterSpacing: letterSpacing,
   );
 
+  bool get _isPaid => !data.owes && data.paid.trim() != '0';
+  bool get _isPartial => (data.statusLabel ?? '').contains('جزئي');
+
+  double _parseMoney(String v) {
+    final clean = v.replaceAll(RegExp(r'[^0-9.]'), '');
+    return double.tryParse(clean) ?? 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final itemCount = data.sections.fold<int>(0, (a, s) => a + s.lines.length);
@@ -159,155 +167,290 @@ class InvoiceShareCard extends StatelessWidget {
       textDirection: TextDirection.rtl,
       child: Container(
         width: kInvoiceCardWidth,
-        color: _paper,
-        padding: const EdgeInsets.all(14),
-        child: Container(
-          decoration: BoxDecoration(
-            color: _paper,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: _gold.withValues(alpha: 0.65), width: 1.6),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _topBand(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
-                child: _header(),
+        color: const Color(0xFFEFE4CF),
+        padding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -26,
+              left: -18,
+              child: _halo(120, _gold.withValues(alpha: 0.18)),
+            ),
+            Positioned(
+              bottom: -30,
+              right: -20,
+              child: _halo(140, _goldDeep.withValues(alpha: 0.12)),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: _paper,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _gold.withValues(alpha: 0.75), width: 1.8),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x33000000),
+                    blurRadius: 18,
+                    offset: Offset(0, 8),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
-                child: _metaChips(),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
-                child: _clientBlock(),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-                child: _columnsHeader(itemCount),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: sectionWidgets,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Stack(
+                  children: [
+                    // زخرفة خفيفة في الخلفية
+                    Positioned(
+                      top: 92,
+                      left: 22,
+                      child: Icon(
+                        Icons.curtains_closed_rounded,
+                        size: 170,
+                        color: _gold.withValues(alpha: 0.05),
+                      ),
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _topBand(),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+                          child: _header(),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
+                          child: _metaChips(),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+                          child: _clientBlock(),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+                          child: _columnsHeader(itemCount),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: sectionWidgets,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+                          child: _totals(),
+                        ),
+                        if (data.payments.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+                            child: _payments(),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
+                          child: _footer(),
+                        ),
+                      ],
+                    ),
+                    // ختم الحالة
+                    if (data.statusLabel != null)
+                      Positioned(
+                        top: 148,
+                        left: 26,
+                        child: _statusSeal(data.statusLabel!),
+                      ),
+                  ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
-                child: _totals(),
-              ),
-              if (data.payments.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
-                  child: _payments(),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
-                child: _footer(),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _halo(double size, Color color) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
     );
   }
 
   // ---------------------------------------------------------------- الهيدر
 
   Widget _topBand() {
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-      child: Container(
-        height: 7,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [_goldDeep, _gold, Color(0xFFE4C98C), _gold, _goldDeep],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: 9,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [_goldDeep, _gold, Color(0xFFE9C978), _gold, _goldDeep],
+            ),
           ),
         ),
-      ),
+        Container(
+          height: 2,
+          color: const Color(0xFFF5E7C5),
+        ),
+      ],
     );
   }
 
   Widget _header() {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Image.asset('assets/images/logo.png', height: 78, fit: BoxFit.contain),
+        Container(
+          width: 82,
+          height: 82,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Color(0xFFE8C977), _gold, _goldDeep],
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _gold.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: _paper,
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/logo.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Icon(
+                  Icons.curtains_rounded,
+                  color: _goldDeep,
+                  size: 34,
+                ),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              Row(
+                children: [
+                  _ornament(),
+                  const SizedBox(width: 8),
+                  Text(
+                    'فاتورة رسمية',
+                    style: _t(
+                      11.5,
+                      color: _goldDeep,
+                      weight: FontWeight.w800,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
               Text(
-                'فاتورة',
+                'باريس للستائر',
                 style: _t(
-                  31,
+                  30,
                   color: _goldDeep,
                   weight: FontWeight.w700,
-                  height: 1.15,
+                  height: 1.1,
                   family: _displayFont,
                 ),
               ),
+              const SizedBox(height: 2),
               Text(
-                'باريس للستائر',
-                style: _t(16.5, weight: FontWeight.w900, height: 1.2),
+                'فخامة التصميم • دقة التنفيذ',
+                style: _t(10.5, color: _inkMuted, weight: FontWeight.w600),
               ),
-              const SizedBox(height: 1),
+              const SizedBox(height: 3),
               Text(
                 'PARIS CURTAINS',
                 style: _t(
                   9.5,
                   color: _inkMuted,
                   weight: FontWeight.w700,
-                  letterSpacing: 2.6,
+                  letterSpacing: 3.0,
                 ),
               ),
             ],
           ),
         ),
-        if (data.statusLabel != null)
-          _statusBadge(data.statusLabel!),
       ],
     );
   }
 
-  Widget _statusBadge(String label) {
-    final paid = label.contains('بالكامل');
-    final partial = label.contains('جزئي');
+  Widget _ornament() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 22, height: 1.4, color: _gold.withValues(alpha: 0.8)),
+        const SizedBox(width: 4),
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: _gold,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(color: _gold.withValues(alpha: 0.5), blurRadius: 4),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _statusSeal(String label) {
+    final paid = _isPaid;
+    final partial = _isPartial;
     final color = paid
         ? _green
         : partial
         ? const Color(0xFFB45309)
         : _red;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            paid
-                ? Icons.verified_rounded
-                : partial
-                ? Icons.payments_rounded
-                : Icons.error_outline_rounded,
-            size: 17,
-            color: color,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: _t(10, color: color, weight: FontWeight.w800),
-          ),
-        ],
+    final text = paid ? 'خالص' : (partial ? 'جزئي' : 'متبقي');
+    return Transform.rotate(
+      angle: -0.18,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: 0.7), width: 2.2),
+          color: color.withValues(alpha: 0.07),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              text,
+              style: _t(
+                18,
+                color: color.withValues(alpha: 0.85),
+                weight: FontWeight.w900,
+                letterSpacing: 1.5,
+              ),
+            ),
+            Text(
+              label,
+              style: _t(8.5, color: color.withValues(alpha: 0.8), weight: FontWeight.w700),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -315,41 +458,49 @@ class InvoiceShareCard extends StatelessWidget {
   Widget _metaChips() {
     final chips = <Widget>[];
     if (data.number != null && data.number!.isNotEmpty) {
-      chips.add(_metaChip(Icons.receipt_long_rounded, 'رقم الفاتورة', data.number!));
+      chips.add(_metaChip(Icons.tag_rounded, 'رقم', data.number!));
     }
     if (data.date != null) {
       chips.add(_metaChip(Icons.event_rounded, 'التاريخ', data.date!));
     }
     if (data.stageLabel != null && data.stageLabel!.isNotEmpty) {
       chips.add(
-        _metaChip(Icons.handyman_rounded, 'مرحلة الشغل', data.stageLabel!),
+        _metaChip(Icons.handyman_rounded, 'المرحلة', data.stageLabel!),
       );
     }
     if (chips.isEmpty) return const SizedBox.shrink();
 
-    return Wrap(spacing: 8, runSpacing: 8, children: chips);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: _paperSoft.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _line.withValues(alpha: 0.8)),
+      ),
+      child: Wrap(spacing: 8, runSpacing: 6, children: chips),
+    );
   }
 
   Widget _metaChip(IconData icon, String label, String value) {
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(9, 6, 10, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 5, 9, 5),
       decoration: BoxDecoration(
-        color: _goldSoft.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(9),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: _line),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: _goldDeep),
-          const SizedBox(width: 6),
+          Icon(icon, size: 12.5, color: _goldDeep),
+          const SizedBox(width: 5),
           Text(
             '$label: ',
-            style: _t(10.5, color: _inkMuted, weight: FontWeight.w600),
+            style: _t(10, color: _inkMuted, weight: FontWeight.w600),
           ),
           Text(
             value,
-            style: _t(11.5, weight: FontWeight.w900),
+            style: _t(11, weight: FontWeight.w900),
           ),
         ],
       ),
@@ -361,6 +512,8 @@ class InvoiceShareCard extends StatelessWidget {
   Widget _clientBlock() {
     final phone = (data.phone ?? '').trim();
     final address = (data.address ?? '').trim();
+    final name = data.clientName.isEmpty ? 'عميل' : data.clientName;
+    final initial = name.trim().isEmpty ? 'ب' : name.trim().characters.first;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -368,25 +521,35 @@ class InvoiceShareCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [_inkDeep, Color(0xFF2A3648)],
+          colors: [Color(0xFF141B27), Color(0xFF243246)],
         ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _gold.withValues(alpha: 0.55), width: 1.2),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: _gold.withValues(alpha: 0.6), width: 1.3),
+        boxShadow: [
+          BoxShadow(
+            color: _gold.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _gold.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: _gold.withValues(alpha: 0.5)),
+              gradient: LinearGradient(
+                colors: [_gold, _goldDeep],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: Color(0xFFE9D5A7),
-              size: 23,
+            child: Text(
+              initial,
+              style: _t(20, color: Colors.white, weight: FontWeight.w900),
             ),
           ),
           const SizedBox(width: 11),
@@ -399,38 +562,56 @@ class InvoiceShareCard extends StatelessWidget {
                   'فاتورة إلى',
                   style: _t(
                     9.5,
-                    color: const Color(0xFFC9AE7C),
+                    color: const Color(0xFFD4B676),
                     weight: FontWeight.w700,
-                    letterSpacing: 1.2,
+                    letterSpacing: 1.0,
                   ),
                 ),
                 Text(
-                  data.clientName.isEmpty ? 'عميل' : data.clientName,
+                  name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _t(
-                    19,
-                    color: const Color(0xFFFFF6E4),
+                    19.5,
+                    color: const Color(0xFFFFF8EA),
                     weight: FontWeight.w900,
                   ),
                 ),
-                if (phone.isNotEmpty || address.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      if (phone.isNotEmpty) '📞 $phone',
-                      if (address.isNotEmpty) address,
-                    ].join('   •   '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _t(11.5, color: const Color(0xFFC3CBD8)),
-                  ),
-                ],
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    if (phone.isNotEmpty)
+                      _contactPill(Icons.phone_rounded, phone),
+                    if (address.isNotEmpty)
+                      _contactPill(Icons.place_rounded, address),
+                  ],
+                ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _contactPill(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 11.5, color: const Color(0xFFD4B676)),
+        const SizedBox(width: 4),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 220),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _t(10.8, color: const Color(0xFFD1D8E3)),
+          ),
+        ),
+      ],
     );
   }
 
@@ -440,25 +621,29 @@ class InvoiceShareCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
       decoration: BoxDecoration(
-        color: _goldSoft.withValues(alpha: 0.55),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+        gradient: LinearGradient(
+          colors: [_goldSoft.withValues(alpha: 0.75), _paperSoft],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
         border: Border.all(color: _line),
       ),
       child: Row(
         children: [
+          Icon(Icons.list_alt_rounded, size: 14, color: _goldDeep),
+          const SizedBox(width: 6),
           Text(
             'تفاصيل البنود',
             style: _t(12, color: _goldDeep, weight: FontWeight.w900),
           ),
           const SizedBox(width: 7),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
             decoration: BoxDecoration(
-              color: _gold.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(5),
+              color: _gold.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              '$itemCount بند',
+              '${_arNum(itemCount)} بند',
               style: _t(9.5, color: _goldDeep, weight: FontWeight.w800),
             ),
           ),
@@ -488,20 +673,29 @@ class InvoiceShareCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: _line),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // شريط عنوان القسم
             Container(
               padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 10, 7),
               decoration: BoxDecoration(
-                color: _paperSoft,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(8),
+                gradient: LinearGradient(
+                  colors: [
+                    _paperSoft,
+                    _goldSoft.withValues(alpha: 0.35),
+                  ],
                 ),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
                 border: Border(
                   bottom: BorderSide(color: _line.withValues(alpha: 0.9)),
                 ),
@@ -509,10 +703,14 @@ class InvoiceShareCard extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 3.5,
-                    height: 15,
+                    width: 4,
+                    height: 16,
                     decoration: BoxDecoration(
-                      color: _gold,
+                      gradient: const LinearGradient(
+                        colors: [_gold, _goldDeep],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -520,18 +718,24 @@ class InvoiceShareCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       s.title,
-                      style: _t(12.5, color: _goldDeep, weight: FontWeight.w900),
+                      style: _t(13, color: _goldDeep, weight: FontWeight.w900),
                     ),
                   ),
-                  Text(
-                    '${s.total} ج',
-                    style: _t(12, color: _goldDeep, weight: FontWeight.w900),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: _gold.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      '${s.total} ج',
+                      style: _t(11.5, color: _goldDeep, weight: FontWeight.w900),
+                    ),
                   ),
                 ],
               ),
             ),
-
-            // سطور البنود
             for (var i = 0; i < s.lines.length; i++)
               _lineRow(s.lines[i], startIndex + i + 1, last: i == s.lines.length - 1),
           ],
@@ -541,23 +745,28 @@ class InvoiceShareCard extends StatelessWidget {
   }
 
   Widget _lineRow(ShareLine line, int index, {required bool last}) {
+    final even = index.isEven;
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(9, 7, 9, 7),
       decoration: BoxDecoration(
+        color: even ? _paper.withValues(alpha: 0.45) : Colors.white,
         border: last
             ? null
-            : Border(bottom: BorderSide(color: _line.withValues(alpha: 0.6))),
+            : Border(bottom: BorderSide(color: _line.withValues(alpha: 0.55))),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 20,
-            height: 20,
+            width: 21,
+            height: 21,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _goldSoft.withValues(alpha: 0.8),
+              gradient: LinearGradient(
+                colors: [_goldSoft, const Color(0xFFE8D4A6)],
+              ),
               shape: BoxShape.circle,
+              border: Border.all(color: _gold.withValues(alpha: 0.35)),
             ),
             child: Text(
               _arNum(index),
@@ -615,7 +824,7 @@ class InvoiceShareCard extends StatelessWidget {
             child: Text(
               '${line.total} ج',
               textAlign: TextAlign.center,
-              style: _t(12, weight: FontWeight.w900),
+              style: _t(12.5, color: _inkDeep, weight: FontWeight.w900),
             ),
           ),
         ],
@@ -628,6 +837,9 @@ class InvoiceShareCard extends StatelessWidget {
   Widget _totals() {
     final hasDiscount = data.discount != null && data.subtotal != null;
     final note = data.discountNote.trim();
+    final totalVal = _parseMoney(data.total);
+    final paidVal = _parseMoney(data.paid);
+    final progress = totalVal <= 0 ? 0.0 : (paidVal / totalVal).clamp(0.0, 1.0);
 
     Widget lightRow(String label, String value, {bool green = false}) {
       return Padding(
@@ -637,14 +849,14 @@ class InvoiceShareCard extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: _t(11.5, color: const Color(0xFFC3CBD8)),
+                style: _t(11.5, color: const Color(0xFFD7DCE5)),
               ),
             ),
             Text(
               '$value ج',
               style: _t(
-                12,
-                color: green ? const Color(0xFF74E3A8) : const Color(0xFFE9D5A7),
+                12.5,
+                color: green ? const Color(0xFF86EFAC) : const Color(0xFFF0DCA8),
                 weight: FontWeight.w800,
               ),
             ),
@@ -663,9 +875,9 @@ class InvoiceShareCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: strong ? 0.16 : 0.08),
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: color.withValues(alpha: 0.45)),
+            color: color.withValues(alpha: strong ? 0.18 : 0.10),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: color.withValues(alpha: 0.5)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,7 +885,7 @@ class InvoiceShareCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: _t(9.5, color: const Color(0xFFC3CBD8), weight: FontWeight.w700),
+                style: _t(9.5, color: const Color(0xFFD7DCE5), weight: FontWeight.w700),
               ),
               const SizedBox(height: 1),
               FittedBox(
@@ -682,7 +894,7 @@ class InvoiceShareCard extends StatelessWidget {
                 child: Text(
                   '$value ج',
                   style: _t(
-                    strong ? 17 : 14.5,
+                    strong ? 17.5 : 14.5,
                     color: color,
                     weight: FontWeight.w900,
                   ),
@@ -695,19 +907,26 @@ class InvoiceShareCard extends StatelessWidget {
     }
 
     final remainingColor = data.owes
-        ? const Color(0xFFFF8A80)
-        : const Color(0xFF74E3A8);
+        ? const Color(0xFFFF9A8F)
+        : const Color(0xFF86EFAC);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [_inkDeep, Color(0xFF26313F)],
+          colors: [Color(0xFF101722), Color(0xFF253141), Color(0xFF1A2432)],
         ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _gold.withValues(alpha: 0.55), width: 1.2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _gold.withValues(alpha: 0.65), width: 1.3),
+        boxShadow: [
+          BoxShadow(
+            color: _gold.withValues(alpha: 0.14),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -719,9 +938,10 @@ class InvoiceShareCard extends StatelessWidget {
               '-${data.discount!}',
               green: true,
             ),
-            const Divider(height: 12, color: Color(0x33C9AE7C)),
+            const Divider(height: 14, color: Color(0x33D4B676)),
           ],
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
@@ -729,41 +949,97 @@ class InvoiceShareCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'الحساب الإجمالي',
+                      'الإجمالي النهائي',
                       style: _t(
                         11.5,
-                        color: const Color(0xFFC9AE7C),
-                        weight: FontWeight.w700,
+                        color: const Color(0xFFD4B676),
+                        weight: FontWeight.w800,
                       ),
                     ),
                     Text(
                       'شامل كل البنود المحددة',
                       style: _t(
                         9,
-                        color: const Color(0xFF8C9AAC),
+                        color: const Color(0xFF9AA8BA),
                         weight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
               ),
-              Text(
-                '${data.total} ج',
-                style: _t(
-                  25,
-                  color: const Color(0xFFF2D79B),
-                  weight: FontWeight.w900,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      _gold.withValues(alpha: 0.22),
+                      _gold.withValues(alpha: 0.06),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: _gold.withValues(alpha: 0.5)),
+                ),
+                child: Text(
+                  '${data.total} ج',
+                  style: _t(
+                    26,
+                    color: const Color(0xFFF6E2A8),
+                    weight: FontWeight.w900,
+                  ),
                 ),
               ),
             ],
           ),
-          const Divider(height: 14, color: Color(0x33C9AE7C)),
+          const SizedBox(height: 10),
+          // شريط تقدم الدفع
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              height: 7,
+              color: const Color(0xFF334155),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FractionallySizedBox(
+                  widthFactor: progress,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: _isPaid
+                            ? const [Color(0xFF22C55E), Color(0xFF86EFAC)]
+                            : const [Color(0xFFD4B676), Color(0xFFF0DCA8)],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Text(
+                'نسبة السداد ${(progress * 100).round()}%',
+                style: _t(9, color: const Color(0xFF9AA8BA), weight: FontWeight.w600),
+              ),
+              const Spacer(),
+              Text(
+                _isPaid ? 'الحساب خالص ✓' : 'متبقي ${data.remaining} ج',
+                style: _t(
+                  9.2,
+                  color: remainingColor,
+                  weight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 14, color: Color(0x33D4B676)),
           Row(
             children: [
               stat(
                 label: 'المدفوع',
                 value: data.paid,
-                color: const Color(0xFF74E3A8),
+                color: const Color(0xFF86EFAC),
               ),
               const SizedBox(width: 8),
               stat(
@@ -786,7 +1062,7 @@ class InvoiceShareCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(11),
         border: Border.all(color: _line),
       ),
       child: Column(
@@ -794,23 +1070,42 @@ class InvoiceShareCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.history_rounded, size: 13, color: _goldDeep),
-              const SizedBox(width: 5),
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: _goldSoft,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Icon(Icons.history_rounded, size: 13, color: _goldDeep),
+              ),
+              const SizedBox(width: 6),
               Text(
                 'سجل الدفعات',
-                style: _t(11, color: _goldDeep, weight: FontWeight.w900),
+                style: _t(11.5, color: _goldDeep, weight: FontWeight.w900),
+              ),
+              const Spacer(),
+              Text(
+                '${_arNum(data.payments.length)} دفعات',
+                style: _t(9.5, color: _inkMuted, weight: FontWeight.w600),
               ),
             ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           for (var i = 0; i < data.payments.length; i++) ...[
             if (i > 0)
-              Divider(
-                height: 8,
-                color: _line.withValues(alpha: 0.7),
-              ),
+              Divider(height: 8, color: _line.withValues(alpha: 0.7)),
             Row(
               children: [
+                Container(
+                  width: 5,
+                  height: 5,
+                  decoration: const BoxDecoration(
+                    color: _green,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     data.payments[i].note.isEmpty
@@ -821,7 +1116,7 @@ class InvoiceShareCard extends StatelessWidget {
                 ),
                 Text(
                   '${data.payments[i].amount} ج',
-                  style: _t(11, weight: FontWeight.w800),
+                  style: _t(11.5, color: _inkDeep, weight: FontWeight.w800),
                 ),
               ],
             ),
@@ -835,31 +1130,40 @@ class InvoiceShareCard extends StatelessWidget {
 
   Widget _footer() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
       decoration: BoxDecoration(
-        color: _goldSoft.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(
+          colors: [_goldSoft.withValues(alpha: 0.65), _paperSoft],
+        ),
+        borderRadius: BorderRadius.circular(11),
         border: Border.all(color: _line),
       ),
       child: Column(
         children: [
           Text(
             'شكرًا لثقتكم في باريس للستائر ✨',
-            style: _t(12.5, color: _goldDeep, weight: FontWeight.w900),
+            style: _t(13.5, color: _goldDeep, weight: FontWeight.w900),
           ),
-          const SizedBox(height: 3),
-          Text(
-            'للتواصل والاستفسار: ${_arNum(kInvoiceBrandPhone)}',
-            style: _t(10.5, color: _inkMuted, weight: FontWeight.w600),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.phone_in_talk_rounded, size: 12, color: _inkMuted),
+              const SizedBox(width: 4),
+              Text(
+                'للتواصل: ${_arNum(kInvoiceBrandPhone)}',
+                style: _t(10.5, color: _inkMuted, weight: FontWeight.w700),
+              ),
+            ],
           ),
           const SizedBox(height: 3),
           Text(
             'PARIS CURTAINS • الأسعار بالجنيه المصري',
             style: _t(
-              9,
+              8.8,
               color: _inkMuted,
               weight: FontWeight.w600,
-              letterSpacing: 0.8,
+              letterSpacing: 0.9,
             ),
           ),
         ],

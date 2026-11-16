@@ -81,81 +81,139 @@ class HomeSectionHeader extends StatelessWidget {
   }
 }
 
-/// شريحة قسم صغيرة (ويفي / دابل ويفي / ...) مع عدد الأعمال.
+/// شريحة قسم صغيرة (كل الستاير / ويفي / إكسسوارات ...) مع عدد الأعمال.
 class CategoryChip extends StatelessWidget {
   final String label;
   final int count;
-  final IconData icon;
+  final IconData? icon;
   final bool selected;
+  final bool highlight;
   final VoidCallback onTap;
 
   const CategoryChip({
     super.key,
     required this.label,
     required this.count,
-    required this.icon,
+    this.icon,
     required this.selected,
+    this.highlight = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isHot = selected || highlight;
+    final fg = highlight
+        ? const Color(0xFF1A140A)
+        : (selected ? AppPalette.goldLight : AppPalette.text);
+    final border = highlight
+        ? AppPalette.gold
+        : (selected
+            ? AppPalette.gold.withValues(alpha: 0.75)
+            : AppPalette.line.withValues(alpha: 0.9));
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(23),
+        borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 10, 8),
           decoration: BoxDecoration(
-            color: selected
-                ? AppPalette.gold.withValues(alpha: 0.18)
-                : AppPalette.panel,
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(
-              color: selected ? AppPalette.gold : AppPalette.line,
-              width: selected ? 1.5 : 1,
-            ),
+            gradient: highlight
+                ? const LinearGradient(
+                    colors: [Color(0xFFF3D98A), Color(0xFFD4AF37)],
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                  )
+                : (selected
+                    ? LinearGradient(
+                        colors: [
+                          AppPalette.gold.withValues(alpha: 0.22),
+                          AppPalette.gold.withValues(alpha: 0.10),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      )
+                    : null),
+            color: isHot ? null : AppPalette.panel.withValues(alpha: 0.88),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: border, width: highlight ? 1.2 : 1),
+            boxShadow: isHot
+                ? [
+                    BoxShadow(
+                      color: AppPalette.gold.withValues(alpha: highlight ? 0.28 : 0.12),
+                      blurRadius: highlight ? 14 : 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: 15,
-                color: selected ? AppPalette.gold : AppPalette.muted,
-              ),
-              const SizedBox(width: 5),
+              if (highlight)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 14,
+                    color: const Color(0xFF1A140A),
+                  ),
+                )
+              else
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsetsDirectional.only(end: 7),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? AppPalette.gold : AppPalette.line,
+                  ),
+                ),
               Text(
                 label,
                 style: TextStyle(
                   fontFamily: 'Cairo',
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? AppPalette.goldLight : AppPalette.text,
+                  fontSize: 11.8,
+                  height: 1.2,
+                  fontWeight: isHot ? FontWeight.w900 : FontWeight.w700,
+                  color: fg,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 7),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 1,
-                ),
+                constraints: const BoxConstraints(minWidth: 22),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
-                  color: selected
-                      ? AppPalette.gold.withValues(alpha: 0.26)
-                      : AppPalette.line.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(20),
+                  color: highlight
+                      ? Colors.black.withValues(alpha: 0.12)
+                      : (selected
+                          ? AppPalette.gold.withValues(alpha: 0.22)
+                          : Colors.white.withValues(alpha: 0.04)),
+                  borderRadius: BorderRadius.circular(999),
+                  border: highlight
+                      ? null
+                      : Border.all(
+                          color: selected
+                              ? AppPalette.gold.withValues(alpha: 0.35)
+                              : AppPalette.line.withValues(alpha: 0.7),
+                        ),
                 ),
+                alignment: Alignment.center,
                 child: Text(
                   '$count',
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 9.5,
-                    fontWeight: FontWeight.w900,
-                    color: selected ? AppPalette.goldLight : AppPalette.muted,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    color: highlight
+                        ? const Color(0xFF1A140A)
+                        : (selected ? AppPalette.goldLight : AppPalette.muted),
                   ),
                 ),
               ),
@@ -173,21 +231,26 @@ class HomeWorkItem {
   final String category;
   final String? heavyFabric;
   final String? lightFabric;
+  final bool isFeatured;
 
   const HomeWorkItem({
     required this.imageUrl,
     required this.category,
     this.heavyFabric,
     this.lightFabric,
+    this.isFeatured = false,
   });
 }
 
 /// كارت عمل واحد: صورة كبيرة + القسم + اسم القماش الثقيل والخفيف.
-class HomeWorkCard extends StatelessWidget {
+class HomeWorkCard extends StatefulWidget {
   final HomeWorkItem item;
   final double height;
   final bool wide;
   final VoidCallback onTap;
+
+  /// وسم حركة الانتقال للعارض (Hero). لو null الكارت بيتحرك عادي.
+  final String? heroTag;
 
   const HomeWorkCard({
     super.key,
@@ -195,146 +258,204 @@ class HomeWorkCard extends StatelessWidget {
     required this.height,
     required this.onTap,
     this.wide = false,
+    this.heroTag,
   });
 
   @override
+  State<HomeWorkCard> createState() => _HomeWorkCardState();
+}
+
+class _HomeWorkCardState extends State<HomeWorkCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  Widget _heroImage() {
+    final wide = widget.wide;
+    final image = CachedNetworkImage(
+      imageUrl: ImageUrl.thumbnail(
+        widget.item.imageUrl,
+        width: wide ? 1000 : 620,
+      ),
+      memCacheWidth: wide ? 1000 : 620,
+      fit: BoxFit.contain,
+      placeholder: (context, url) => ColoredBox(color: AppPalette.panel2),
+      errorWidget: (context, url, error) => ColoredBox(
+        color: AppPalette.panel2,
+        child: Center(
+          child: Icon(
+            Icons.broken_image_outlined,
+            color: AppPalette.muted,
+            size: 28,
+          ),
+        ),
+      ),
+    );
+
+    final tag = widget.heroTag;
+    if (tag == null) return image;
+    return Hero(tag: tag, child: image);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final wide = widget.wide;
     final heavy = item.heavyFabric?.trim() ?? '';
     final light = item.lightFabric?.trim() ?? '';
 
     return SizedBox(
-      height: height,
-      child: Material(
-        color: AppPalette.panel,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // خلفية محيطية من نفس الصورة (مصغّرة ومغمّقة) عشان الكارت
-              // يبقى مليان من غير ما نقص الصورة.
-              CachedNetworkImage(
-                imageUrl: ImageUrl.thumbnail(item.imageUrl, width: 120),
-                memCacheWidth: 120,
-                fit: BoxFit.cover,
-                placeholder: (context, url) =>
-                    ColoredBox(color: AppPalette.panel2),
-                errorWidget: (context, url, error) =>
-                    ColoredBox(color: AppPalette.panel2),
-              ),
-              const ColoredBox(color: Color(0xB3060504)),
-              // الصورة كاملة — العميل يشوف الستارة كلها مش جزء منها.
-              Padding(
-                padding: const EdgeInsets.all(2),
-                child: CachedNetworkImage(
-                  imageUrl: ImageUrl.thumbnail(
-                    item.imageUrl,
-                    width: wide ? 1000 : 620,
-                  ),
-                  memCacheWidth: wide ? 1000 : 620,
-                  fit: BoxFit.contain,
+      height: widget.height,
+      child: AnimatedScale(
+        scale: _pressed ? 0.985 : 1,
+        duration: const Duration(milliseconds: 130),
+        curve: Curves.easeOut,
+        child: Material(
+          color: AppPalette.panel,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            onTapDown: (_) => _setPressed(true),
+            onTapUp: (_) => _setPressed(false),
+            onTapCancel: () => _setPressed(false),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // خلفية محيطية من نفس الصورة (مصغّرة ومغمّقة) عشان الكارت
+                // يبقى مليان من غير ما نقص الصورة.
+                CachedNetworkImage(
+                  imageUrl: ImageUrl.thumbnail(item.imageUrl, width: 120),
+                  memCacheWidth: 120,
+                  fit: BoxFit.cover,
                   placeholder: (context, url) =>
                       ColoredBox(color: AppPalette.panel2),
-                  errorWidget: (context, url, error) => ColoredBox(
-                    color: AppPalette.panel2,
-                    child: Center(
-                      child: Icon(
-                        Icons.broken_image_outlined,
-                        color: AppPalette.muted,
-                        size: 28,
+                  errorWidget: (context, url, error) =>
+                      ColoredBox(color: AppPalette.panel2),
+                ),
+                const ColoredBox(color: Color(0xB3060504)),
+                // الصورة كاملة — العميل يشوف الستارة كلها مش جزء منها.
+                Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: _heroImage(),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.0),
+                        Colors.black.withValues(alpha: 0.12),
+                        Colors.black.withValues(alpha: 0.92),
+                      ],
+                      stops: const [0.42, 0.64, 1],
+                    ),
+                  ),
+                ),
+                // إطار ذهبي رفيع جوه الكارت.
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.primaryGold.withValues(alpha: 0.28),
                       ),
                     ),
                   ),
                 ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.0),
-                      Colors.black.withValues(alpha: 0.15),
-                      Colors.black.withValues(alpha: 0.90),
-                    ],
-                    stops: const [0.38, 0.62, 1],
-                  ),
-                ),
-              ),
-              // القسم (ويفي / دابل ويفي / ...)
-              PositionedDirectional(
-                top: 9,
-                start: 9,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.42),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppColors.primaryGold.withValues(alpha: 0.45),
-                    ),
-                  ),
-                  child: Text(
-                    item.category,
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: wide ? 10.5 : 9.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.lightGold,
-                    ),
-                  ),
-                ),
-              ),
-              PositionedDirectional(
-                top: 9,
-                end: 9,
-                child: Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.40),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Icon(
-                    Icons.open_in_full_rounded,
-                    size: 13,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              // الخامة: القماش الثقيل وتحته الخفيف
-              if (heavy.isNotEmpty || light.isNotEmpty)
+                // القسم (ويفي / دابل ويفي / ...)
                 PositionedDirectional(
-                  start: wide ? 14 : 10,
-                  end: wide ? 14 : 10,
-                  bottom: wide ? 13 : 10,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (heavy.isNotEmpty)
-                        _FabricLine(
-                          label: heavy,
-                          dotColor: AppColors.lightGold,
-                          fontSize: wide ? 13 : 11,
-                          bold: true,
+                  top: 9,
+                  start: 9,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.primaryGold.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (item.isFeatured) ...[
+                          const Icon(
+                            Icons.workspace_premium_rounded,
+                            size: 11,
+                            color: AppColors.lightGold,
+                          ),
+                          const SizedBox(width: 3),
+                        ],
+                        Text(
+                          item.category,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: wide ? 10.5 : 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.lightGold,
+                          ),
                         ),
-                      if (light.isNotEmpty)
-                        _FabricLine(
-                          label: light,
-                          dotColor: const Color(0xFFC4B5FD),
-                          fontSize: wide ? 11.5 : 10,
-                          topPadding: heavy.isNotEmpty ? 4 : 0,
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-            ],
+                PositionedDirectional(
+                  top: 9,
+                  end: 9,
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.42),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: const Icon(
+                      Icons.open_in_full_rounded,
+                      size: 12,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                // الخامة: القماش الثقيل وتحته الخفيف
+                if (heavy.isNotEmpty || light.isNotEmpty)
+                  PositionedDirectional(
+                    start: wide ? 14 : 10,
+                    end: wide ? 14 : 10,
+                    bottom: wide ? 13 : 10,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (heavy.isNotEmpty)
+                          _FabricLine(
+                            tag: 'ثقيل',
+                            label: heavy,
+                            dotColor: AppColors.lightGold,
+                            fontSize: wide ? 13 : 11,
+                            bold: true,
+                          ),
+                        if (light.isNotEmpty)
+                          _FabricLine(
+                            tag: 'خفيف',
+                            label: light,
+                            dotColor: const Color(0xFFC4B5FD),
+                            fontSize: wide ? 11.5 : 10,
+                            topPadding: heavy.isNotEmpty ? 5 : 0,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -342,8 +463,12 @@ class HomeWorkCard extends StatelessWidget {
   }
 }
 
-/// سطر قماش داخل الكارت: نقطة ملونة + اسم الخامة.
+/// وسم صورة العمل في العارض (Hero) — فريد لكل صورة في القائمة.
+String workHeroTag(String imageUrl, int index) => 'work-$index-$imageUrl';
+
+/// سطر قماش داخل الكارت: شيب صغير (ثقيل/خفيف) + اسم الخامة.
 class _FabricLine extends StatelessWidget {
+  final String tag;
   final String label;
   final Color dotColor;
   final double fontSize;
@@ -351,6 +476,7 @@ class _FabricLine extends StatelessWidget {
   final double topPadding;
 
   const _FabricLine({
+    required this.tag,
     required this.label,
     required this.dotColor,
     required this.fontSize,
@@ -366,11 +492,21 @@ class _FabricLine extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 6,
-            height: 6,
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
             decoration: BoxDecoration(
-              color: dotColor,
-              shape: BoxShape.circle,
+              color: dotColor.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: dotColor.withValues(alpha: 0.45)),
+            ),
+            child: Text(
+              tag,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: fontSize - 3.5,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+                color: dotColor,
+              ),
             ),
           ),
           const SizedBox(width: 5),
@@ -436,10 +572,14 @@ class HomeWorksMasonry extends StatelessWidget {
       final height = _heights[i % _heights.length];
       final card = Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: HomeWorkCard(
-          item: rest[i],
-          height: height,
-          onTap: () => onTap(index),
+        child: _FadeUp(
+          index: index,
+          child: HomeWorkCard(
+            item: rest[i],
+            height: height,
+            heroTag: workHeroTag(rest[i].imageUrl, index),
+            onTap: () => onTap(index),
+          ),
         ),
       );
 
@@ -459,11 +599,15 @@ class HomeWorksMasonry extends StatelessWidget {
           if (lead != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: HomeWorkCard(
-                item: lead,
-                height: 292,
-                wide: true,
-                onTap: () => onTap(0),
+              child: _FadeUp(
+                index: 0,
+                child: HomeWorkCard(
+                  item: lead,
+                  height: 300,
+                  wide: true,
+                  heroTag: workHeroTag(lead.imageUrl, 0),
+                  onTap: () => onTap(0),
+                ),
               ),
             ),
           Row(
@@ -480,7 +624,59 @@ class HomeWorksMasonry extends StatelessWidget {
   }
 }
 
-/// شريحة فلتر قماش (ثقيل أو خفيف) مع عدد الأعمال.
+/// ظهور ناعم للأعلى عند أول تحميل (تدريجي كأن الكروت بتنزل واحدة ورا التانية).
+class _FadeUp extends StatefulWidget {
+  final Widget child;
+  final int index;
+
+  const _FadeUp({required this.child, required this.index});
+
+  @override
+  State<_FadeUp> createState() => _FadeUpState();
+}
+
+class _FadeUpState extends State<_FadeUp>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+  late final Animation<double> _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final delay = Duration(milliseconds: 45 * (widget.index % 6));
+    Future<void>.delayed(delay, () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _curve,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.05),
+          end: Offset.zero,
+        ).animate(_curve),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// شريحة فلتر قماش (تقيل أو خفيف) مع عدد الأعمال.
 class FabricFilterChip extends StatelessWidget {
   final String label;
   final int count;
@@ -500,44 +696,67 @@ class FabricFilterChip extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 8, 7),
           decoration: BoxDecoration(
             color: selected
-                ? AppPalette.gold.withValues(alpha: 0.16)
-                : AppPalette.panel,
-            borderRadius: BorderRadius.circular(22),
+                ? AppPalette.gold.withValues(alpha: 0.14)
+                : AppPalette.panel.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected ? AppPalette.gold : AppPalette.line,
-              width: selected ? 1.4 : 1,
+              color: selected
+                  ? AppPalette.gold.withValues(alpha: 0.8)
+                  : AppPalette.line.withValues(alpha: 0.9),
+              width: 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected
+                      ? AppPalette.gold
+                      : Colors.white.withValues(alpha: 0.03),
+                  border: Border.all(
+                    color: selected
+                        ? AppPalette.gold
+                        : AppPalette.line.withValues(alpha: 0.9),
+                  ),
+                ),
+                child: Icon(
+                  selected ? Icons.check_rounded : Icons.add_rounded,
+                  size: 12,
+                  color: selected ? AppColors.bgDark : AppPalette.muted,
+                ),
+              ),
+              const SizedBox(width: 7),
               Text(
                 label,
                 style: TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 11,
+                  height: 1.2,
                   fontWeight: FontWeight.w800,
                   color: selected ? AppPalette.goldLight : AppPalette.text,
                 ),
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 6),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 5,
-                  vertical: 1,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
                   color: AppPalette.gold.withValues(
-                    alpha: selected ? 0.24 : 0.12,
+                    alpha: selected ? 0.22 : 0.10,
                   ),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   '$count',
@@ -545,6 +764,7 @@ class FabricFilterChip extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 9,
+                    height: 1.2,
                     fontWeight: FontWeight.w900,
                     color: selected ? AppPalette.goldLight : AppPalette.gold,
                   ),

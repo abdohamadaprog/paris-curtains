@@ -721,75 +721,198 @@ class _InvoicePageState extends State<InvoicePage>
     final status = invoiceStatusFor(total: _combinedTotal, paid: _depositPaid);
     final hasPhone = widget.phone != null && widget.phone!.isNotEmpty;
     final hasAddress = widget.address != null && widget.address!.isNotEmpty;
+    final statusLabel = invoiceStatusLabel(status);
+    final statusColor = status == InvoiceStatus.paid
+        ? _kGreen
+        : status == InvoiceStatus.partial
+            ? const Color(0xFFF59E0B)
+            : const Color(0xFFEF4444);
+    final name = widget.clientName.isEmpty ? 'عميل بدون اسم' : widget.clientName;
+    final initial = name.trim().isEmpty ? 'ع' : name.trim().characters.first;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: _kPanel,
-        border: Border(bottom: BorderSide(color: _kLine)),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            _kPanel,
+            _kGold.withValues(alpha: 0.06),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _kGold.withValues(alpha: 0.28)),
+        boxShadow: [
+          BoxShadow(
+            color: _kGold.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildStageBadge(),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.clientName.isEmpty
-                      ? 'عميل بدون اسم'
-                      : widget.clientName,
-                  style: TextStyle(
-                    color: AppPalette.text,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 18,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [_kGold, AppPalette.goldLight],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _kGold.withValues(alpha: 0.32),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      initial,
+                      style: TextStyle(
+                        color: _kBg,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (hasPhone || hasAddress) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    [
-                      if (hasPhone) _arNum(widget.phone!),
-                      if (hasAddress) widget.address!,
-                    ].join('  •  '),
-                    style: TextStyle(color: _kMuted, fontSize: 12.5),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  PositionedDirectional(
+                    bottom: -3,
+                    end: -3,
+                    child: _buildStageBadge(),
                   ),
                 ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_invoiceNumber != null)
-                Text(
-                  _invoiceNumber!,
-                  style: TextStyle(
-                    color: _kGold,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              Text(
-                today,
-                style: TextStyle(color: _kMuted, fontSize: 12.5),
               ),
-              Text(
-                invoiceStatusLabel(status),
-                style: TextStyle(
-                  color: status == InvoiceStatus.paid ? _kGreen : _kMuted,
-                  fontSize: 11,
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: TextStyle(
+                              color: AppPalette.text,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                              height: 1.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.13),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: statusColor.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                status == InvoiceStatus.paid
+                                    ? Icons.verified_rounded
+                                    : status == InvoiceStatus.partial
+                                        ? Icons.pie_chart_rounded
+                                        : Icons.schedule_rounded,
+                                size: 11.5,
+                                color: statusColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                statusLabel,
+                                style: TextStyle(
+                                  color: statusColor,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (_invoiceNumber != null)
+                          _bannerChip(Icons.receipt_long_rounded, _invoiceNumber!,
+                              accent: true),
+                        _bannerChip(Icons.event_rounded, today),
+                        if (hasPhone)
+                          _bannerChip(Icons.phone_rounded, _arNum(widget.phone!)),
+                        if (hasAddress)
+                          _bannerChip(Icons.place_rounded, widget.address!),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bannerChip(IconData icon, String text, {bool accent = false}) {
+    final fg = accent ? _kGold : _kMuted;
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(7, 3, 8, 3),
+      decoration: BoxDecoration(
+        color: accent ? _kGold.withValues(alpha: 0.10) : _kBg.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: accent ? _kGold.withValues(alpha: 0.35) : _kLine,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: accent ? _kGold : _kMuted),
+          const SizedBox(width: 4),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 210),
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: fg,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -912,7 +1035,7 @@ class _InvoicePageState extends State<InvoicePage>
     );
   }
 
-  /// دايرة مرحلة الشغل: اضغط وغيّر المرحلة (١ أحمر • ٢ أصفر • ٣ أزرق • ٤ أخضر)
+  /// دايرة مرحلة الشغل: اضغط وغيّر المرحلة
   Widget _buildStageBadge() {
     final color = _kStageColors[_stage]!;
     return PopupMenuButton<int>(
@@ -953,18 +1076,18 @@ class _InvoicePageState extends State<InvoicePage>
           ),
       ],
       child: Container(
-        width: 40,
-        height: 40,
+        width: 22,
+        height: 22,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: color.withValues(alpha: 0.2),
-          border: Border.all(color: color, width: 1.6),
+          color: _kPanel,
+          border: Border.all(color: color, width: 2),
           boxShadow: [
-            BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 9),
+            BoxShadow(color: color.withValues(alpha: 0.55), blurRadius: 6),
           ],
         ),
-        child: stageMark(_stage, color, size: 17),
+        child: stageMark(_stage, color, size: 10),
       ),
     );
   }
@@ -993,11 +1116,11 @@ class _InvoicePageState extends State<InvoicePage>
 
   Widget _buildTabBar() {
     Tab tab(IconData icon, String text) => Tab(
-      height: 40,
+      height: 38,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 17),
+          Icon(icon, size: 16),
           const SizedBox(width: 6),
           Text(text),
         ],
@@ -1005,8 +1128,8 @@ class _InvoicePageState extends State<InvoicePage>
     );
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(14, 10, 14, 2),
-      padding: const EdgeInsets.all(4),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: _kPanel,
         borderRadius: BorderRadius.circular(14),
@@ -1017,17 +1140,28 @@ class _InvoicePageState extends State<InvoicePage>
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          color: _kGold,
-          borderRadius: BorderRadius.circular(10),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_kGold, _kGold.withValues(alpha: 0.78)],
+          ),
+          borderRadius: BorderRadius.circular(11),
+          boxShadow: [
+            BoxShadow(
+              color: _kGold.withValues(alpha: 0.28),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         labelColor: _kBg,
         unselectedLabelColor: _kMuted,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
         unselectedLabelStyle: const TextStyle(
           fontWeight: FontWeight.w600,
-          fontSize: 14,
+          fontSize: 13.5,
         ),
-        splashBorderRadius: BorderRadius.circular(10),
+        splashBorderRadius: BorderRadius.circular(11),
         tabs: [
           tab(Icons.home_rounded, 'الشقة'),
           tab(Icons.balcony_rounded, 'البلكونة'),

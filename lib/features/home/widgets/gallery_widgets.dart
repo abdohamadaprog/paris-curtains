@@ -169,7 +169,7 @@ class CountPill extends StatelessWidget {
   }
 }
 
-/// البانر الإعلاني المتحرك في أعلى الصفحة.
+/// البانر الإعلاني في أعلى الصفحة — بانر سينمائي صغير مع دعوة للاكتشاف.
 class PromoBanner extends StatelessWidget {
   final List<String> images;
   final int index;
@@ -188,68 +188,57 @@ class PromoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    const gold = AppColors.primaryGold;
+    const lightGold = AppColors.lightGold;
     final count = images.isEmpty ? 1 : images.length;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Container(
-        height: 112,
+        height: 150,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AppColors.primaryGold.withValues(alpha: 0.5),
-          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: gold.withValues(alpha: 0.55), width: 1.1),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primaryGold.withValues(alpha: 0.14),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              color: gold.withValues(alpha: 0.20),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.22),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(19),
+          borderRadius: BorderRadius.circular(23),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              PageView.builder(
-                controller: controller,
-                itemCount: count,
-                onPageChanged: onPageChanged,
-                itemBuilder: (context, i) {
-                  if (images.isEmpty) {
-                    return const ColoredBox(
-                      color: AppColors.surfaceDark,
-                      child: Center(
-                        child: Icon(
-                          Icons.photo_library_outlined,
-                          color: AppColors.primaryGold,
-                          size: 40,
-                        ),
-                      ),
+              if (images.isEmpty)
+                // مفيش برومو؟ يبقى بانر هوية أنيق بدل مكان فاضي.
+                const _BrandBannerBackdrop()
+              else
+                PageView.builder(
+                  controller: controller,
+                  itemCount: count,
+                  onPageChanged: onPageChanged,
+                  itemBuilder: (context, i) {
+                    return CachedNetworkImage(
+                      imageUrl: ImageUrl.banner(images[i]),
+                      memCacheWidth: 1100,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) =>
+                          const ColoredBox(color: AppColors.bgDark),
+                      errorWidget: (context, url, error) =>
+                          const _BrandBannerBackdrop(),
                     );
-                  }
+                  },
+                ),
 
-                  return CachedNetworkImage(
-                    imageUrl: ImageUrl.banner(images[i]),
-                    memCacheWidth: 1000,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) =>
-                        const ColoredBox(color: AppColors.bgDark),
-                    errorWidget: (context, url, error) => const ColoredBox(
-                      color: AppColors.surfaceDark,
-                      child: Center(
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: AppColors.primaryGold,
-                          size: 40,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+              // تعتيم من اليمين للشمال عشان النص يبان فوق أي صورة.
               IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -257,15 +246,32 @@ class PromoBanner extends StatelessWidget {
                       begin: AlignmentDirectional.centerStart,
                       end: AlignmentDirectional.centerEnd,
                       colors: [
-                        AppColors.bgDark.withValues(alpha: 0.92),
-                        AppColors.bgDark.withValues(alpha: 0.55),
+                        const Color(0xF2070604),
+                        const Color(0x8C070604),
                         Colors.transparent,
                       ],
-                      stops: const [0, 0.55, 1],
+                      stops: const [0, 0.52, 1],
                     ),
                   ),
                 ),
               ),
+              // لمعة ذهبية خفيفة أعلى البانر.
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        lightGold.withValues(alpha: 0.16),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, 0.45],
+                    ),
+                  ),
+                ),
+              ),
+
               // أي دوسة على البانر تفتح المعرض الكامل.
               Positioned.fill(
                 child: Material(
@@ -273,98 +279,219 @@ class PromoBanner extends StatelessWidget {
                   child: InkWell(onTap: onBrowse),
                 ),
               ),
+
               PositionedDirectional(
                 start: 16,
-                end: 62,
-                top: 0,
-                bottom: 0,
+                end: 96,
+                top: 14,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
+                        horizontal: 9,
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.35),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: AppColors.primaryGold.withValues(alpha: 0.7),
+                          color: lightGold.withValues(alpha: 0.75),
                         ),
                       ),
-                      child: Text(
-                        'تشكيلة باريس',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.lightGold,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 10,
+                            color: lightGold,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'تشكيلة باريس',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              color: lightGold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      'أجمل الستائر لبيتك',
+                    const Text(
+                      'ستائر تليق ببيتك',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
+                      style: TextStyle(
+                        fontFamily: 'Aref Ruqaa',
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        height: 1.15,
                         color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        height: 1.2,
+                        shadows: [
+                          Shadow(blurRadius: 10, color: Colors.black54),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'تصميم وتنفيذ بأيدي باريس للستائر',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 9.5,
+                        height: 1.4,
+                        color: Colors.white.withValues(alpha: 0.78),
                       ),
                     ),
                   ],
                 ),
               ),
+
+              // دعوة الاكتشاف أسفل يمين البانر.
               PositionedDirectional(
-                end: 14,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: Material(
-                    color: AppColors.primaryGold.withValues(alpha: 0.92),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onBrowse,
-                      child: const SizedBox(
-                        width: 34,
-                        height: 34,
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          size: 17,
-                          color: AppColors.bgDark,
+                start: 16,
+                bottom: 12,
+                child: Material(
+                  color: gold.withValues(alpha: 0.94),
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: onBrowse,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Text(
+                            'اكتشف التشكيلة',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.bgDark,
+                            ),
+                          ),
+                          SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_back_rounded,
+                            size: 13,
+                            color: AppColors.bgDark,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // مؤشرات الصفحات (خطوط ذهبية) — أو عدّاد لو الصور كتير.
+              if (count > 1)
+                PositionedDirectional(
+                  end: 14,
+                  bottom: 14,
+                  child: count <= 7
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: List.generate(count, (i) {
+                            final active = index == i;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 260),
+                              curve: Curves.easeOutCubic,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              width: active ? 16 : 5,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: active ? lightGold : Colors.white38,
+                                borderRadius: BorderRadius.circular(8),
+                                boxShadow: active
+                                    ? [
+                                        BoxShadow(
+                                          color: lightGold.withValues(
+                                            alpha: 0.6,
+                                          ),
+                                          blurRadius: 6,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                            );
+                          }),
+                        )
+                      : Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: Text(
+                            '${index + 1} / $count',
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white70,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
                 ),
-              ),
-              PositionedDirectional(
-                end: 14,
-                bottom: 9,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: List.generate(
-                    count,
-                    (i) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      width: index == i ? 14 : 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: index == i
-                            ? AppColors.lightGold
-                            : Colors.white54,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// خلفية بانر هوية بديلة (لما مفيش صور برومو مرفوعة).
+class _BrandBannerBackdrop extends StatelessWidget {
+  const _BrandBannerBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF3A2B16), Color(0xFF120F0A)],
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          PositionedDirectional(
+            end: -18,
+            top: -26,
+            child: Icon(
+              Icons.curtains_rounded,
+              size: 150,
+              color: AppColors.primaryGold.withValues(alpha: 0.16),
+            ),
+          ),
+          PositionedDirectional(
+            end: 34,
+            bottom: -30,
+            child: Icon(
+              Icons.auto_awesome,
+              size: 68,
+              color: AppColors.lightGold.withValues(alpha: 0.12),
+            ),
+          ),
+        ],
       ),
     );
   }

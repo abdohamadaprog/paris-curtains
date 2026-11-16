@@ -1,6 +1,6 @@
 part of 'admin_dashboard_page.dart';
 
-class _QuickAction extends StatelessWidget {
+class _QuickAction extends StatefulWidget {
   final String title;
   final String subtitle;
   final IconData icon;
@@ -16,47 +16,99 @@ class _QuickAction extends StatelessWidget {
   });
 
   @override
+  State<_QuickAction> createState() => _QuickActionState();
+}
+
+class _QuickActionState extends State<_QuickAction> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    Theme.of(context); // يعيد البناء عند تغيير الثيم
-    return Material(
-      color: AppPalette.panel,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: color.withValues(alpha: 0.3)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(13),
+    Theme.of(context);
+    final color = widget.color;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.96, end: 1.0),
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, child) =>
+          Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: v, child: child)),
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            onHighlightChanged: (h) => setState(() => _pressed = h),
+            borderRadius: BorderRadius.circular(20),
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [
+                    AppPalette.panel,
+                    Color.alphaBlend(color.withValues(alpha: 0.06), AppPalette.panel),
+                  ],
                 ),
-                child: Icon(icon, color: color, size: 25),
+                border: Border.all(color: color.withValues(alpha: 0.28)),
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.10),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: AppPalette.isDark ? 0.18 : 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: TextStyle(
-                  color: AppPalette.text,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [
+                            color.withValues(alpha: 0.22),
+                            color.withValues(alpha: 0.10),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: color.withValues(alpha: 0.25)),
+                      ),
+                      child: Icon(widget.icon, color: color, size: 24),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      widget.title,
+                      style: TextStyle(
+                        color: AppPalette.text,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppPalette.muted, fontSize: 11.5, height: 1.3),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(color: AppPalette.muted, fontSize: 11.5),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -81,52 +133,64 @@ class _GroupRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Theme.of(context); // يعيد البناء عند تغيير الثيم
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: AppPalette.text,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
+    Theme.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [
+                      color.withValues(alpha: 0.20),
+                      color.withValues(alpha: 0.08),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: AppPalette.muted,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: color.withValues(alpha: 0.22)),
+                ),
+                child: Icon(icon, color: color, size: 22),
               ),
-            ),
-            const Icon(
-              Icons.chevron_left_rounded,
-              size: 22,
-              color: Color(0xFF64748B),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: AppPalette.text,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: AppPalette.muted,
+                        fontSize: 11.5,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_left_rounded,
+                size: 22,
+                color: AppPalette.muted.withValues(alpha: 0.8),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -156,7 +220,7 @@ class _TodaySummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Theme.of(context); // يعيد البناء عند تغيير الثيم
+    Theme.of(context);
     final sync = SyncStatus.instance;
     return AnimatedBuilder(
       animation: sync,
@@ -164,9 +228,26 @@ class _TodaySummary extends StatelessWidget {
         final pending = sync.pendingCount;
         return Container(
           decoration: BoxDecoration(
-            color: AppPalette.panel,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppPalette.line),
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                AppPalette.panel,
+                Color.alphaBlend(
+                  AppPalette.gold.withValues(alpha: 0.04),
+                  AppPalette.panel,
+                ),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppPalette.line.withValues(alpha: 0.9)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: AppPalette.isDark ? 0.18 : 0.05),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -210,8 +291,9 @@ class _TodaySummary extends StatelessWidget {
 
   Widget _divider() => Container(
     width: 1,
-    height: 46,
-    color: AppPalette.line,
+    height: 42,
+    margin: const EdgeInsets.symmetric(vertical: 10),
+    color: AppPalette.line.withValues(alpha: 0.8),
   );
 }
 
@@ -232,36 +314,52 @@ class _SummaryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(height: 5),
-            Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontSize: 21,
-                fontWeight: FontWeight.w900,
-                height: 1,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
+          child: Column(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: color.withValues(alpha: 0.18)),
+                ),
+                child: Icon(icon, color: color, size: 18),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFFCBD5E1),
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 6),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: Text(
+                  value,
+                  key: ValueKey(value),
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppPalette.textSoft,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

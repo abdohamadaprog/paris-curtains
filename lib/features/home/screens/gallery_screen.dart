@@ -10,6 +10,7 @@ import '../../admin/data/gallery_options.dart';
 import '../widgets/app_image_viewer.dart';
 import '../widgets/gallery_widgets.dart';
 import '../widgets/home_sections.dart';
+import '../widgets/home_skeleton.dart';
 import 'accessories_gallery_page.dart';
 import 'full_gallery_page.dart';
 
@@ -28,17 +29,20 @@ class GalleryScreen extends StatefulWidget {
 class _GalleryScreenState extends State<GalleryScreen> {
   static const String _all = GalleryOptions.all;
 
-  /// أقسام الستائر بس (الإكسسوارات ليها شريط لوحدها).
+  static const String _accessoriesChip = '__accessories__';
+
+  /// أقسام المعرض اللي فوق (تشمل الإكسسوارات بشكل بارز للعميل).
   static const List<String> _curtainCategories = [
     _all,
     'ويفي',
     'دابل ويفي',
     'حلقات كبس ومواسير',
     'بلتكانة',
+    _accessoriesChip,
   ];
 
   String _selectedCategory = _all;
-  String? _fabricFilter;
+  final Set<String> _fabricFilters = <String>{};
 
   // --- البانر الإعلاني (بيتظبط من لوحة الإدارة) ---
   List<String> _bannerImages = const [];
@@ -178,6 +182,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   String _chipLabel(String category) {
     if (category == _all) return 'كل الستائر';
+    if (category == _accessoriesChip) return 'إكسسوارات';
     if (category == 'حلقات كبس ومواسير') return 'كبس ومواسير';
     return category;
   }
@@ -204,10 +209,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   bool _matchesFabric(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-    final filter = _fabricFilter;
-    if (filter == null) return true;
+    if (_fabricFilters.isEmpty) return true;
     final data = doc.data();
-    return data['heavy_fabric'] == filter || data['light_fabric'] == filter;
+    final heavy = (data['heavy_fabric'] ?? '').toString().trim();
+    final light = (data['light_fabric'] ?? '').toString().trim();
+    return _fabricFilters.contains(heavy) || _fabricFilters.contains(light);
   }
 
   /// تجميع الإكسسوارات حسب النوع (أي نوع جديد بيظهر تلقائيًا).
@@ -243,6 +249,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
       context,
       imageUrls: images.map((item) => item.imageUrl).toList(),
       titles: images.map((item) => item.category).toList(),
+      heroTags: [
+        for (var i = 0; i < images.length; i++)
+          workHeroTag(images[i].imageUrl, i),
+      ],
       metas: images
           .map(
             (item) => GalleryPhotoMeta(
@@ -274,6 +284,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
     setState(() => _galleryStream = _newGalleryStream());
   }
 
+  Future<void> _refresh() async {
+    _reloadGallery();
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+  }
+
   // --- فلتر القماش ---
 
   Future<void> _openFabricSheet({
@@ -281,9 +296,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
     required List<MapEntry<String, int>> light,
     required int total,
   }) async {
-    var selection = _fabricFilter;
+    final selection = <String>{..._fabricFilters};
 
-    final result = await showModalBottomSheet<String>(
+    final result = await showModalBottomSheet<Object?>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -302,8 +317,16 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 children: [
                   Row(
                     children: [
-                      Icon(icon, size: 16, color: color),
-                      const SizedBox(width: 6),
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Icon(icon, size: 15, color: color),
+                      ),
+                      const SizedBox(width: 8),
                       Text(
                         title,
                         style: TextStyle(
@@ -314,42 +337,34 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '${entries.length}',
-                          textDirection: TextDirection.ltr,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            color: color,
-                          ),
+                      Text(
+                        '(${entries.length})',
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppPalette.muted,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Wrap(
-                    spacing: 7,
-                    runSpacing: 7,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       for (final entry in entries)
                         FabricFilterChip(
                           label: entry.key,
                           count: entry.value,
-                          selected: selection == entry.key,
+                          selected: selection.contains(entry.key),
                           onTap: () => setSheet(() {
-                            selection = selection == entry.key
-                                ? null
-                                : entry.key;
+                            if (selection.contains(entry.key)) {
+                              selection.remove(entry.key);
+                            } else {
+                              selection.add(entry.key);
+                            }
                           }),
                         ),
                     ],
@@ -426,7 +441,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                                     ),
                                   ),
                                   Text(
-                                    'ثقيل وخفيف — والأكثر استخدامًا الأول',
+                                    'اختار تقيل وخفيف مع بعض — والأكثر استخدامًا الأول',
                                     style: TextStyle(
                                       fontFamily: 'Cairo',
                                       fontSize: 10.5,
@@ -453,26 +468,28 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: FabricFilterChip(
-                                  label: 'كل الأقمشة',
-                                  count: total,
-                                  selected: selection == null,
-                                  onTap: () =>
-                                      setSheet(() => selection = null),
+                              if (selection.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(
+                                    'محدد ${selection.length} قماش',
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppPalette.gold,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 18),
                               section(
-                                'قماش ثقيل',
+                                'قماش تقيل',
                                 Icons.layers_rounded,
                                 AppPalette.gold,
                                 heavy,
                               ),
                               section(
                                 'قماش خفيف',
-                                Icons.blur_on_rounded,
+                                Icons.auto_awesome_rounded,
                                 AppPalette.violet,
                                 light,
                               ),
@@ -491,8 +508,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         child: Row(
                           children: [
                             TextButton(
-                              onPressed: () =>
-                                  Navigator.pop(sheetContext, '__all__'),
+                              onPressed: selection.isEmpty
+                                  ? null
+                                  : () => setSheet(selection.clear),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppPalette.muted,
                               ),
@@ -511,7 +529,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               child: FilledButton.icon(
                                 onPressed: () => Navigator.pop(
                                   sheetContext,
-                                  selection ?? '__all__',
+                                  selection.isEmpty
+                                      ? '__all__'
+                                      : Set<String>.from(selection),
                                 ),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: AppPalette.gold,
@@ -527,9 +547,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
                                   Icons.check_rounded,
                                   size: 18,
                                 ),
-                                label: const Text(
-                                  'تطبيق الفلتر',
-                                  style: TextStyle(
+                                label: Text(
+                                  selection.isEmpty
+                                      ? 'عرض الكل'
+                                      : 'تطبيق (${selection.length})',
+                                  style: const TextStyle(
                                     fontFamily: 'Cairo',
                                     fontWeight: FontWeight.w900,
                                     fontSize: 12,
@@ -552,7 +574,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     if (!mounted || result == null) return;
     setState(() {
-      _fabricFilter = result == '__all__' ? null : result;
+      _fabricFilters.clear();
+      if (result is Set<String> && result.isNotEmpty) {
+        _fabricFilters.addAll(result);
+      }
     });
   }
 
@@ -561,8 +586,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
     required List<MapEntry<String, int>> light,
     required int total,
   }) {
-    final active = _fabricFilter;
-    final isActive = active != null;
+    final isActive = _fabricFilters.isNotEmpty;
+    final label = !isActive
+        ? 'القماش'
+        : _fabricFilters.length == 1
+            ? _fabricFilters.first
+            : '${_fabricFilters.length} أقمشة';
 
     return Material(
       color: Colors.transparent,
@@ -570,7 +599,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
         borderRadius: BorderRadius.circular(12),
         onTap: () =>
             _openFabricSheet(heavy: heavy, light: light, total: total),
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -592,9 +622,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
               ),
               const SizedBox(width: 5),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 88),
+                constraints: const BoxConstraints(maxWidth: 96),
                 child: Text(
-                  active ?? 'القماش',
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -608,7 +638,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
               if (isActive) ...[
                 const SizedBox(width: 4),
                 GestureDetector(
-                  onTap: () => setState(() => _fabricFilter = null),
+                  onTap: () => setState(_fabricFilters.clear),
                   behavior: HitTestBehavior.opaque,
                   child: Icon(
                     Icons.close_rounded,
@@ -641,9 +671,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         }
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(color: AppColors.primaryGold),
-          );
+          return const HomeSkeleton();
         }
 
         // النوع مكتوب صريح عشان الـ spread مع `?? []` ميرجعش List<dynamic>.
@@ -693,20 +721,25 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 category: (data['category'] ?? 'ستائر').toString(),
                 heavyFabric: (data['heavy_fabric'] ?? '').toString(),
                 lightFabric: (data['light_fabric'] ?? '').toString(),
+                isFeatured: data['is_featured'] == true,
               );
             })
             .toList(growable: false);
 
         final accessoryGroups = _accessoryGroups(accessories);
 
-        final subtitle = _fabricFilter != null
-            ? '$_categoryTitle · قماش $_fabricFilter'
+        final subtitle = _fabricFilters.isNotEmpty
+            ? '$_categoryTitle · ${_fabricFilters.length == 1 ? _fabricFilters.first : '${_fabricFilters.length} أقمشة محددة'}'
             : '${visible.length} صورة · دوس على أي صورة تكبّرها';
 
-        return CustomScrollView(
-          key: PageStorageKey<String>(
-            'home-$_selectedCategory-${_fabricFilter ?? ''}',
-          ),
+        return RefreshIndicator(
+          color: AppPalette.gold,
+          backgroundColor: AppPalette.panel,
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            key: PageStorageKey<String>(
+              'home-$_selectedCategory-${_fabricFilters.join(',')}',
+            ),
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
@@ -724,31 +757,54 @@ class _GalleryScreenState extends State<GalleryScreen> {
               ),
             ),
 
-            // 2. شريط الأقسام
+            // 2. شريط الأقسام (مع الإكسسوارات بشكل بارز فوق)
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _curtainCategories.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 7),
-                  itemBuilder: (context, index) {
-                    final category = _curtainCategories[index];
-                    return CategoryChip(
-                      label: _chipLabel(category),
-                      count: categoryCounts[category] ?? 0,
-                      icon: GalleryOptions.categoryIcon(category),
-                      selected: category == _selectedCategory,
-                      onTap: () {
-                        setState(() {
-                          _selectedCategory = category;
-                          _fabricFilter = null;
-                        });
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      'اختار نوع الشغل',
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                        color: AppPalette.text,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 46,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: _curtainCategories.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final category = _curtainCategories[index];
+                        final isAccessories = category == _accessoriesChip;
+                        return CategoryChip(
+                          label: _chipLabel(category),
+                          count: categoryCounts[category] ?? accessories.length,
+                          selected: !isAccessories && category == _selectedCategory,
+                          highlight: isAccessories,
+                          onTap: () {
+                            if (isAccessories) {
+                              _openAccessories();
+                              return;
+                            }
+                            setState(() {
+                              _selectedCategory = category;
+                              _fabricFilters.clear();
+                            });
+                          },
+                        );
                       },
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
@@ -819,8 +875,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
             if (items.isEmpty)
               SliverToBoxAdapter(
                 child: _EmptyWorks(
-                  hasFilter: _fabricFilter != null,
-                  onClear: () => setState(() => _fabricFilter = null),
+                  hasFilter: _fabricFilters.isNotEmpty,
+                  onClear: () => setState(_fabricFilters.clear),
                 ),
               )
             else
@@ -897,6 +953,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
             // 6. فوتر باريس للستائر (واتساب + اتصال)
             const SliverToBoxAdapter(child: ParisFooter()),
           ],
+          ),
         );
       },
     );

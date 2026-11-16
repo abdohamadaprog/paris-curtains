@@ -112,11 +112,11 @@ extension _InvoiceShare on _InvoicePageState {
     final combined = _combinedTotal;
     final remaining = roundMoney(combined - _depositPaid);
 
-    String fmt(InvoiceLine l) {
+    String fmt(InvoiceLine l, int index) {
       final tag = (l.note != null && l.note!.contains('استثناء'))
           ? ' (${l.note})'
           : '';
-      return '• ${l.label}$tag: ${_fmtQty(l.qty)} ${l.unit} × '
+      return '${_arNum(index)}. ${l.label}$tag: ${_fmtQty(l.qty)} ${l.unit} × '
           '${_money(l.unitPrice)} = ${_money(l.total)} ج';
     }
 
@@ -147,6 +147,10 @@ extension _InvoiceShare on _InvoicePageState {
     }
     final st = WorkStage.labels[_stage];
     if (st != null) b.writeln('🛠️ مرحلة الشغل: $st');
+    b.writeln(
+      '💳 حالة الدفع: '
+      '${invoiceStatusLabel(invoiceStatusFor(total: combined, paid: _depositPaid))}',
+    );
     b.writeln('━━━━━━━━━━━━━━━━━━━━');
 
     final aptLines = _hasApt
@@ -154,8 +158,8 @@ extension _InvoiceShare on _InvoicePageState {
         : <InvoiceLine>[];
     if (aptLines.isNotEmpty) {
       b.writeln('🏠 [ستائر الشقة]');
-      for (final l in aptLines) {
-        b.writeln(fmt(l));
+      for (var i = 0; i < aptLines.length; i++) {
+        b.writeln(fmt(aptLines[i], i + 1));
       }
       b.writeln('🔹 إجمالي الشقة: ${_money(_aptTotal)} ج.م');
       b.writeln('');
@@ -166,8 +170,8 @@ extension _InvoiceShare on _InvoicePageState {
         : <InvoiceLine>[];
     if (balcLines.isNotEmpty) {
       b.writeln('🌿 [ستائر البلكونة]');
-      for (final l in balcLines) {
-        b.writeln(fmt(l));
+      for (var i = 0; i < balcLines.length; i++) {
+        b.writeln(fmt(balcLines[i], i + 1));
       }
       b.writeln('🔹 إجمالي البلكونة: ${_money(_balcTotal)} ج.م');
       b.writeln('');
@@ -186,6 +190,7 @@ extension _InvoiceShare on _InvoicePageState {
     b.writeln('⚖️ المتبقي الصافي: ${_money(remaining)} ج.م');
     b.writeln('━━━━━━━━━━━━━━━━━━━━');
     b.writeln('شكراً لثقتكم بنا ✨ ستائر باريس ترحب بكم دائماً');
+    b.writeln('📞 للتواصل: ${_arNum(kInvoiceBrandPhone)}');
 
     Clipboard.setData(ClipboardData(text: b.toString()));
 

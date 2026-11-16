@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/contact_links.dart';
 import '../../../core/utils/image_url.dart';
 
 /// بيانات صورة واحدة في العارض الكامل: القسم + الخامة.
@@ -34,6 +35,7 @@ class AppImageViewerPage extends StatefulWidget {
   final List<String> imageUrls;
   final List<String>? titles;
   final List<GalleryPhotoMeta>? metas;
+  final List<String>? heroTags;
   final int initialIndex;
 
   const AppImageViewerPage({
@@ -41,6 +43,7 @@ class AppImageViewerPage extends StatefulWidget {
     required this.imageUrls,
     this.titles,
     this.metas,
+    this.heroTags,
     this.initialIndex = 0,
   });
 
@@ -49,6 +52,7 @@ class AppImageViewerPage extends StatefulWidget {
     required List<String> imageUrls,
     List<String>? titles,
     List<GalleryPhotoMeta>? metas,
+    List<String>? heroTags,
     int initialIndex = 0,
   }) {
     if (imageUrls.isEmpty) return Future.value();
@@ -59,6 +63,7 @@ class AppImageViewerPage extends StatefulWidget {
           imageUrls: imageUrls,
           titles: titles,
           metas: metas,
+          heroTags: heroTags,
           initialIndex: initialIndex,
         ),
       ),
@@ -218,6 +223,20 @@ class _AppImageViewerPageState extends State<AppImageViewerPage> {
     return lines.join('\n');
   }
 
+  /// طلب شغل زي الصورة دي على واتساب — الرسالة جاهزة بكل تفاصيل الخامة.
+  Future<void> _requestSimilar() async {
+    final meta = _metaFor(_index);
+    final lines = <String>[
+      'السلام عليكم، عجبتني الصورة دي من معرض باريس للستائر 🌿',
+      if (meta.title.trim().isNotEmpty) 'القسم: ${meta.title}',
+      if (meta.heavy.isNotEmpty) 'قماش ثقيل: ${meta.heavy}',
+      if (meta.light.isNotEmpty) 'قماش خفيف: ${meta.light}',
+      'رابط الصورة: ${widget.imageUrls[_index]}',
+      'عايز أعرف التفاصيل والسعر 🙏',
+    ];
+    await ParisContact.openWhatsApp(context, message: lines.join('\n'));
+  }
+
   Future<void> _shareCurrent() async {
     if (_isSharing) return;
 
@@ -327,7 +346,7 @@ class _AppImageViewerPageState extends State<AppImageViewerPage> {
               },
               itemBuilder: (context, index) {
                 final url = widget.imageUrls[index];
-                final image = CachedNetworkImage(
+                final Widget image = CachedNetworkImage(
                   imageUrl: url,
                   memCacheWidth: 1800,
                   fit: BoxFit.contain,
@@ -345,7 +364,15 @@ class _AppImageViewerPageState extends State<AppImageViewerPage> {
                   ),
                 );
 
-                if (index != _index) return image;
+                final tags = widget.heroTags;
+                final tag = (tags != null && index < tags.length)
+                    ? tags[index]
+                    : null;
+                final heroImage = tag == null
+                    ? image
+                    : Hero(tag: tag, child: image);
+
+                if (index != _index) return heroImage;
 
                 return GestureDetector(
                   onDoubleTapDown: (details) => _doubleTapDetails = details,
@@ -554,28 +581,20 @@ class _AppImageViewerPageState extends State<AppImageViewerPage> {
                           child: SizedBox(
                             height: 46,
                             child: FilledButton.icon(
-                              onPressed: _isSharing ? null : _shareCurrent,
+                              onPressed: _requestSimilar,
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.primaryGold,
-                                foregroundColor: AppColors.bgDark,
-                                disabledBackgroundColor: AppColors.primaryGold
-                                    .withValues(alpha: 0.5),
+                                backgroundColor: const Color(0xFF25D366),
+                                foregroundColor: const Color(0xFF06281A),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(13),
                                 ),
                               ),
-                              icon: _isSharing
-                                  ? const SizedBox(
-                                      width: 17,
-                                      height: 17,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.bgDark,
-                                      ),
-                                    )
-                                  : const Icon(Icons.share_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.chat_bubble_rounded,
+                                size: 17,
+                              ),
                               label: const Text(
-                                'مشاركة',
+                                'اطلب زي كده',
                                 style: TextStyle(
                                   fontFamily: 'Cairo',
                                   fontSize: 12.5,
@@ -586,45 +605,18 @@ class _AppImageViewerPageState extends State<AppImageViewerPage> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Expanded(
-                          child: SizedBox(
-                            height: 46,
-                            child: OutlinedButton.icon(
-                              onPressed: _isDownloading
-                                  ? null
-                                  : _downloadCurrent,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.28),
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(13),
-                                ),
-                              ),
-                              icon: _isDownloading
-                                  ? const SizedBox(
-                                      width: 17,
-                                      height: 17,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white70,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.download_rounded,
-                                      size: 18,
-                                    ),
-                              label: const Text(
-                                'حفظ',
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ),
+                        _PanelAction(
+                          icon: Icons.share_rounded,
+                          tooltip: 'مشاركة',
+                          busy: _isSharing,
+                          onTap: _shareCurrent,
+                        ),
+                        const SizedBox(width: 8),
+                        _PanelAction(
+                          icon: Icons.download_rounded,
+                          tooltip: 'حفظ',
+                          busy: _isDownloading,
+                          onTap: _downloadCurrent,
                         ),
                       ],
                     ),
@@ -665,6 +657,58 @@ class _RoundButton extends StatelessWidget {
             width: 40,
             height: 40,
             child: Icon(icon, size: 20, color: Colors.white),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// زر مربّع صغير في لوحة التفاصيل (مشاركة / حفظ).
+class _PanelAction extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final bool busy;
+  final VoidCallback onTap;
+
+  const _PanelAction({
+    required this.icon,
+    required this.tooltip,
+    required this.busy,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(13),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: busy ? null : onTap,
+          child: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: AppColors.primaryGold.withValues(alpha: 0.35),
+              ),
+            ),
+            child: busy
+                ? const Center(
+                    child: SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  )
+                : Icon(icon, size: 19, color: Colors.white),
           ),
         ),
       ),

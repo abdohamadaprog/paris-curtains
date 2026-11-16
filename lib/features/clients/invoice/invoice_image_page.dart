@@ -12,11 +12,12 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/services/telegram_backup_service.dart';
 import 'invoice_share_card.dart';
 
-const Color _kBg = Color(0xFF0F172A);
-const Color _kPanel = Color(0xFF1E293B);
-const Color _kGold = Color(0xFFC5A059);
-const Color _kGreen = Color(0xFF10B981);
-const Color _kRed = Color(0xFFE57373);
+const Color _kBg = Color(0xFF0A0F18);
+const Color _kPanel = Color(0xFF151D2B);
+const Color _kGold = Color(0xFFC9A24A);
+const Color _kGoldSoft = Color(0xFFE8C977);
+const Color _kGreen = Color(0xFF22C55E);
+const Color _kRed = Color(0xFFEF4444);
 
 /// معاينة الفاتورة كصورة باللوجو، مع مشاركة (واتساب وغيره) أو حفظ في المعرض.
 class InvoiceImagePage extends StatefulWidget {
@@ -149,93 +150,185 @@ class _InvoiceImagePageState extends State<InvoiceImagePage> {
       child: Scaffold(
         backgroundColor: _kBg,
         appBar: AppBar(
-          backgroundColor: _kPanel,
+          backgroundColor: _kBg,
           elevation: 0,
           centerTitle: true,
           iconTheme: const IconThemeData(color: Colors.white),
-          title: const Text(
-            'صورة الفاتورة',
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 18,
-              color: Colors.white,
-            ),
+          title: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'صورة الفاتورة',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 17,
+                  color: Colors.white,
+                ),
+              ),
+              if (widget.data.number != null)
+                Text(
+                  widget.data.number!,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: _kGoldSoft.withValues(alpha: 0.9),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
           ),
           actions: [
             IconButton(
               tooltip: 'نسخة على تليجرام',
               onPressed: _busy ? null : _sendToTelegram,
-              icon: const Icon(Icons.send_rounded, color: _kGold),
+              icon: const Icon(Icons.send_rounded, color: _kGoldSoft),
             ),
           ],
         ),
-        body: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(12),
-                child: FittedBox(
-                  fit: BoxFit.fitWidth,
-                  child: SizedBox(
-                    width: kInvoiceCardWidth,
-                    child: RepaintBoundary(
-                      key: _boundaryKey,
-                      child: InvoiceShareCard(data: widget.data),
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF0A0F18), Color(0xFF121A27), Color(0xFF0A0F18)],
+            ),
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _kPanel.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _kGold.withValues(alpha: 0.28)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.auto_awesome_rounded,
+                          size: 15, color: _kGoldSoft),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'معاينة جودة عالية — شاركها صورة أو احفظها في المعرض',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.82),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.fitWidth,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _kGold.withValues(alpha: 0.18),
+                              blurRadius: 28,
+                              offset: const Offset(0, 10),
+                            ),
+                            const BoxShadow(
+                              color: Color(0x66000000),
+                              blurRadius: 20,
+                              offset: Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: SizedBox(
+                          width: kInvoiceCardWidth,
+                          child: RepaintBoundary(
+                            key: _boundaryKey,
+                            child: InvoiceShareCard(data: widget.data),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                color: _kPanel,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: _busy ? null : _share,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _kGold,
-                          foregroundColor: _kBg,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
+              SafeArea(
+                top: false,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  decoration: BoxDecoration(
+                    color: _kPanel,
+                    border: Border(
+                      top: BorderSide(color: _kGold.withValues(alpha: 0.25)),
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x55000000),
+                        blurRadius: 14,
+                        offset: Offset(0, -4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _busy ? null : _share,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _kGold,
+                            foregroundColor: const Color(0xFF0A0F18),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: _busy
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFF0A0F18),
+                                  ),
+                                )
+                              : const Icon(Icons.share_rounded, size: 19),
+                          label: const Text(
+                            'مشاركة الفاتورة',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                          ),
                         ),
-                        icon: _busy
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: _kBg,
-                                ),
-                              )
-                            : const Icon(Icons.share_rounded, size: 19),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _saveToGallery,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _kGoldSoft,
+                          side: BorderSide(color: _kGold.withValues(alpha: 0.7)),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 16,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.download_rounded, size: 19),
                         label: const Text(
-                          'مشاركة (واتساب)',
-                          style: TextStyle(fontWeight: FontWeight.w900),
+                          'حفظ',
+                          style: TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    OutlinedButton.icon(
-                      onPressed: _busy ? null : _saveToGallery,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _kGold,
-                        side: const BorderSide(color: _kGold),
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 13,
-                          horizontal: 16,
-                        ),
-                      ),
-                      icon: const Icon(Icons.download_rounded, size: 19),
-                      label: const Text('حفظ'),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
