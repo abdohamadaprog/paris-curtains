@@ -1,61 +1,246 @@
 part of 'clients_list_page.dart';
 
 extension _ClientCard on _ClientsListPageState {
-  Widget _clientList(List<_ClientItem> items, bool archived) {
+  List<Widget> _clientSlivers(List<_ClientItem> items, {required int tab}) {
     if (items.isEmpty) {
       final searching = _search.trim().isNotEmpty;
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              searching
-                  ? Icons.search_off_rounded
-                  : archived
-                  ? Icons.archive_outlined
-                  : Icons.people_outline,
-              color: _mutedText(context).withValues(alpha: .45),
-              size: 46,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              searching
-                  ? 'مفيش عميل بالاسم ده'
-                  : archived
-                  ? 'الأرشيف فاضي'
-                  : 'مفيش شغل حالي',
-              style: TextStyle(color: _mutedText(context), fontSize: 16),
-            ),
-            if (searching && _hasMore) ...[
-              const SizedBox(height: 6),
-              TextButton.icon(
-                onPressed: _loadingMore ? null : _searchAllClients,
-                icon: const Icon(Icons.manage_search_rounded),
-                label: Text(
-                  _loadingMore
-                      ? 'بندوّر...'
-                      : 'دوّر في كل العملاء (${_ar(_items.length)} محمّل)',
-                ),
+      final title = searching
+          ? 'مفيش عميل بالاسم ده'
+          : tab == 0
+          ? 'مفيش شغل'
+          : tab == 1
+          ? 'مفيش مقاسات مستنية'
+          : tab == 2
+          ? 'مفيش شغل تم'
+          : 'مفيش شغل في الانتظار';
+      final subtitle = searching
+          ? 'جرّب اسم تاني أو امسح البحث'
+          : tab == 0
+          ? 'الشغل اللي بدأنا نحضّره هيظهر هنا'
+          : tab == 1
+          ? 'اللي اخدت مقاساتهم ولسه مبدأوش الشغل هيظهروا هنا'
+          : tab == 2
+          ? 'الشغل اللي اتركّب وخلص هيظهر هنا'
+          : 'الشغل اللي اتلغى/اتأجل هيظهر هنا';
+      final dark = _isDark(context);
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 92,
+                    height: 92,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _gold.withValues(alpha: dark ? 0.08 : 0.10),
+                      border: Border.all(color: _gold.withValues(alpha: 0.28)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: 0.12),
+                          blurRadius: 28,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      searching
+                          ? Icons.search_off_rounded
+                          : Icons.curtains_closed_outlined,
+                      color: _gold,
+                      size: 40,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    searching ? 'لم يتم العثور على عملاء بهذا الاسم' : title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: dark ? _luxText : _primaryText(context),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    searching ? 'جرّب اسم تاني أو امسح البحث' : subtitle,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: dark ? _luxText2 : _mutedText(context),
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Opacity(
+                    opacity: 0.7,
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.window_outlined,
+                          color: _gold.withValues(alpha: 0.7),
+                          size: 28,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '— باريس للستائر .. لمسة أناقة في بيتك —',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: dark
+                                ? _luxGoldLight.withValues(alpha: 0.85)
+                                : _luxGoldMid,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (searching && _hasMore) ...[
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: _loadingMore ? null : _searchAllClients,
+                      icon: const Icon(Icons.manage_search_rounded),
+                      label: Text(
+                        _loadingMore
+                            ? 'بيحمّل...'
+                            : 'دوّر في كل العملاء (${_ar(_items.length)} عميل)',
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ],
+            ),
+          ),
         ),
+      ];
+    }
+
+    final canReorder = _canManualReorder;
+    Widget buildCard(int index) {
+      final c = items[index];
+      final tile = _clientTile(c);
+      if (!canReorder) return tile;
+      return ReorderableDelayedDragStartListener(
+        key: ValueKey(c.doc.id),
+        index: index,
+        child: tile,
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-      itemCount: items.length + (_hasMore ? 1 : 0),
-      itemExtent: 78, // ارتفاع ثابت = تمرير أسرع
-      itemBuilder: (context, index) {
-        if (index >= items.length) return _loadMoreTile();
-        return _clientTile(items[index]);
-      },
+    final footerCount = (_hasMore ? 1 : 0) + 1;
+    if (canReorder) {
+      return [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+          sliver: SliverReorderableList(
+            itemCount: items.length + footerCount,
+            onReorder: (old, neu) {
+              if (old >= items.length || neu > items.length) return;
+              _onReorder(items, old, neu);
+            },
+            proxyDecorator: (child, index, animation) {
+              return AnimatedBuilder(
+                animation: animation,
+                builder: (context, _) {
+                  final t = Curves.easeOut.transform(animation.value);
+                  return Material(
+                    color: Colors.transparent,
+                    elevation: t * 10,
+                    shadowColor: _gold.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(20),
+                    child: child,
+                  );
+                },
+                child: child,
+              );
+            },
+            itemBuilder: (context, index) {
+              if (index == items.length + footerCount - 1) {
+                return KeyedSubtree(
+                  key: const ValueKey('decor-footer'),
+                  child: _decorativeFooter(),
+                );
+              }
+              if (_hasMore && index == items.length) {
+                return KeyedSubtree(
+                  key: const ValueKey('load-more'),
+                  child: _loadMoreTile(),
+                );
+              }
+              return buildCard(index);
+            },
+          ),
+        ),
+      ];
+    }
+
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+        sliver: SliverList(
+          delegate: SliverChildBuilderDelegate((context, index) {
+            if (index == items.length + footerCount - 1)
+              return _decorativeFooter();
+            if (_hasMore && index == items.length) return _loadMoreTile();
+            return KeyedSubtree(
+              key: ValueKey(items[index].doc.id),
+              child: buildCard(index),
+            );
+          }, childCount: items.length + footerCount),
+        ),
+      ),
+    ];
+  }
+
+  Widget _decorativeFooter() {
+    final dark = _isDark(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
+      child: Column(
+        children: [
+          Icon(
+            Icons.window_outlined,
+            color: _gold.withValues(alpha: 0.55),
+            size: 40,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 30,
+                height: 1,
+                color: _gold.withValues(alpha: 0.3),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  '— باريس للستائر .. لمسة أناقة في بيتك —',
+                  style: TextStyle(
+                    color: dark
+                        ? _luxGoldLight.withValues(alpha: 0.8)
+                        : _luxGoldMid,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                width: 30,
+                height: 1,
+                color: _gold.withValues(alpha: 0.3),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
-  /// زر تحميل دفعة إضافية: القايمة بتحمّل أول [kClientsPageSize] عميل بس،
-  /// والباقي بييجي عند الطلب (توفير قراءات Firestore ووقت فتح الصفحة).
   Widget _loadMoreTile() {
     final searching = _search.trim().isNotEmpty;
     return Padding(
@@ -78,10 +263,10 @@ extension _ClientCard on _ClientsListPageState {
                 ),
           label: Text(
             _loadingMore
-                ? 'بنجهّز الباقي...'
+                ? 'بيحمّل العملاء...'
                 : searching
-                ? 'مش لاقيه؟ دوّر في كل العملاء (${_ar(_items.length)} محمّل)'
-                : 'تحميل المزيد من العملاء (${_ar(_items.length)} ظاهر)',
+                ? 'مش لاقيه؟ دوّر في كل العملاء (${_ar(_items.length)} عميل)'
+                : 'تحميل عملاء تانيين (${_ar(_items.length)} عميل)',
           ),
         ),
       ),
@@ -103,182 +288,189 @@ extension _ClientCard on _ClientsListPageState {
     );
   }
 
-  /// الدايرة الصغيرة جنب الاسم: بتعرض رقم المرحلة بلونها،
-  /// واضغط عليها تختار ١ أحمر • ٢ أصفر • ٣ أزرق • ٤ أخضر.
-  Widget _stageCircle(_ClientItem c, Color color) {
-    return PopupMenuButton<int>(
-      tooltip: 'مرحلة الشغل',
-      initialValue: c.stage,
-      color: _dialogColor(context),
-      onSelected: (stage) => _setStage(c.doc, stage),
-      itemBuilder: (_) => [
-        for (final stage in WorkStage.all)
-          PopupMenuItem<int>(
-            value: stage,
-            child: Row(
-              children: [
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: _stageColors[stage],
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: _stageColors[stage]!.withValues(alpha: 0.6),
-                        blurRadius: 6,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  stageMenuLabel(stage),
-                  style: TextStyle(
-                    color: stage == c.stage
-                        ? _stageColors[stage]
-                        : _primaryText(context),
-                    fontWeight: stage == c.stage
-                        ? FontWeight.bold
-                        : FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.all(5),
-        child: Container(
-          width: 42,
-          height: 42,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color.withValues(alpha: 0.2),
-            border: Border.all(color: color, width: 1.6),
-            boxShadow: [
-              BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 9),
-            ],
-          ),
-          child: stageMark(c.stage, color),
-        ),
-      ),
-    );
-  }
-
-  /// كارت العميل: خلفية نيون بلون المرحلة (مش صورة) + اسم العميل فقط.
   Widget _clientTile(_ClientItem c) {
-    final color = _stageColors[c.stage]!;
+    final stageColor = _stageColors[c.stage]!;
     final dark = _isDark(context);
     final title = c.name.isEmpty ? 'بدون اسم' : c.name;
+    final measureDate = c.registrationDate;
+    final installDate = c.installDate;
+    final doneCount = WorkSteps.doneCount(c.steps);
+    final statusColor = _stepStatusColor(c);
+    final faint = (dark ? _luxText3 : _mutedText(context)).withValues(
+      alpha: 0.55,
+    );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-        builder: (context, v, child) => Opacity(
-          opacity: v,
-          child: Transform.translate(offset: Offset(0, (1 - v) * 8), child: child),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: AlignmentDirectional.centerStart,
-              end: AlignmentDirectional.centerEnd,
-              colors: [
-                Color.alphaBlend(
-                  color.withValues(alpha: dark ? 0.13 : 0.10),
-                  _surfaceColor(context),
-                ),
-                _surfaceColor(context),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: color.withValues(alpha: dark ? 0.55 : 0.45),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: dark ? 0.22 : 0.14),
-                blurRadius: 16,
-                offset: const Offset(0, 5),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? 0.10 : 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: dark
+                ? [
+                    const Color(0xFF1A2333),
+                    const Color(0xFF131D2E),
+                    const Color(0xFF0F1826),
+                  ]
+                : [Colors.white, const Color(0xFFFBF9F4)],
           ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => _openClient(c),
+          border: Border.all(
+            color: _gold.withValues(alpha: dark ? 0.26 : 0.18),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: dark ? 0.18 : 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _openClient(c),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 4, 4),
               child: Row(
                 children: [
-                  Container(
-                    width: 4,
-                    margin: const EdgeInsetsDirectional.only(start: 6, top: 10, bottom: 10),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.45),
-                          blurRadius: 6,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  _stageCircle(c, color),
-                  const SizedBox(width: 10),
+                  _luxStageAvatar(c, stageColor, dark),
+                  const SizedBox(width: 4),
                   Expanded(
+                    flex: 5,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: c.waiting
+                            ? (dark ? _luxText3 : _mutedText(context))
+                            : (dark ? _luxText : _primaryText(context)),
+                        fontSize: 16,
+                        height: 1.05,
+                        fontWeight: FontWeight.w900,
+                        decoration: c.waiting
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _gold.withValues(alpha: dark ? 0.06 : 0.04),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(
+                        color: _gold.withValues(alpha: dark ? 0.18 : 0.14),
+                      ),
+                    ),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: WorkStage.isCancelled(c.stage)
-                                ? _mutedText(context)
-                                : _primaryText(context),
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w800,
-                            height: 1.2,
-                            decoration: WorkStage.isCancelled(c.stage)
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
-                        ),
-                        if (c.phone.isNotEmpty || c.address.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            c.phone.isNotEmpty ? c.phone : c.address,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: _mutedText(context),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
+                        _luxStatusBadge(_stepStatusLabel(c), statusColor),
+                        const SizedBox(height: 1),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.straighten_rounded,
+                              size: 9.5,
+                              color: faint,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 2),
+                            Text(
+                              measureDate == null ? '—' : _fmtDate(measureDate),
+                              style: TextStyle(
+                                color: faint,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.calendar_month_outlined,
+                              size: 9.5,
+                              color: _gold,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              installDate == null ? '—' : _fmtDate(installDate),
+                              style: const TextStyle(
+                                color: _gold,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 4),
+                  // الأرقام أهم حاجة: عدد الخطوات المخلّصة من الإجمالي.
+                  Tooltip(
+                    message: 'خطوات الشغل المخلّصة',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _gold.withValues(alpha: dark ? 0.12 : 0.08),
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                          color: _gold.withValues(alpha: dark ? 0.32 : 0.22),
+                        ),
+                      ),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: _ar(doneCount),
+                              style: const TextStyle(
+                                color: _gold,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
+                                height: 1.0,
+                              ),
+                            ),
+                            TextSpan(
+                              text: '/${_ar(WorkSteps.all.length)}',
+                              style: TextStyle(
+                                color: _gold.withValues(alpha: 0.70),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                height: 1.0,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                  // زرار المنيو جوه الدايرة النيون (مكان السهم القديم).
                   PopupMenuButton<String>(
                     tooltip: 'إجراءات العميل',
-                    iconColor: _mutedText(context),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 200,
+                      maxWidth: 260,
+                    ),
+                    position: PopupMenuPosition.under,
                     color: _dialogColor(context),
                     onSelected: (value) async {
                       switch (value) {
@@ -295,20 +487,16 @@ extension _ClientCard on _ClientsListPageState {
                       }
                     },
                     itemBuilder: (_) => [
-                      _menuItem(
-                        'edit',
-                        Icons.edit_outlined,
-                        'تعديل بيانات العميل',
-                      ),
+                      _menuItem('edit', Icons.edit_outlined, 'تعديل البيانات'),
                       if (c.phone.isNotEmpty)
-                        _menuItem('call', Icons.call_outlined, 'اتصال'),
+                        _menuItem('call', Icons.call_outlined, 'اتصال مباشر'),
                       if (c.phone.isNotEmpty)
                         _menuItem('whatsapp', Icons.chat_outlined, 'واتساب'),
                       if (c.address.isNotEmpty)
                         _menuItem(
                           'map',
                           Icons.location_on_outlined,
-                          'فتح الخريطة',
+                          'فتح الموقع',
                         ),
                       _menuItem(
                         'delete',
@@ -317,13 +505,200 @@ extension _ClientCard on _ClientsListPageState {
                         color: Colors.redAccent,
                       ),
                     ],
+                    child: SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: Center(
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _gold.withValues(alpha: dark ? 0.14 : 0.08),
+                            border: Border.all(
+                              color: _gold.withValues(alpha: 0.70),
+                              width: 1.2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _gold.withValues(alpha: 0.28),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.more_horiz_rounded,
+                            color: _gold,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 2),
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  String _stepStatusLabel(_ClientItem c) {
+    if (c.waiting) return 'انتظار';
+    if (WorkSteps.isDone(c.steps)) return 'تم';
+    if (!WorkSteps.isMeasured(c.steps)) return 'جديد';
+    return 'تنفيذ';
+  }
+
+  Color _stepStatusColor(_ClientItem c) {
+    if (c.waiting) return _stageColors[WorkStage.cancelled]!;
+    if (WorkSteps.isDone(c.steps)) return _stageColors[WorkStage.done]!;
+    if (!WorkSteps.isMeasured(c.steps)) return _stageColors[WorkStage.started]!;
+    return _stageColors[WorkStage.preparing]!;
+  }
+
+  Widget _luxStageAvatar(_ClientItem c, Color stageColor, bool dark) {
+    return PopupMenuButton<int>(
+      tooltip: 'اختر مرحلة الشغل (١-٦)',
+      initialValue: c.stage,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 190, maxWidth: 260),
+      color: _dialogColor(context),
+      onSelected: (stage) => _setStage(c, stage),
+      itemBuilder: (_) => [
+        for (final stage in WorkStage.all)
+          PopupMenuItem<int>(
+            value: stage,
+            child: Row(
+              children: [
+                Container(
+                  width: 21,
+                  height: 21,
+                  decoration: BoxDecoration(
+                    color: _stageColors[stage],
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      _ar(stage),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    WorkStage.labels[stage] ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: stage == c.stage
+                          ? _stageColors[stage]
+                          : _primaryText(context),
+                      fontSize: 12,
+                      fontWeight: stage == c.stage
+                          ? FontWeight.w900
+                          : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                colors: [_luxGoldLight, _gold, _luxGoldMid],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+              boxShadow: [
+                BoxShadow(color: _gold.withValues(alpha: 0.16), blurRadius: 6),
+              ],
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: dark ? const Color(0xFF10192B) : const Color(0xFFF7F2E8),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            bottom: -1,
+            end: -1,
+            child: Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: stageColor,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: dark ? const Color(0xFF10192B) : Colors.white,
+                  width: 1.5,
+                ),
+              ),
+              child: Center(child: stageMark(c.stage, Colors.white, size: 9)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _fmtDate(DateTime? d) {
+    if (d == null) return '';
+    final y = d.year.toString();
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '${_ar(y)}/${_ar(m)}/${_ar(day)}';
+  }
+
+  Widget _luxStatusBadge(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.26)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 4,
+            height: 4,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }

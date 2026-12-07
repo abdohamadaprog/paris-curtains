@@ -277,8 +277,77 @@ class _Measurement {
 }
 
 // ============================================================================
-// نموذج كارت البلكونة المطور
+// نموذج كارت البلكونة المطور (يدعم عدد أضلاع متغير + رسم حر/تقسيم أفيز)
 // ============================================================================
+
+// ترميز/فك ترميز حقول البلكونة بصيغة متوافقة مع Firestore (بدون Nested Arrays)
+// مع دعم قراءة الصيغ القديمة (مصفوفات داخل مصفوفات) عشان البيانات المحفوظة سابقًا.
+List<Map<String, double>>? _encodeShapePoints(List<Offset>? pts) => pts == null
+    ? null
+    : pts
+          .map((p) => <String, double>{'x': p.dx, 'y': p.dy})
+          .toList(growable: false);
+
+List<Offset>? _decodeShapePoints(dynamic raw) {
+  if (raw is! List) return null;
+  final pts = <Offset>[];
+  for (final e in raw) {
+    if (e is List && e.length >= 2) {
+      final x = (e[0] as num?)?.toDouble();
+      final y = (e[1] as num?)?.toDouble();
+      if (x != null && y != null) pts.add(Offset(x, y));
+    } else if (e is Map) {
+      final x = e['x'] ?? e['dx'];
+      final y = e['y'] ?? e['dy'];
+      if (x is num && y is num) {
+        pts.add(Offset(x.toDouble(), y.toDouble()));
+      }
+    }
+  }
+  return pts;
+}
+
+List<dynamic>? _encodeSideSplits(List<List<double>?>? splits) => splits == null
+    ? null
+    : splits
+          .map(
+            (e) =>
+                e == null ? null : <String, dynamic>{'v': List<double>.from(e)},
+          )
+          .toList(growable: false);
+
+List<List<double>?>? _decodeSideSplits(dynamic raw) {
+  if (raw is! List) return null;
+  return raw.map<List<double>?>((e) {
+    if (e == null) return null;
+    final list = e is Map ? (e['v'] ?? e['values'] ?? e['pieces']) : e;
+    if (list is! List) return null;
+    final lens = list
+        .map((v) => (v as num?)?.toDouble() ?? 0.0)
+        .where((v) => v > 0)
+        .toList();
+    return lens.isEmpty ? null : lens;
+  }).toList();
+}
+
+List<dynamic>? _encodeSidePieceAvez(List<List<int?>?>? vals) => vals == null
+    ? null
+    : vals
+          .map(
+            (e) =>
+                e == null ? null : <String, dynamic>{'v': List<int?>.from(e)},
+          )
+          .toList(growable: false);
+
+List<List<int?>?>? _decodeSidePieceAvez(dynamic raw) {
+  if (raw is! List) return null;
+  return raw.map<List<int?>?>((e) {
+    if (e == null) return null;
+    final list = e is Map ? (e['v'] ?? e['values']) : e;
+    if (list is! List) return null;
+    return list.map((v) => v == null ? null : (v as num?)?.toInt()).toList();
+  }).toList();
+}
 
 class _Balcony {
   static int _counter = 0;
@@ -287,45 +356,142 @@ class _Balcony {
   final TextEditingController name = TextEditingController(text: 'بلكونة');
   final TextEditingController parts = TextEditingController(text: '3.00');
   final TextEditingController height = TextEditingController(text: '2.80');
+
+  /// إجمالي أفيز يدوي (Override). null = الحساب الأوتوماتيكي بالقواعد.
   int? customAvez;
   bool enabled = true;
 
   // حالة الكارت (مفتوح/مطوي) — للعرض فقط ومش بتتحفظ
   bool isExpanded = true;
 
-  // عدد الأضلاع (من 1 لـ 4) وحقول إدخال كل ضلع
-  int sidesCount = 1;
-  final TextEditingController side1 = TextEditingController(text: '3.00');
-  final TextEditingController side2 = TextEditingController();
-  final TextEditingController side3 = TextEditingController();
-  final TextEditingController side4 = TextEditingController();
+  /// تقسيم يدوي اختياري لكل ضلع: قائمة أطوال القطع (مجموعها = طول الضلع).
+  /// null للضلع = تقسيم تلقائي حسب القاعدة.
+  List<List<double>?> sidePieceSplits = [null];
 
-  double get side1Val => _Measurement.toDouble(side1.text);
-  double get side2Val => _Measurement.toDouble(side2.text);
-  double get side3Val => _Measurement.toDouble(side3.text);
-  double get side4Val => _Measurement.toDouble(side4.text);
+  /// عدد أفيز يدوي اختياري لكل قطعة في كل ضلع (بنفس ترتيب قطع الضلع).
+  /// null للضلع = تلقائي؛ عنصر null داخل القائمة = تلقائي للقطعة دي.
+  List<List<int?>?> sidePieceAvezOverrides = [null];
+
+  /// نقاط الشكل المرسوم كما اعتمده المستخدم (للرسم فقط). عددها = عدد الأضلاع + 1.
+  /// null = اعرض تخطيطًا تخطيطيًا افتراضيًا من الأطوال.
+  List<Offset>? shapePoints;
+
+  /// قائمة أضلاع البلكونة (مفتوحة)، كل عنصر = طول ضلع بالمتر.
+  /// تدعم 1..N ضلع (افتراضيًا حتى 8).
+  final List<TextEditingController> sideCtrls = [
+    TextEditingController(text: '3.00'),
+  ];
+
+  /// توافق خلفي: أول 4 أضلاع كحقول مسماة.
+  TextEditingController get side1 => sideCtrls[0];
+  TextEditingController get side2 => _ensureSideCtrl(1);
+  TextEditingController get side3 => _ensureSideCtrl(2);
+  TextEditingController get side4 => _ensureSideCtrl(3);
+
+  TextEditingController _ensureSideCtrl(int index) {
+    while (sideCtrls.length <= index) {
+      sideCtrls.add(TextEditingController());
+    }
+    return sideCtrls[index];
+  }
+
+  int get sidesCount => sideCtrls.length;
+  set sidesCount(int n) {
+    final target = n.clamp(1, 12).toInt();
+    while (sideCtrls.length < target) {
+      sideCtrls.add(TextEditingController(text: '0.00'));
+      sidePieceSplits.add(null);
+      sidePieceAvezOverrides.add(null);
+    }
+    while (sideCtrls.length > target) {
+      sideCtrls.removeLast().dispose();
+      if (sidePieceSplits.isNotEmpty) sidePieceSplits.removeLast();
+      if (sidePieceAvezOverrides.isNotEmpty)
+        sidePieceAvezOverrides.removeLast();
+    }
+    while (sidePieceSplits.length < sideCtrls.length) {
+      sidePieceSplits.add(null);
+    }
+    while (sidePieceAvezOverrides.length < sideCtrls.length) {
+      sidePieceAvezOverrides.add(null);
+    }
+  }
+
+  double _sideValAt(int i) =>
+      i < sideCtrls.length ? _Measurement.toDouble(sideCtrls[i].text) : 0.0;
+
+  double get side1Val => _sideValAt(0);
+  double get side2Val => _sideValAt(1);
+  double get side3Val => _sideValAt(2);
+  double get side4Val => _sideValAt(3);
 
   // يجمع الأضلاع الظاهرة في النص المحفوظ (parts) مثل: 3+2.5+1.2
   void syncPartsFromSides() {
-    final vals = <double>[side1Val, side2Val, side3Val, side4Val];
-    final visible = vals
-        .take(sidesCount.clamp(1, 4).toInt())
+    final visible = sideCtrls
+        .map((c) => _Measurement.toDouble(c.text))
         .where((v) => v > 0);
     parts.text = visible.map(_fmt).join('+');
   }
 
-  // العكس: يملأ حقول الأضلاع من النص المحفوظ (parts) عند التحميل أو النسخ
+  // يملأ حقول الأضلاع من النص المحفوظ (parts) عند التحميل أو النسخ
   void syncSidesFromParts() {
-    final list = sideList;
-    sidesCount = list.isEmpty ? 1 : list.length.clamp(1, 4).toInt();
-    final controllers = [side1, side2, side3, side4];
-    for (var i = 0; i < controllers.length; i++) {
-      controllers[i].text = i < list.length ? _fmt(list[i]) : '';
+    final clean = parts.text
+        .replaceAll('٠', '0')
+        .replaceAll('١', '1')
+        .replaceAll('٢', '2')
+        .replaceAll('٣', '3')
+        .replaceAll('٤', '4')
+        .replaceAll('٥', '5')
+        .replaceAll('٦', '6')
+        .replaceAll('٧', '7')
+        .replaceAll('٨', '8')
+        .replaceAll('٩', '9')
+        .replaceAll('،', '.')
+        .replaceAll('٫', '.')
+        .replaceAll(',', '.');
+    final parsed = clean
+        .split('+')
+        .map((p) => double.tryParse(p.trim()) ?? 0.0)
+        .where((w) => w > 0)
+        .toList();
+    final list = parsed.isNotEmpty ? parsed : sideList;
+    final count = list.isEmpty ? 1 : list.length.clamp(1, 12).toInt();
+    sidesCount = count;
+    for (var i = 0; i < sideCtrls.length; i++) {
+      sideCtrls[i].text = i < list.length ? _fmt(list[i]) : '';
     }
   }
 
-  // استخراج قائمة أطوال الأضلاع كمصفوفة أرقام
+  /// يضبط أطوال الأضلاع من قائمة (ويزامن parts) مع إعادة ضبط overrides للحجم.
+  void setSideLengths(List<double> lengths) {
+    final clean = lengths.where((l) => l > 0).toList();
+    if (clean.isEmpty) return;
+    sidesCount = clean.length;
+    for (var i = 0; i < clean.length; i++) {
+      sideCtrls[i].text = _fmt(clean[i]);
+    }
+    // حافظ على overrides المتوافقة في الحجم قدر الإمكان، والباقي reset
+    if (sidePieceSplits.length != clean.length) {
+      sidePieceSplits = List<List<double>?>.generate(clean.length, (_) => null);
+    }
+    if (sidePieceAvezOverrides.length != clean.length) {
+      sidePieceAvezOverrides = List<List<int?>?>.generate(
+        clean.length,
+        (_) => null,
+      );
+    }
+    syncPartsFromSides();
+  }
+
+  // استخراج قائمة أطوال الأضلاع كمصفوفة أرقام (من الحقول أو من parts)
   List<double> get sideList {
+    // لو فيه قيم في الحقول نفضّلها، وإلا نقرا من parts
+    final fromCtrls = sideCtrls
+        .map((c) => _Measurement.toDouble(c.text))
+        .where((v) => v > 0)
+        .toList();
+    if (fromCtrls.isNotEmpty) return fromCtrls;
+
     final clean = parts.text
         .replaceAll('٠', '0')
         .replaceAll('١', '1')
@@ -354,16 +520,32 @@ class _Balcony {
     return list.fold<double>(0.0, (accumulated, item) => accumulated + item);
   }
 
-  // قاعدة الأفيز الدقيقة:
-  // لكل ضلع أو ماسورة: لو أقل من 3.00 متر بياخد 2 أفيز، لو 3.00 متر فما فوق بياخد 3 أفيز
+  BalconySideLayout layoutForSide(int i) {
+    final len = i < sideCtrls.length ? _sideValAt(i) : 0.0;
+    final split = (i < sidePieceSplits.length) ? sidePieceSplits[i] : null;
+    final avez = (i < sidePieceAvezOverrides.length)
+        ? sidePieceAvezOverrides[i]
+        : null;
+    return layoutSide(
+      len,
+      pieceLengthsOverride: split,
+      avezPerPieceOverride: avez,
+    );
+  }
+
+  /// تخطيط كل ضلع (تقسيم مواسير + أفيز) مع احترام التعديلات اليدوية.
+  List<BalconySideLayout> get sideLayouts => [
+    for (var i = 0; i < sideCtrls.length; i++)
+      if (_sideValAt(i) > 0) layoutForSide(i),
+  ];
+
+  /// إجمالي الأفيز الأوتوماتيكي (مع التقسيم/التعديلات اليدوية لكل ضلع).
   int get calculatedAvez {
-    final list = sideList;
-    if (list.isEmpty) return 0;
-    int count = 0;
-    for (final side in list) {
-      count += (side >= 3.0 ? 3 : 2);
+    var total = 0;
+    for (var i = 0; i < sideCtrls.length; i++) {
+      if (_sideValAt(i) > 0) total += layoutForSide(i).avezCount;
     }
-    return count;
+    return total;
   }
 
   // عدد الأفيز الفعلي (اليدوي إن وُجد وإلا التلقائي الهندسي)
@@ -385,10 +567,9 @@ class _Balcony {
     name.dispose();
     parts.dispose();
     height.dispose();
-    side1.dispose();
-    side2.dispose();
-    side3.dispose();
-    side4.dispose();
+    for (final c in sideCtrls) {
+      c.dispose();
+    }
   }
 }
 
@@ -478,6 +659,9 @@ class _DeletedCard {
     this.blackoutType = 'fabric_blackout3d',
     this.blackoutWidth,
     this.blackoutRatio,
+    this.sideSplits,
+    this.sidePieceAvez,
+    this.shapePoints,
   });
 
   factory _DeletedCard.measurement(_Measurement m) => _DeletedCard(
@@ -503,39 +687,60 @@ class _DeletedCard {
     blackoutRatio: m.blackoutRatioOverride,
   );
 
-  factory _DeletedCard.balcony(_Balcony b) => _DeletedCard(
-    isBalcony: true,
-    name: b.name.text,
-    parts: b.parts.text,
-    height: b.height.text,
-    customAvez: b.customAvez,
-    enabled: b.enabled,
-  );
+  factory _DeletedCard.balcony(_Balcony b) {
+    b.syncPartsFromSides();
+    return _DeletedCard(
+      isBalcony: true,
+      name: b.name.text,
+      parts: b.parts.text,
+      height: b.height.text,
+      customAvez: b.customAvez,
+      enabled: b.enabled,
+      sideSplits: b.sidePieceSplits
+          .map((e) => e == null ? null : List<double>.from(e))
+          .toList(),
+      sidePieceAvez: b.sidePieceAvezOverrides
+          .map((e) => e == null ? null : List<int?>.from(e))
+          .toList(),
+      shapePoints: b.shapePoints == null
+          ? null
+          : List<Offset>.from(b.shapePoints!),
+    );
+  }
 
-  factory _DeletedCard.fromMap(Map<String, dynamic> map) => _DeletedCard(
-    isBalcony: map['is_balcony'] == true || map['type'] == 'balcony',
-    name: (map['name'] ?? '').toString(),
-    width: (map['width'] ?? '3.00').toString(),
-    height: (map['height'] ?? '2.95').toString(),
-    method: (map['method'] ?? 'wave').toString(),
-    ceiling: (map['ceiling'] ?? 'kaboli').toString(),
-    velvetSides: (map['velvet_sides'] as num?)?.toInt() ?? 2,
-    lightLayers: (map['light_layers'] as num?)?.toInt() ?? 1,
-    lightSides: (map['light_sides'] as num?)?.toInt() ?? 2,
-    wheels: (map['wheels'] ?? '').toString(),
-    parts: (map['parts'] ?? '').toString(),
-    customAvez: (map['custom_avez'] as num?)?.toInt(),
-    enabled: map['enabled'] != false,
-    heavyEnabled: map['heavy_enabled'] != false,
-    heavyWidth: (map['heavy_width'] as num?)?.toDouble(),
-    heavyRatio: (map['heavy_ratio'] as num?)?.toDouble(),
-    lightWidth: (map['light_width'] as num?)?.toDouble(),
-    lightRatio: (map['light_ratio'] as num?)?.toDouble(),
-    blackoutEnabled: map['blackout_enabled'] == true,
-    blackoutType: (map['blackout_type'] ?? 'fabric_blackout3d').toString(),
-    blackoutWidth: (map['blackout_width'] as num?)?.toDouble(),
-    blackoutRatio: (map['blackout_ratio'] as num?)?.toDouble(),
-  );
+  factory _DeletedCard.fromMap(Map<String, dynamic> map) {
+    final sideSplits = _decodeSideSplits(map['side_splits']);
+    final sidePieceAvez = _decodeSidePieceAvez(map['side_piece_avez']);
+    final pts = _decodeShapePoints(map['shape_points']);
+    final shapePoints = (pts != null && pts.length >= 2) ? pts : null;
+    return _DeletedCard(
+      isBalcony: map['is_balcony'] == true || map['type'] == 'balcony',
+      name: (map['name'] ?? '').toString(),
+      width: (map['width'] ?? '3.00').toString(),
+      height: (map['height'] ?? '2.95').toString(),
+      method: (map['method'] ?? 'wave').toString(),
+      ceiling: (map['ceiling'] ?? 'kaboli').toString(),
+      velvetSides: (map['velvet_sides'] as num?)?.toInt() ?? 2,
+      lightLayers: (map['light_layers'] as num?)?.toInt() ?? 1,
+      lightSides: (map['light_sides'] as num?)?.toInt() ?? 2,
+      wheels: (map['wheels'] ?? '').toString(),
+      parts: (map['parts'] ?? '').toString(),
+      customAvez: (map['custom_avez'] as num?)?.toInt(),
+      enabled: map['enabled'] != false,
+      heavyEnabled: map['heavy_enabled'] != false,
+      heavyWidth: (map['heavy_width'] as num?)?.toDouble(),
+      heavyRatio: (map['heavy_ratio'] as num?)?.toDouble(),
+      lightWidth: (map['light_width'] as num?)?.toDouble(),
+      lightRatio: (map['light_ratio'] as num?)?.toDouble(),
+      blackoutEnabled: map['blackout_enabled'] == true,
+      blackoutType: (map['blackout_type'] ?? 'fabric_blackout3d').toString(),
+      blackoutWidth: (map['blackout_width'] as num?)?.toDouble(),
+      blackoutRatio: (map['blackout_ratio'] as num?)?.toDouble(),
+      sideSplits: sideSplits,
+      sidePieceAvez: sidePieceAvez,
+      shapePoints: shapePoints,
+    );
+  }
 
   final bool isBalcony;
   final String name;
@@ -559,6 +764,9 @@ class _DeletedCard {
   final String blackoutType;
   final double? blackoutWidth;
   final double? blackoutRatio;
+  final List<List<double>?>? sideSplits;
+  final List<List<int?>?>? sidePieceAvez;
+  final List<Offset>? shapePoints;
 
   Map<String, dynamic> toMap() => {
     'is_balcony': isBalcony,
@@ -583,6 +791,9 @@ class _DeletedCard {
     'blackout_type': blackoutType,
     'blackout_width': blackoutWidth,
     'blackout_ratio': blackoutRatio,
+    'side_splits': _encodeSideSplits(sideSplits),
+    'side_piece_avez': _encodeSidePieceAvez(sidePieceAvez),
+    'shape_points': _encodeShapePoints(shapePoints),
   };
 
   _Measurement toMeasurement() {
@@ -623,6 +834,31 @@ class _DeletedCard {
     b.height.text = height;
     b.customAvez = customAvez;
     b.enabled = enabled;
+    if (sideSplits != null) {
+      for (
+        var i = 0;
+        i < sideSplits!.length && i < b.sidePieceSplits.length;
+        i++
+      ) {
+        final e = sideSplits![i];
+        b.sidePieceSplits[i] = e == null ? null : List<double>.from(e);
+      }
+    }
+    if (sidePieceAvez != null) {
+      for (
+        var i = 0;
+        i < sidePieceAvez!.length && i < b.sidePieceAvezOverrides.length;
+        i++
+      ) {
+        final e = sidePieceAvez![i];
+        b.sidePieceAvezOverrides[i] = e == null ? null : List<int?>.from(e);
+      }
+    }
+    if (shapePoints != null && shapePoints!.length == b.sideCtrls.length + 1) {
+      b.shapePoints = List<Offset>.from(shapePoints!);
+    } else {
+      b.shapePoints = null;
+    }
     return b;
   }
 }
@@ -645,19 +881,476 @@ enum _CeilingType {
 }
 
 // ألوان وثوابت صفحة المقاسات المشتركة بين كل الملفات
-// ألوان وهوية ستائر باريس الملكية مع ثوابت آمنة متوافقة
-Color get _gold => AppPalette.gold;
+// نفس هوية صفحة العملاء: كحلي داكن + ذهبي فاخر + نصوص كريمية.
+const Color _luxGold = Color(0xFFD8AE65);
+const Color _luxBg = Color(0xFF080D18);
+const Color _luxBg2 = Color(0xFF111827);
+const Color _luxSurface = Color(0xFF121B2E);
+const Color _luxSurface2 = Color(0xFF18233A);
+const Color _luxText = Color(0xFFF7F4EE);
+const Color _luxText2 = Color(0xFFB9BAC3);
+const Color _luxText3 = Color(0xFF858A98);
+const Color _luxRoseGold = Color(0xFFD89A82);
+const Color _luxNavyLight = Color(0xFF7FA9D8);
+const Color _luxNavySoft = Color(0xFFA9C6E6);
 
-Color get _neon => AppPalette.goldLight;
+Color get _gold => AppPalette.isDark ? _luxGold : const Color(0xFFA67C3A);
 
-Color get _bg => AppPalette.bg;
+Color get _neon => AppPalette.isDark ? _luxGold : AppPalette.goldLight;
 
-Color get _panel => AppPalette.panel;
+// بديل الأخضر داخل كروت المقاسات: وردي ذهبي دافئ متناسق مع الكحلي والذهبي.
+Color get _roseGold =>
+    AppPalette.isDark ? _luxRoseGold : const Color(0xFF9C5B47);
 
-// ألوان إضافية مطابقة لصفحة الفاتورة
-Color get _line => AppPalette.line;
+// بديل العنبر/البرتقالي: كحلي منور يفضل واضح على الخلفية الداكنة.
+Color get _navyLight =>
+    AppPalette.isDark ? _luxNavyLight : const Color(0xFF2F5F92);
 
-Color get _muted => AppPalette.muted;
+Color get _navySoft =>
+    AppPalette.isDark ? _luxNavySoft : const Color(0xFF4B78A8);
+
+/// أيقونة ثلاثية الأبعاد عامة — نسخة خلفية مظللة + تدرّج لوني + لمعة.
+Widget _icon3D(
+  IconData icon, {
+  required Color color,
+  List<Color>? shades,
+  double size = 18,
+  required bool active,
+  double alpha = 1,
+}) {
+  final a = active ? alpha : alpha * 0.55;
+  final light = shades?[0] ?? Color.lerp(color, Colors.white, 0.62)!;
+  final mid = shades?[1] ?? color;
+  final dark = shades?[2] ?? Color.lerp(color, Colors.black, 0.38)!;
+  final shadow = Color.lerp(color, Colors.black, 0.68)!;
+  return Stack(
+    alignment: Alignment.center,
+    children: [
+      Transform.translate(
+        offset: const Offset(1.0, 1.4),
+        child: Icon(
+          icon,
+          size: size,
+          color: shadow.withValues(alpha: a * 0.9),
+        ),
+      ),
+      ShaderMask(
+        shaderCallback: (bounds) => LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            light.withValues(alpha: a),
+            mid.withValues(alpha: a),
+            dark.withValues(alpha: a),
+          ],
+        ).createShader(bounds),
+        blendMode: BlendMode.srcIn,
+        child: Icon(icon, size: size, color: Colors.white),
+      ),
+    ],
+  );
+}
+
+Widget _goldIcon3D(
+  IconData icon, {
+  double size = 18,
+  required bool active,
+  double alpha = 1,
+}) {
+  return _icon3D(
+    icon,
+    color: const Color(0xFFD8AE65),
+    shades: const [Color(0xFFFFE7AE), Color(0xFFD8AE65), Color(0xFF9A6B24)],
+    size: size,
+    active: active,
+    alpha: alpha,
+  );
+}
+
+Widget _greenIcon3D(
+  IconData icon, {
+  double size = 18,
+  required bool active,
+  double alpha = 1,
+}) {
+  return _icon3D(
+    icon,
+    color: const Color(0xFF38D47C),
+    shades: const [Color(0xFFD2FFE0), Color(0xFF38D47C), Color(0xFF0F7A3D)],
+    size: size,
+    active: active,
+    alpha: alpha,
+  );
+}
+
+Widget _cyanIcon3D(
+  IconData icon, {
+  double size = 18,
+  required bool active,
+  double alpha = 1,
+}) {
+  return _icon3D(
+    icon,
+    color: AppPalette.cyan,
+    shades: const [Color(0xFFE0FBFF), Color(0xFF4FC3F7), Color(0xFF1667A8)],
+    size: size,
+    active: active,
+    alpha: alpha,
+  );
+}
+
+/// برواز شفاف مضيء — نفس الاستايل في كل عناصر الصفحة.
+/// اللون الافتراضي ذهبي، وبيتعدّل للنيون الأزرق في كروت البلكونات.
+Widget _goldFrame(
+  Widget child, {
+  double radius = 999,
+  required bool active,
+  EdgeInsetsGeometry? padding,
+  Color? color,
+}) {
+  final c = color ?? _gold;
+  return Container(
+    padding: padding,
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [
+          c.withValues(alpha: active ? 0.18 : 0.10),
+          Colors.transparent,
+          c.withValues(alpha: active ? 0.08 : 0.05),
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: c.withValues(alpha: active ? 0.38 : 0.24)),
+      boxShadow: [
+        BoxShadow(
+          color: c.withValues(alpha: active ? 0.16 : 0.07),
+          blurRadius: 10,
+        ),
+      ],
+    ),
+    child: child,
+  );
+}
+
+/// أيقونة إضافة بلمسة 3D — لونها داكن على خلفية ذهبية عشان تبان واضحة.
+Widget _addIcon3D({double size = 21, IconData icon = Icons.add_rounded}) {
+  return _icon3D(
+    icon,
+    color: const Color(0xFF2A2214),
+    shades: const [Color(0xFF7A5E30), Color(0xFF2A2214), Color(0xFF0A0805)],
+    size: size,
+    active: true,
+  );
+}
+
+/// زر إضافة مقاس/بلكونة بشكل 3D: تدرّج ذهبي + ظل مزدوج + لمعة علوية.
+Widget _add3DButton({
+  required String label,
+  required VoidCallback onTap,
+  IconData icon = Icons.add_rounded,
+  double height = 46,
+  double fontSize = 14,
+}) {
+  return SizedBox(
+    height: height,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            Color.lerp(_gold, Colors.white, 0.30) ?? _gold,
+            _gold,
+            Color.lerp(_neon, Colors.black, 0.22) ?? _neon,
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.38),
+            blurRadius: 9,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: _gold.withValues(alpha: 0.26),
+            blurRadius: 12,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // لمعة رفيعة فوق الزر — إحساس سطح معدني مصبوب.
+              Positioned(
+                top: 1.5,
+                left: 12,
+                right: 12,
+                height: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        Colors.white.withValues(alpha: 0.42),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _addIcon3D(size: height * 0.44, icon: icon),
+                    const SizedBox(width: 8),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: _bg,
+                          fontWeight: FontWeight.w900,
+                          fontSize: fontSize,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// أيقونات خطوات الشغل: متر قياس / مقص / مكنة خياطة / تخريم / ستارة،
+/// وعلامة صح خضرا لما خطوة التركيب تتعمل.
+Widget _workStepIcon3D(
+  String key, {
+  required bool active,
+  required bool done,
+  double size = 17,
+}) {
+  if (key == WorkSteps.measured) {
+    return _measuringTape3D(size: size, active: active, alpha: done ? 1 : 0.9);
+  }
+  if (key == WorkSteps.sewn) {
+    return _sewingMachine3D(size: size, active: active, alpha: done ? 1 : 0.9);
+  }
+  if (key == WorkSteps.installed && done) {
+    return _greenIcon3D(Icons.check_circle_rounded, size: size, active: true);
+  }
+  return _goldIcon3D(
+    WorkSteps.icons[key] ?? Icons.circle_outlined,
+    size: size,
+    active: active,
+    alpha: done ? 1 : 0.9,
+  );
+}
+
+Color _workStepFrameColor(String key, bool done) =>
+    (key == WorkSteps.installed && done) ? const Color(0xFF38D47C) : _gold;
+
+/// مكنة خياطة مصغّرة بلمسة معدنية ثلاثية الأبعاد.
+Widget _sewingMachine3D({
+  double size = 18,
+  required bool active,
+  double alpha = 1,
+}) {
+  return SizedBox(
+    width: size,
+    height: size,
+    child: CustomPaint(
+      painter: _SewingMachinePainter(alpha: active ? alpha : alpha * 0.55),
+    ),
+  );
+}
+
+/// شريط قياس (متر) مصغّر بلمسة معدنية ثلاثية الأبعاد.
+Widget _measuringTape3D({
+  double size = 18,
+  required bool active,
+  double alpha = 1,
+}) {
+  return SizedBox(
+    width: size,
+    height: size,
+    child: CustomPaint(
+      painter: _MeasuringTapePainter(alpha: active ? alpha : alpha * 0.55),
+    ),
+  );
+}
+
+class _SewingMachinePainter extends CustomPainter {
+  final double alpha;
+  const _SewingMachinePainter({required this.alpha});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final shader = LinearGradient(
+      begin: Alignment.topRight,
+      end: Alignment.bottomLeft,
+      colors: [
+        Color(0xFFFFE7AE).withValues(alpha: alpha),
+        Color(0xFFD8AE65).withValues(alpha: alpha),
+        Color(0xFF8E6222).withValues(alpha: alpha),
+      ],
+    ).createShader(Offset.zero & size);
+    final body = Paint()..shader = shader;
+    final shadow = Paint()
+      ..color = Color(0xFF4A3110).withValues(alpha: alpha * 0.85);
+    final hi = Paint()
+      ..color = Color(0xFFFFF6D6).withValues(alpha: alpha * 0.95)
+      ..strokeWidth = w * 0.055
+      ..strokeCap = StrokeCap.round;
+    final needle = Paint()
+      ..color = Color(0xFFFFF1C4).withValues(alpha: alpha)
+      ..strokeWidth = w * 0.045
+      ..strokeCap = StrokeCap.round;
+
+    final base = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.08, h * 0.72, w * 0.82, h * 0.20),
+      Radius.circular(h * 0.06),
+    );
+    final column = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.58, h * 0.30, w * 0.22, h * 0.46),
+      Radius.circular(w * 0.05),
+    );
+    final arm = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.18, h * 0.18, w * 0.62, h * 0.18),
+      Radius.circular(h * 0.07),
+    );
+
+    canvas.save();
+    canvas.translate(w * 0.05, h * 0.07);
+    canvas.drawRRect(base, shadow);
+    canvas.drawRRect(column, shadow);
+    canvas.drawRRect(arm, shadow);
+    canvas.restore();
+
+    canvas.drawRRect(base, body);
+    canvas.drawRRect(column, body);
+    canvas.drawRRect(arm, body);
+
+    final wheel = Offset(w * 0.78, h * 0.36);
+    final wheelPaint = Paint()
+      ..shader = shader
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.055;
+    canvas.drawCircle(wheel, h * 0.10, wheelPaint);
+    canvas.drawLine(
+      Offset(w * 0.34, h * 0.38),
+      Offset(w * 0.34, h * 0.72),
+      needle,
+    );
+    canvas.drawLine(Offset(w * 0.34, h * 0.38), Offset(w * 0.18, h * 0.48), hi);
+    canvas.drawLine(Offset(w * 0.24, h * 0.22), Offset(w * 0.68, h * 0.22), hi);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SewingMachinePainter oldDelegate) =>
+      oldDelegate.alpha != alpha;
+}
+
+class _MeasuringTapePainter extends CustomPainter {
+  final double alpha;
+  const _MeasuringTapePainter({required this.alpha});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final shader = LinearGradient(
+      begin: Alignment.topRight,
+      end: Alignment.bottomLeft,
+      colors: [
+        Color(0xFFFFE7AE).withValues(alpha: alpha),
+        Color(0xFFD8AE65).withValues(alpha: alpha),
+        Color(0xFF8E6222).withValues(alpha: alpha),
+      ],
+    ).createShader(Offset.zero & size);
+    final body = Paint()..shader = shader;
+    final shadow = Paint()
+      ..color = Color(0xFF4A3110).withValues(alpha: alpha * 0.85);
+    final dark = Paint()
+      ..color = Color(0xFF6B4A19).withValues(alpha: alpha * 0.9)
+      ..strokeWidth = w * 0.035;
+
+    final tape = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.06, h * 0.40, w * 0.62, h * 0.18),
+      Radius.circular(h * 0.04),
+    );
+    final reel = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.56, h * 0.26, w * 0.38, h * 0.52),
+      Radius.circular(w * 0.12),
+    );
+
+    canvas.save();
+    canvas.translate(w * 0.05, h * 0.07);
+    canvas.drawRRect(tape, shadow);
+    canvas.drawRRect(reel, shadow);
+    canvas.restore();
+
+    canvas.drawRRect(tape, body);
+    for (var i = 1; i <= 4; i++) {
+      final x = w * (0.12 + i * 0.11);
+      canvas.drawLine(Offset(x, h * 0.43), Offset(x, h * 0.55), dark);
+    }
+    canvas.drawRRect(reel, body);
+    canvas.drawCircle(
+      Offset(w * 0.75, h * 0.52),
+      w * 0.09,
+      Paint()..color = Color(0xFF6B4A19).withValues(alpha: alpha * 0.85),
+    );
+    canvas.drawLine(
+      Offset(w * 0.62, h * 0.32),
+      Offset(w * 0.84, h * 0.32),
+      Paint()
+        ..color = Color(0xFFFFF6D6).withValues(alpha: alpha * 0.9)
+        ..strokeWidth = w * 0.04
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MeasuringTapePainter oldDelegate) =>
+      oldDelegate.alpha != alpha;
+}
+
+Color get _bg => AppPalette.isDark ? _luxBg : AppPalette.bg;
+
+Color get _panel => AppPalette.isDark ? _luxSurface : AppPalette.panel;
+
+// ألوان إضافية مطابقة لصفحة العملاء
+Color get _line =>
+    AppPalette.isDark ? _luxGold.withValues(alpha: 0.18) : AppPalette.line;
+
+Color get _muted => AppPalette.isDark ? _luxText3 : AppPalette.muted;
+
+Color get _text => AppPalette.isDark ? _luxText : AppPalette.text;
+
+Color get _textSoft => AppPalette.isDark ? _luxText2 : AppPalette.textSoft;
+
+Color get _cream => AppPalette.isDark ? _luxText : AppPalette.cream;
+
+Color get _inset => AppPalette.isDark ? _luxBg2 : AppPalette.inset;
+
+Color get _insetAlt => AppPalette.isDark ? _luxSurface : AppPalette.insetAlt;
 
 // ============================================================================
 // كارت المقاس: مصغّر في القائمة، وبلمسة واحدة نفس الكارت يكبر (Pop-up)
@@ -872,4 +1565,3 @@ class _MeasurementTemplate {
 }
 
 // مخزن القوالب (محلي + سحابة) موجود في measurement_templates.dart
-

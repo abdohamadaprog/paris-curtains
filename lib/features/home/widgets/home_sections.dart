@@ -86,6 +86,7 @@ class CategoryChip extends StatelessWidget {
   final String label;
   final int count;
   final IconData? icon;
+  final Widget? iconWidget;
   final bool selected;
   final bool highlight;
   final VoidCallback onTap;
@@ -95,6 +96,7 @@ class CategoryChip extends StatelessWidget {
     required this.label,
     required this.count,
     this.icon,
+    this.iconWidget,
     required this.selected,
     this.highlight = false,
     required this.onTap,
@@ -109,8 +111,8 @@ class CategoryChip extends StatelessWidget {
     final border = highlight
         ? AppPalette.gold
         : (selected
-            ? AppPalette.gold.withValues(alpha: 0.75)
-            : AppPalette.line.withValues(alpha: 0.9));
+              ? AppPalette.gold.withValues(alpha: 0.75)
+              : AppPalette.line.withValues(alpha: 0.9));
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -128,22 +130,24 @@ class CategoryChip extends StatelessWidget {
                     end: Alignment.bottomLeft,
                   )
                 : (selected
-                    ? LinearGradient(
-                        colors: [
-                          AppPalette.gold.withValues(alpha: 0.22),
-                          AppPalette.gold.withValues(alpha: 0.10),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      )
-                    : null),
+                      ? LinearGradient(
+                          colors: [
+                            AppPalette.gold.withValues(alpha: 0.22),
+                            AppPalette.gold.withValues(alpha: 0.10),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        )
+                      : null),
             color: isHot ? null : AppPalette.panel.withValues(alpha: 0.88),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: border, width: highlight ? 1.2 : 1),
             boxShadow: isHot
                 ? [
                     BoxShadow(
-                      color: AppPalette.gold.withValues(alpha: highlight ? 0.28 : 0.12),
+                      color: AppPalette.gold.withValues(
+                        alpha: highlight ? 0.28 : 0.12,
+                      ),
                       blurRadius: highlight ? 14 : 10,
                       offset: const Offset(0, 4),
                     ),
@@ -161,6 +165,11 @@ class CategoryChip extends StatelessWidget {
                     size: 14,
                     color: const Color(0xFF1A140A),
                   ),
+                )
+              else if (iconWidget != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: iconWidget,
                 )
               else
                 AnimatedContainer(
@@ -191,8 +200,8 @@ class CategoryChip extends StatelessWidget {
                   color: highlight
                       ? Colors.black.withValues(alpha: 0.12)
                       : (selected
-                          ? AppPalette.gold.withValues(alpha: 0.22)
-                          : Colors.white.withValues(alpha: 0.04)),
+                            ? AppPalette.gold.withValues(alpha: 0.22)
+                            : Colors.white.withValues(alpha: 0.04)),
                   borderRadius: BorderRadius.circular(999),
                   border: highlight
                       ? null
@@ -338,10 +347,7 @@ class _HomeWorkCardState extends State<HomeWorkCard> {
                 ),
                 const ColoredBox(color: Color(0xB3060504)),
                 // الصورة كاملة — العميل يشوف الستارة كلها مش جزء منها.
-                Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: _heroImage(),
-                ),
+                Padding(padding: const EdgeInsets.all(2), child: _heroImage()),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -521,9 +527,7 @@ class _FabricLine extends StatelessWidget {
                 fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
                 height: 1.25,
                 color: Colors.white,
-                shadows: const [
-                  Shadow(blurRadius: 6, color: Colors.black54),
-                ],
+                shadows: const [Shadow(blurRadius: 6, color: Colors.black54)],
               ),
             ),
           ),
@@ -539,20 +543,9 @@ class HomeWorksMasonry extends StatelessWidget {
   final List<HomeWorkItem> items;
   final void Function(int index) onTap;
 
-  const HomeWorksMasonry({
-    super.key,
-    required this.items,
-    required this.onTap,
-  });
+  const HomeWorksMasonry({super.key, required this.items, required this.onTap});
 
-  static const List<double> _heights = [
-    300,
-    262,
-    318,
-    276,
-    294,
-    244,
-  ];
+  static const List<double> _heights = [300, 262, 318, 276, 294, 244];
 
   @override
   Widget build(BuildContext context) {
@@ -635,8 +628,7 @@ class _FadeUp extends StatefulWidget {
   State<_FadeUp> createState() => _FadeUpState();
 }
 
-class _FadeUpState extends State<_FadeUp>
-    with SingleTickerProviderStateMixin {
+class _FadeUpState extends State<_FadeUp> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 420),

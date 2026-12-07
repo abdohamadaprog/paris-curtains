@@ -1,17 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../theme/admin_lux.dart';
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_palette.dart';
 
 import '../../../core/services/telegram_backup_service.dart';
+import '../../../core/utils/responsive.dart';
 
-Color get _kBg => AppPalette.bg;
-Color get _kPanel => AppPalette.panel;
-Color get _kLine => AppPalette.line;
-Color get _kGold => AppPalette.gold;
-Color get _kMuted => AppPalette.muted;
-Color get _kGreen => AppPalette.green;
-Color get _kRed => AppPalette.red;
-Color get _kOrange => AppPalette.orange;
+Color get _kBg => AdminLux.bg;
+Color get _kPanel => AdminLux.panel;
+Color get _kLine => AdminLux.line;
+Color get _kGold => AdminLux.gold;
+Color get _kMuted => AdminLux.muted;
+Color get _kGreen => AdminLux.green;
+Color get _kRed => AdminLux.red;
+Color get _kOrange => AdminLux.orange;
 
 /// إعداد النسخة الاحتياطية على قناة تليجرام + رفع الصور القديمة.
 ///
@@ -270,231 +271,258 @@ class _TelegramBackupPageState extends State<TelegramBackupPage> {
           backgroundColor: _kPanel,
           elevation: 0,
           centerTitle: true,
-          iconTheme: IconThemeData(color: AppPalette.text),
+          iconTheme: IconThemeData(color: AdminLux.text),
           title: Text(
             'نسخة تليجرام',
             style: TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 18,
-              color: AppPalette.text,
+              color: AdminLux.text,
             ),
           ),
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
-          children: [
-            _card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'كل صورة بتترفع على المعرض بيتبعت نسخة منها على قناتك '
-                    'الخاصة على تليجرام — أمان إضافي مجاني لو حصل أي مشكلة '
-                    'في Cloudinary.',
-                    style: TextStyle(color: _kMuted, fontSize: 12, height: 1.7),
-                  ),
-                  const SizedBox(height: 16),
-                  _label('توكن البوت (من BotFather)'),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: _tokenCtrl,
-                    obscureText: _obscure,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    style: TextStyle(color: AppPalette.text, fontSize: 13),
-                    decoration: _input('123456789:AAH...').copyWith(
-                      suffixIcon: IconButton(
-                        tooltip: _obscure ? 'إظهار' : 'إخفاء',
-                        icon: Icon(
-                          _obscure
-                              ? Icons.visibility_off_rounded
-                              : Icons.visibility_rounded,
-                          color: _kMuted,
-                          size: 20,
-                        ),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _label('chat_id القناة (بيبدأ بـ -100)'),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: _chatCtrl,
-                    keyboardType: TextInputType.text,
-                    style: TextStyle(color: AppPalette.text, fontSize: 13),
-                    decoration: _input('-1001234567890'),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: _busy ? null : _discoverChat,
-                      style: TextButton.styleFrom(
-                        foregroundColor: _kGold,
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      icon: const Icon(Icons.travel_explore_rounded, size: 16),
-                      label: const Text(
-                        'مش عارفه؟ جيبه أوتوماتيك من القناة',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    value: _enabled,
-                    onChanged: (v) => setState(() => _enabled = v),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      'رفع تلقائي للصور الجديدة',
-                      style: TextStyle(color: AppPalette.text, fontSize: 13.5),
-                    ),
-                    subtitle: Text(
-                      'لو قفلته، الصور مش هتترفع غير لما تدوس الزرار اللي تحت.',
-                      style: TextStyle(color: _kMuted, fontSize: 11.5),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _busy ? null : _save,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _kMuted,
-                            side: BorderSide(color: _kLine),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          icon: const Icon(Icons.save_rounded, size: 18),
-                          label: const Text('حفظ'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: _busy ? null : _testConnection,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _kGold,
-                            foregroundColor: _kBg,
-                            disabledBackgroundColor: _kLine,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          icon: const Icon(Icons.wifi_tethering_rounded, size: 18),
-                          label: const Text(
-                            'اختبار الاتصال',
-                            style: TextStyle(fontWeight: FontWeight.w900),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 22),
-            _sectionTitle('الصور القديمة', Icons.cloud_upload_rounded),
-            const SizedBox(height: 10),
-            _card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'بترفع كل صور المعرض اللي لسه مرفوعتش على القناة. '
-                    'بتنزل صورة كل ٣ ثواني عشان تليجرام ميرفضش الرفع — '
-                    'سيبه شغال ومتقفلش الصفحة.',
-                    style: TextStyle(color: _kMuted, fontSize: 12, height: 1.7),
-                  ),
-                  const SizedBox(height: 14),
-                  if (_busy && _total > 0) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: _total == 0 ? null : (_sent + _failed) / _total,
-                        minHeight: 7,
-                        backgroundColor: _kLine,
-                        color: _kGold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  if (_status.isNotEmpty) ...[
+        body: Responsive.center(
+          ListView(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
+            children: [
+              _card(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      _status,
+                      'كل صورة بتترفع على المعرض بيتبعت نسخة منها على قناتك '
+                      'الخاصة على تليجرام — أمان إضافي مجاني لو حصل أي مشكلة '
+                      'في Cloudinary.',
                       style: TextStyle(
-                        color: _status.startsWith('خلصنا') ||
-                                _status.startsWith('تمام') ||
-                                _status.startsWith('كل صور')
-                            ? _kGreen
-                            : _status.startsWith('في مشكلة') ||
-                                  _status.startsWith('تعذّر')
-                            ? _kRed
-                            : _kMuted,
+                        color: _kMuted,
                         fontSize: 12,
-                        height: 1.6,
+                        height: 1.7,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _label('توكن البوت (من BotFather)'),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _tokenCtrl,
+                      obscureText: _obscure,
+                      enableSuggestions: false,
+                      autocorrect: false,
+                      style: TextStyle(color: AdminLux.text, fontSize: 13),
+                      decoration: _input('123456789:AAH...').copyWith(
+                        suffixIcon: IconButton(
+                          tooltip: _obscure ? 'إظهار' : 'إخفاء',
+                          icon: Icon(
+                            _obscure
+                                ? Icons.visibility_off_rounded
+                                : Icons.visibility_rounded,
+                            color: _kMuted,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _label('chat_id القناة (بيبدأ بـ -100)'),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _chatCtrl,
+                      keyboardType: TextInputType.text,
+                      style: TextStyle(color: AdminLux.text, fontSize: 13),
+                      decoration: _input('-1001234567890'),
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: _busy ? null : _discoverChat,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _kGold,
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(
+                          Icons.travel_explore_rounded,
+                          size: 16,
+                        ),
+                        label: const Text(
+                          'مش عارفه؟ جيبه أوتوماتيك من القناة',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
+                    SwitchListTile(
+                      value: _enabled,
+                      onChanged: (v) => setState(() => _enabled = v),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        'رفع تلقائي للصور الجديدة',
+                        style: TextStyle(color: AdminLux.text, fontSize: 13.5),
+                      ),
+                      subtitle: Text(
+                        'لو قفلته، الصور مش هتترفع غير لما تدوس الزرار اللي تحت.',
+                        style: TextStyle(color: _kMuted, fontSize: 11.5),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _busy ? null : _save,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _kMuted,
+                              side: BorderSide(color: _kLine),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            icon: const Icon(Icons.save_rounded, size: 18),
+                            label: const Text('حفظ'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _busy ? null : _testConnection,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _kGold,
+                              foregroundColor: _kBg,
+                              disabledBackgroundColor: _kLine,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            icon: const Icon(
+                              Icons.wifi_tethering_rounded,
+                              size: 18,
+                            ),
+                            label: const Text(
+                              'اختبار الاتصال',
+                              style: TextStyle(fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: _busy
-                          ? () => setState(() => _cancel = true)
-                          : _uploadOldImages,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _busy ? _kRed : _kPanel,
-                        foregroundColor: AppPalette.onAccent,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        side: BorderSide(color: _busy ? _kRed : _kLine),
-                      ),
-                      icon: Icon(
-                        _busy ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                        size: 20,
-                      ),
-                      label: Text(
-                        _busy
-                            ? 'وقّف'
-                            : 'ارفع صور المعرض القديمة على تليجرام',
-                        style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
+              const SizedBox(height: 22),
+              _sectionTitle('الصور القديمة', Icons.cloud_upload_rounded),
+              const SizedBox(height: 10),
+              _card(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'بترفع كل صور المعرض اللي لسه مرفوعتش على القناة. '
+                      'بتنزل صورة كل ٣ ثواني عشان تليجرام ميرفضش الرفع — '
+                      'سيبه شغال ومتقفلش الصفحة.',
+                      style: TextStyle(
+                        color: _kMuted,
+                        fontSize: 12,
+                        height: 1.7,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 22),
-            _card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'إزاي تجيب البيانات؟',
-                    style: TextStyle(
-                      color: AppPalette.text,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13.5,
+                    const SizedBox(height: 14),
+                    if (_busy && _total > 0) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: _total == 0
+                              ? null
+                              : (_sent + _failed) / _total,
+                          minHeight: 7,
+                          backgroundColor: _kLine,
+                          color: _kGold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (_status.isNotEmpty) ...[
+                      Text(
+                        _status,
+                        style: TextStyle(
+                          color:
+                              _status.startsWith('خلصنا') ||
+                                  _status.startsWith('تمام') ||
+                                  _status.startsWith('كل صور')
+                              ? _kGreen
+                              : _status.startsWith('في مشكلة') ||
+                                    _status.startsWith('تعذّر')
+                              ? _kRed
+                              : _kMuted,
+                          fontSize: 12,
+                          height: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _busy
+                            ? () => setState(() => _cancel = true)
+                            : _uploadOldImages,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _busy ? _kRed : _kPanel,
+                          foregroundColor: AdminLux.onAccent,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          side: BorderSide(color: _busy ? _kRed : _kLine),
+                        ),
+                        icon: Icon(
+                          _busy ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                          size: 20,
+                        ),
+                        label: Text(
+                          _busy
+                              ? 'وقّف'
+                              : 'ارفع صور المعرض القديمة على تليجرام',
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    '١) كلم @BotFather → /newbot → هيبعتلك التوكن.\n'
-                    '٢) ضيف البوت أدمن في القناة وفعّل Post Messages.\n'
-                    '٣) ابعت أي رسالة في القناة، وبعدين افتح:\n'
-                    'api.telegram.org/bot<التوكن>/getUpdates\n'
-                    'وهتلاقي chat_id جوه "chat": {"id": -100...}.',
-                    style: TextStyle(color: _kMuted, fontSize: 12, height: 1.9),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'التوكن بيتحفظ في قاعدة البيانات ومحدش يقدر يقراه غير '
-                    'الأدمن. لو حسيت إنه اتكشف، اعمله Revoke من BotFather.',
-                    style: TextStyle(color: _kOrange, fontSize: 11.5, height: 1.6),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 22),
+              _card(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'إزاي تجيب البيانات؟',
+                      style: TextStyle(
+                        color: AdminLux.text,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      '١) كلم @BotFather → /newbot → هيبعتلك التوكن.\n'
+                      '٢) ضيف البوت أدمن في القناة وفعّل Post Messages.\n'
+                      '٣) ابعت أي رسالة في القناة، وبعدين افتح:\n'
+                      'api.telegram.org/bot<التوكن>/getUpdates\n'
+                      'وهتلاقي chat_id جوه "chat": {"id": -100...}.',
+                      style: TextStyle(
+                        color: _kMuted,
+                        fontSize: 12,
+                        height: 1.9,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'التوكن بيتحفظ في قاعدة البيانات ومحدش يقدر يقراه غير '
+                      'الأدمن. لو حسيت إنه اتكشف، اعمله Revoke من BotFather.',
+                      style: TextStyle(
+                        color: _kOrange,
+                        fontSize: 11.5,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -520,7 +548,7 @@ class _TelegramBackupPageState extends State<TelegramBackupPage> {
         Text(
           text,
           style: TextStyle(
-            color: AppPalette.text,
+            color: AdminLux.text,
             fontWeight: FontWeight.w800,
             fontSize: 15,
           ),

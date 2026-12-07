@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/curtain_category_icon.dart';
 import '../../../core/widgets/paris_footer.dart';
 import '../../admin/data/gallery_options.dart';
 import '../widgets/app_image_viewer.dart';
@@ -130,227 +132,243 @@ class _FullGalleryPageState extends State<FullGalleryPage> {
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.bgDark : AppColors.background,
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? const [Color(0xFF1C1B25), AppColors.bgDark]
-                : const [AppColors.bgCreamy, AppColors.background],
+      body: Responsive.center(
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: isDark
+                  ? const [Color(0xFF1C1B25), AppColors.bgDark]
+                  : const [AppColors.bgCreamy, AppColors.background],
+            ),
           ),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: _galleryStream,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return GalleryMessageView(
-                  icon: Icons.cloud_off_outlined,
-                  title: 'تعذر تحميل المعرض',
-                  subtitle: 'راجع اتصال الإنترنت وصلاحيات Firebase.',
-                  onRetry: _reload,
-                );
-              }
-              if (snapshot.connectionState == ConnectionState.waiting &&
-                  !snapshot.hasData) {
-                return const HomeSkeleton();
-              }
+          child: SafeArea(
+            bottom: false,
+            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: _galleryStream,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return GalleryMessageView(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'تعذر تحميل المعرض',
+                    subtitle: 'راجع اتصال الإنترنت وصلاحيات Firebase.',
+                    onRetry: _reload,
+                  );
+                }
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const HomeSkeleton();
+                }
 
-              final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs = [
-                ...(snapshot.data?.docs ?? const []),
-              ]..sort(_compare);
+                final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs = [
+                  ...(snapshot.data?.docs ?? const []),
+                ]..sort(_compare);
 
-              final counts = <String, int>{
-                _all: docs.where((d) => _isAccessory(d.data()) == false && _urlOf(d.data()).isNotEmpty).length,
-              };
-              for (final category in _categories.skip(1)) {
-                counts[category] = docs
-                    .where((d) => _inCategory(d.data(), category))
-                    .length;
-              }
+                final counts = <String, int>{
+                  _all: docs
+                      .where(
+                        (d) =>
+                            _isAccessory(d.data()) == false &&
+                            _urlOf(d.data()).isNotEmpty,
+                      )
+                      .length,
+                };
+                for (final category in _categories.skip(1)) {
+                  counts[category] = docs
+                      .where((d) => _inCategory(d.data(), category))
+                      .length;
+                }
 
-              final filtered = docs
-                  .where((d) => _inCategory(d.data(), _selectedCategory))
-                  .toList(growable: false);
+                final filtered = docs
+                    .where((d) => _inCategory(d.data(), _selectedCategory))
+                    .toList(growable: false);
 
-              final items = filtered
-                  .map((doc) {
-                    final data = doc.data();
-                    return HomeWorkItem(
-                      imageUrl: _urlOf(data),
-                      category: (data['category'] ?? 'ستائر').toString(),
-                      heavyFabric: (data['heavy_fabric'] ?? '').toString(),
-                      lightFabric: (data['light_fabric'] ?? '').toString(),
-                      isFeatured: data['is_featured'] == true,
-                    );
-                  })
-                  .toList(growable: false);
+                final items = filtered
+                    .map((doc) {
+                      final data = doc.data();
+                      return HomeWorkItem(
+                        imageUrl: _urlOf(data),
+                        category: (data['category'] ?? 'ستائر').toString(),
+                        heavyFabric: (data['heavy_fabric'] ?? '').toString(),
+                        lightFabric: (data['light_fabric'] ?? '').toString(),
+                        isFeatured: data['is_featured'] == true,
+                      );
+                    })
+                    .toList(growable: false);
 
-              return RefreshIndicator(
-                color: AppPalette.gold,
-                backgroundColor: AppPalette.panel,
-                onRefresh: _refresh,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  slivers: [
-                    // شريط أعلى مخصص
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                        child: Row(
-                          children: [
-                            Material(
-                              color: AppPalette.panel,
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: () => Navigator.of(context).maybePop(),
-                                child: SizedBox(
-                                  width: 42,
-                                  height: 42,
-                                  child: Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: AppPalette.gold,
-                                    size: 21,
+                return RefreshIndicator(
+                  color: AppPalette.gold,
+                  backgroundColor: AppPalette.panel,
+                  onRefresh: _refresh,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    slivers: [
+                      // شريط أعلى مخصص
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                          child: Row(
+                            children: [
+                              Material(
+                                color: AppPalette.panel,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => Navigator.of(context).maybePop(),
+                                  child: SizedBox(
+                                    width: 42,
+                                    height: 42,
+                                    child: Icon(
+                                      Icons.arrow_forward_rounded,
+                                      color: AppPalette.gold,
+                                      size: 21,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'معرض باريس',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: 'Aref Ruqaa',
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.2,
-                                      color: AppPalette.gold,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'معرض باريس',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: 'Aref Ruqaa',
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1.2,
+                                        color: AppPalette.gold,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    'شغل حقيقي من تنفيذنا — مش صور تجريبية',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: 'Cairo',
-                                      fontSize: 9.5,
-                                      color: AppPalette.muted,
+                                    Text(
+                                      'شغل حقيقي من تنفيذنا — مش صور تجريبية',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: 'Cairo',
+                                        fontSize: 9.5,
+                                        color: AppPalette.muted,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            GoldPillButton(
-                              label: 'الإكسسوارات',
-                              icon: Icons.auto_awesome,
-                              compact: true,
-                              onTap: _openAccessories,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // تصنيفات بعدد الأعمال
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: 56,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                              const SizedBox(width: 8),
+                              GoldPillButton(
+                                label: 'الإكسسوارات',
+                                icon: Icons.auto_awesome,
+                                compact: true,
+                                onTap: _openAccessories,
+                              ),
+                            ],
                           ),
-                          scrollDirection: Axis.horizontal,
-                          itemCount: _categories.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 7),
-                          itemBuilder: (context, index) {
-                            final category = _categories[index];
-                            return CategoryChip(
-                              label: _chipLabel(category),
-                              count: counts[category] ?? 0,
-                              icon: GalleryOptions.categoryIcon(category),
-                              selected: category == _selectedCategory,
-                              onTap: () {
-                                setState(() => _selectedCategory = category);
-                              },
-                            );
-                          },
                         ),
                       ),
-                    ),
 
-                    // عدد الصور
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.collections_rounded,
-                              size: 14,
-                              color: AppPalette.gold,
+                      // تصنيفات بعدد الأعمال
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: 56,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
                             ),
-                            const SizedBox(width: 5),
-                            Text(
-                              '${items.length} صورة',
-                              style: TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: AppPalette.text,
+                            scrollDirection: Axis.horizontal,
+                            itemCount: _categories.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 7),
+                            itemBuilder: (context, index) {
+                              final category = _categories[index];
+                              return CategoryChip(
+                                label: _chipLabel(category),
+                                count: counts[category] ?? 0,
+                                icon: GalleryOptions.categoryIcon(category),
+                                iconWidget: CurtainCategoryIcon.forCategoryChip(
+                                  category,
+                                  color: category == _selectedCategory
+                                      ? AppPalette.goldLight
+                                      : AppPalette.gold,
+                                  active: category == _selectedCategory,
+                                ),
+                                selected: category == _selectedCategory,
+                                onTap: () {
+                                  setState(() => _selectedCategory = category);
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+
+                      // عدد الصور
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.collections_rounded,
+                                size: 14,
+                                color: AppPalette.gold,
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                '· دوس على أي صورة تكبّرها أو تطلب زيها',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              const SizedBox(width: 5),
+                              Text(
+                                '${items.length} صورة',
                                 style: TextStyle(
                                   fontFamily: 'Cairo',
-                                  fontSize: 10,
-                                  color: AppPalette.muted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppPalette.text,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    if (items.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: GalleryMessageView(
-                          icon: Icons.photo_library_outlined,
-                          title: 'لا توجد صور في التصنيف ده',
-                          subtitle: 'سيتم إضافة صور جديدة قريباً.',
-                        ),
-                      )
-                    else
-                      SliverToBoxAdapter(
-                        child: HomeWorksMasonry(
-                          items: items,
-                          onTap: (index) => _openImage(items, index),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  '· دوس على أي صورة تكبّرها أو تطلب زيها',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 10,
+                                    color: AppPalette.muted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
 
-                    const SliverToBoxAdapter(child: ParisFooter()),
-                  ],
-                ),
-              );
-            },
+                      if (items.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: GalleryMessageView(
+                            icon: Icons.photo_library_outlined,
+                            title: 'لا توجد صور في التصنيف ده',
+                            subtitle: 'سيتم إضافة صور جديدة قريباً.',
+                          ),
+                        )
+                      else
+                        SliverToBoxAdapter(
+                          child: HomeWorksMasonry(
+                            items: items,
+                            onTap: (index) => _openImage(items, index),
+                          ),
+                        ),
+
+                      const SliverToBoxAdapter(child: ParisFooter()),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

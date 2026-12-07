@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../theme/admin_lux.dart';
 
-import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/responsive.dart';
 import '../services/upload_queue_service.dart';
 import '../widgets/gallery_ui.dart';
 
@@ -40,10 +41,10 @@ class _UploadQueuePageState extends State<UploadQueuePage> {
     final progress = items.isEmpty ? 0.0 : done / items.length;
 
     return Scaffold(
-      backgroundColor: AppPalette.bg,
+      backgroundColor: AdminLux.bg,
       appBar: AppBar(
-        backgroundColor: AppPalette.bg,
-        foregroundColor: AppPalette.text,
+        backgroundColor: AdminLux.bg,
+        foregroundColor: AdminLux.text,
         elevation: 0,
         title: Text(
           'متابعة الرفع',
@@ -51,142 +52,184 @@ class _UploadQueuePageState extends State<UploadQueuePage> {
             fontFamily: 'Cairo',
             fontWeight: FontWeight.w900,
             fontSize: 17,
-            color: AppPalette.text,
+            color: AdminLux.text,
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 26),
-        children: [
-          GalleryHero(
-            title: _queue.isRunning
-                ? 'الرفع شغال دلوقتي'
-                : (_queue.failed > 0
-                      ? 'في صور محتاجة إعادة محاولة'
-                      : 'متابعة رفع الصور'),
-            subtitle:
-                'الرفع بيكمل وانت بتتنقل جوه التطبيق. لو قفلت التطبيق قبل ما '
-                'يخلص، راجع الصور اللي فشلت وأعد المحاولة.',
-            icon: Icons.cloud_upload_rounded,
-            stats: [
-              GalleryStat(
-                label: 'الإجمالي',
-                value: '${_queue.total}',
-                color: AppPalette.text,
-              ),
-              GalleryStat(
-                label: 'ناجح',
-                value: '${_queue.succeeded}',
-                color: AppPalette.green,
-              ),
-              GalleryStat(
-                label: 'فاشل',
-                value: '${_queue.failed}',
-                color: AppPalette.red,
-              ),
-              GalleryStat(
-                label: 'متبقي',
-                value: '${_queue.pending}',
-                color: AppPalette.orange,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: GalleryUi.cardDecoration(radius: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      _queue.isRunning ? 'جاري الرفع' : 'التقدم',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                        color: AppPalette.text,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '$done / ${items.length}',
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppPalette.gold,
-                      ),
-                    ),
-                  ],
+      body: Responsive.center(
+        ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 26),
+          children: [
+            GalleryHero(
+              title: _queue.isRunning
+                  ? 'الرفع شغال دلوقتي'
+                  : (_queue.failed > 0
+                        ? 'في صور محتاجة إعادة محاولة'
+                        : 'متابعة رفع الصور'),
+              subtitle:
+                  'الرفع بيكمل وانت بتتنقل جوه التطبيق. لو قفلت التطبيق قبل ما '
+                  'يخلص، راجع الصور اللي فشلت وأعد المحاولة.',
+              icon: Icons.cloud_upload_rounded,
+              stats: [
+                GalleryStat(
+                  label: 'الإجمالي',
+                  value: '${_queue.total}',
+                  color: AdminLux.text,
                 ),
-                const SizedBox(height: 9),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    backgroundColor: AppPalette.panel2,
-                    color: AppPalette.gold,
-                  ),
+                GalleryStat(
+                  label: 'ناجح',
+                  value: '${_queue.succeeded}',
+                  color: AdminLux.green,
                 ),
-                if (_queue.failed > 0) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 42,
-                    child: OutlinedButton.icon(
-                      onPressed: _queue.isRunning ? null : _queue.retryFailed,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppPalette.gold,
-                        side: BorderSide(
-                          color: AppPalette.gold.withValues(alpha: 0.6),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: Text(
-                        'إعادة محاولة الفاشل (${_queue.failed})',
-                        style: const TextStyle(
-                          fontFamily: 'Cairo',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                GalleryStat(
+                  label: 'فاشل',
+                  value: '${_queue.failed}',
+                  color: AdminLux.red,
+                ),
+                GalleryStat(
+                  label: 'متبقي',
+                  value: '${_queue.pending}',
+                  color: AdminLux.orange,
+                ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-          if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 10),
-              child: GalleryEmptyState(
-                icon: Icons.cloud_done_outlined,
-                title: 'مفيش عمليات رفع دلوقتي',
-                message: 'أي صور ترفعها من صفحة المعرض هتظهر هنا بحالة كل صورة '
-                    'خطوة بخطوة.',
-              ),
-            )
-          else ...[
-            Text(
-              'الصور (${items.length})',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 12.5,
-                fontWeight: FontWeight.w900,
-                color: AppPalette.text,
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: GalleryUi.cardDecoration(radius: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        _queue.isRunning ? 'جاري الرفع' : 'التقدم',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                          color: AdminLux.text,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '$done / ${items.length}',
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AdminLux.gold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 8,
+                      backgroundColor: AdminLux.panel2,
+                      color: AdminLux.gold,
+                    ),
+                  ),
+                  if (_queue.failed > 0 || _queue.succeeded > 0) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (_queue.failed > 0)
+                          SizedBox(
+                            height: 42,
+                            child: OutlinedButton.icon(
+                              onPressed: _queue.isRunning
+                                  ? null
+                                  : _queue.retryFailed,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AdminLux.gold,
+                                side: BorderSide(
+                                  color: AdminLux.gold.withValues(alpha: 0.6),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: Text(
+                                'إعادة محاولة الفاشل (${_queue.failed})',
+                                style: const TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (_queue.succeeded > 0)
+                          SizedBox(
+                            height: 42,
+                            child: OutlinedButton.icon(
+                              onPressed: _queue.isRunning
+                                  ? null
+                                  : _queue.clearCompleted,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AdminLux.green,
+                                side: BorderSide(
+                                  color: AdminLux.green.withValues(alpha: 0.5),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.cleaning_services_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                'مسح المكتمل (${_queue.succeeded})',
+                                style: const TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            ...items.reversed.map(_itemCard),
+            const SizedBox(height: 16),
+            if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: GalleryEmptyState(
+                  icon: Icons.cloud_done_outlined,
+                  title: 'مفيش عمليات رفع دلوقتي',
+                  message:
+                      'أي صور ترفعها من صفحة المعرض هتظهر هنا بحالة كل صورة '
+                      'خطوة بخطوة.',
+                ),
+              )
+            else ...[
+              Text(
+                'الصور (${items.length})',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                  color: AdminLux.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...items.reversed.map(_itemCard),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -195,27 +238,27 @@ class _UploadQueuePageState extends State<UploadQueuePage> {
     final (label, color, icon) = switch (item.status) {
       UploadItemStatus.pending => (
         'في الانتظار',
-        AppPalette.muted,
+        AdminLux.muted,
         Icons.schedule_rounded,
       ),
       UploadItemStatus.uploading => (
-        'جاري رفع الصورة',
-        AppPalette.orange,
+        'جاري تجهيز ورفع الصورة',
+        AdminLux.orange,
         Icons.cloud_upload_outlined,
       ),
       UploadItemStatus.saving => (
         'جاري حفظ البيانات',
-        AppPalette.sky,
+        AdminLux.sky,
         Icons.save_outlined,
       ),
       UploadItemStatus.success => (
         'اكتمل بنجاح',
-        AppPalette.green,
+        AdminLux.green,
         Icons.check_circle_outline_rounded,
       ),
       UploadItemStatus.failed => (
         'فشل الرفع',
-        AppPalette.red,
+        AdminLux.red,
         Icons.error_outline_rounded,
       ),
     };
@@ -224,12 +267,12 @@ class _UploadQueuePageState extends State<UploadQueuePage> {
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppPalette.panel,
+        color: AdminLux.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: item.status == UploadItemStatus.failed
-              ? AppPalette.red.withValues(alpha: 0.45)
-              : AppPalette.line,
+              ? AdminLux.red.withValues(alpha: 0.45)
+              : AdminLux.line,
         ),
       ),
       child: Row(
@@ -254,7 +297,7 @@ class _UploadQueuePageState extends State<UploadQueuePage> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: AppPalette.text,
+                    color: AdminLux.text,
                     fontFamily: 'Cairo',
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -285,7 +328,7 @@ class _UploadQueuePageState extends State<UploadQueuePage> {
                   Text(
                     'السبب: ${item.error}',
                     style: TextStyle(
-                      color: AppPalette.red,
+                      color: AdminLux.red,
                       fontFamily: 'Cairo',
                       fontSize: 10.5,
                       height: 1.5,
@@ -299,12 +342,24 @@ class _UploadQueuePageState extends State<UploadQueuePage> {
                     child: Text(
                       'الصورة اترفعت؛ جاري حفظ سجل المعرض فقط.',
                       style: TextStyle(
-                        color: AppPalette.sky,
+                        color: AdminLux.sky,
                         fontFamily: 'Cairo',
                         fontSize: 10,
                       ),
                     ),
                   ),
+                if (item.status == UploadItemStatus.uploading ||
+                    item.status == UploadItemStatus.saving) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      minHeight: 3,
+                      backgroundColor: color.withValues(alpha: 0.12),
+                      color: color,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -312,7 +367,7 @@ class _UploadQueuePageState extends State<UploadQueuePage> {
             Icon(
               Icons.verified_rounded,
               size: 17,
-              color: AppPalette.green.withValues(alpha: 0.9),
+              color: AdminLux.green.withValues(alpha: 0.9),
             ),
         ],
       ),

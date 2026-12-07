@@ -54,9 +54,9 @@ class _StageStrip extends StatelessWidget {
                           colors: [
                             Color.alphaBlend(
                               _colors[stage]!.withValues(alpha: 0.14),
-                              AppPalette.panel,
+                              AdminLux.panel,
                             ),
-                            AppPalette.panel,
+                            AdminLux.panel,
                           ],
                         ),
                         border: Border.all(
@@ -96,7 +96,9 @@ class _StageStrip extends StatelessWidget {
                             ),
                             child: Text(
                               loaded ? _ar(counts![stage]) : '…',
-                              key: ValueKey('${loaded}_${counts?[stage]}_$stage'),
+                              key: ValueKey(
+                                '${loaded}_${counts?[stage]}_$stage',
+                              ),
                               style: TextStyle(
                                 color: _colors[stage],
                                 fontSize: 24,
@@ -110,7 +112,7 @@ class _StageStrip extends StatelessWidget {
                             _labels[stage]!,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: AppPalette.textSoft,
+                              color: AdminLux.textSoft,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                             ),

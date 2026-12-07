@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 
 /// مراحل الشغل مع العميل — مصدر واحد للألوان والأسماء ومنطق الحفظ.
 ///
-/// ١ برتقالي دافي: بدأنا الشغل
+/// ١ نيلي: بدأنا الشغل
 /// ٢ أصفر: جاري التحضير
 /// ٣ بنفسجي: تمت الخياطة
 /// ٤ أزرق: تم التخريم وجاهز للتركيب
 /// ٥ أخضر: تمت وتم التركيب
-/// ٦ رمادي: ملغي (الشغلانة اتلغت)
+/// ٦ رمادي: انتظار (الشغلانة متأجلة/في الانتظار)
 ///
 /// المرحلة ٦ مش جزء من مسار الشغل (١ ← ٥): هي حالة نهائية بتتحط على أي
 /// عميل في أي وقت، وبترجع منها لأي مرحلة لو العميل غيّر رأيه.
@@ -43,12 +43,12 @@ class WorkStage {
   static const List<int> flow = [started, preparing, sewn, drilled, done];
 
   static const Map<int, Color> colors = {
-    started: Color(0xFFFF8A3D),
-    preparing: Color(0xFFFFD43B),
-    sewn: Color(0xFFA78BFA),
-    drilled: Color(0xFF38BDF8),
-    done: Color(0xFF22E58B),
-    cancelled: Color(0xFF8E99A8),
+    started: Color(0xFF31BCEB), // سماوي واضح - بداية الشغل
+    preparing: Color(0xFFEAB308), // ذهبي واضح - تجهيز
+    sewn: Color(0xFF8B5CF6), // بنفسجي أنيق - خياطة
+    drilled: Color(0xFF06B6D4), // فيروزي - جاهز للتركيب
+    done: Color(0xFF22C55E), // أخضر نجاح - تم التركيب
+    cancelled: Color(0xFF64748B), // رمادي أزرق هادي - انتظار
   };
 
   static const Map<int, String> labels = {
@@ -57,7 +57,7 @@ class WorkStage {
     sewn: 'تمت الخياطة',
     drilled: 'تم التخريم وجاهز للتركيب',
     done: 'تمت وتم التركيب',
-    cancelled: 'ملغي',
+    cancelled: 'في الانتظار',
   };
 
   /// اسم مختصر للأماكن الضيقة (شريط الداشبورد والفلاتر).
@@ -67,7 +67,7 @@ class WorkStage {
     sewn: 'تمت الخياطة',
     drilled: 'جاهز للتركيب',
     done: 'تمت',
-    cancelled: 'ملغي',
+    cancelled: 'انتظار',
   };
 
   /// الشغلانة اتلغت؟
@@ -138,6 +138,188 @@ class WorkStage {
         'cancelled_at': FieldValue.serverTimestamp()
       else if (!forCreate)
         'cancelled_at': FieldValue.delete(),
+    };
+  }
+}
+
+/// خطوات الشغل الفعلية لكل عميل.
+/// المقاسات إجبارية الأول، والباقي (قص/خياطة/تخريم/تركيب) بأي ترتيب.
+class WorkSteps {
+  WorkSteps._();
+
+  static const String measured = 'measured';
+  static const String cut = 'cut';
+  static const String sewn = 'sewn';
+  static const String drilled = 'drilled';
+  static const String installed = 'installed';
+
+  static const List<String> all = [measured, cut, sewn, drilled, installed];
+
+  static const Map<String, String> labels = {
+    measured: 'المقاسات',
+    cut: 'قص القماش',
+    sewn: 'الخياطة',
+    drilled: 'التخريم',
+    installed: 'التركيب',
+  };
+
+  static const Map<String, IconData> icons = {
+    measured: Icons.straighten_rounded,
+    cut: Icons.content_cut_rounded,
+    sewn: Icons.checkroom_rounded,
+    drilled: Icons.hardware_rounded,
+    installed: Icons.curtains_rounded,
+  };
+
+  static Map<String, bool> fromData(Map<String, dynamic> data) {
+    final raw = data['work_steps'];
+    if (raw is Map) {
+      return {for (final k in all) k: raw[k] == true};
+    }
+    // توافق قديم: استنتاج من work_stage
+    final stage = WorkStage.fromData(data);
+    if (WorkStage.isCancelled(stage)) {
+      return {for (final k in all) k: false};
+    }
+    return {
+      measured: stage >= WorkStage.started && stage != WorkStage.cancelled
+          ? stage >= WorkStage.preparing || stage >= WorkStage.started
+          : false,
+      cut: stage >= WorkStage.preparing,
+      sewn: stage >= WorkStage.sewn,
+      drilled: stage >= WorkStage.drilled,
+      installed: stage >= WorkStage.done,
+    };
+  }
+
+  /// توافق قديم أدق: لو مفيش work_steps، نستنتج من المرحلة القديمة.
+  static Map<String, bool> fromDataCompat(Map<String, dynamic> data) {
+    final raw = data['work_steps'];
+    if (raw is Map) {
+      return {for (final k in all) k: raw[k] == true};
+    }
+    final stage = WorkStage.fromData(data);
+    if (WorkStage.isCancelled(stage)) {
+      return {for (final k in all) k: false};
+    }
+    switch (stage) {
+      case WorkStage.done:
+        return {for (final k in all) k: true};
+      case WorkStage.drilled:
+        return {
+          measured: true,
+          cut: true,
+          sewn: true,
+          drilled: true,
+          installed: false,
+        };
+      case WorkStage.sewn:
+        return {
+          measured: true,
+          cut: true,
+          sewn: true,
+          drilled: false,
+          installed: false,
+        };
+      case WorkStage.preparing:
+        return {
+          measured: true,
+          cut: false,
+          sewn: false,
+          drilled: false,
+          installed: false,
+        };
+      case WorkStage.started:
+      default:
+        return {for (final k in all) k: false};
+    }
+  }
+
+  static bool isDone(Map<String, bool> steps) => steps[installed] == true;
+  static bool isMeasured(Map<String, bool> steps) => steps[measured] == true;
+  static int doneCount(Map<String, bool> steps) =>
+      all.where((k) => steps[k] == true).length;
+
+  /// تحويل مرحلة قديمة (١-٦) إلى خطوات مكافئة، مع الحفاظ على الخطوات
+  /// الحالية لما المرحلة تبقى ٦ (انتظار).
+  static Map<String, bool> fromStage(int stage, {Map<String, bool>? current}) {
+    if (stage == WorkStage.cancelled) {
+      return current ?? {for (final k in all) k: false};
+    }
+    switch (stage) {
+      case WorkStage.done:
+        return {for (final k in all) k: true};
+      case WorkStage.drilled:
+        return {
+          measured: true,
+          cut: true,
+          sewn: true,
+          drilled: true,
+          installed: false,
+        };
+      case WorkStage.sewn:
+        return {
+          measured: true,
+          cut: true,
+          sewn: true,
+          drilled: false,
+          installed: false,
+        };
+      case WorkStage.preparing:
+        return {
+          measured: true,
+          cut: false,
+          sewn: false,
+          drilled: false,
+          installed: false,
+        };
+      case WorkStage.started:
+      default:
+        return {for (final k in all) k: false};
+    }
+  }
+
+  /// هل ينفع نبدّل الخطوة دي؟
+  static bool canToggle(String key, Map<String, bool> steps) {
+    if (key == measured) {
+      // مينفعش تشيل المقاسات لو في خطوات تانية متعلّمة
+      if (steps[measured] == true) {
+        return !all.where((k) => k != measured).any((k) => steps[k] == true);
+      }
+      return true;
+    }
+    // باقي الخطوات محتاجة مقاسات الأول
+    return steps[measured] == true;
+  }
+
+  static Map<String, bool> toggle(String key, Map<String, bool> steps) {
+    final next = Map<String, bool>.from(steps);
+    next[key] = !(next[key] == true);
+    return next;
+  }
+
+  /// اشتقاق work_stage القديم للتوافق مع التقارير/الأجندة.
+  static int deriveStage(Map<String, bool> steps, {bool waiting = false}) {
+    if (waiting) return WorkStage.cancelled;
+    if (steps[installed] == true) return WorkStage.done;
+    if (steps[drilled] == true) return WorkStage.drilled;
+    if (steps[sewn] == true) return WorkStage.sewn;
+    if (steps[measured] == true || steps[cut] == true)
+      return WorkStage.preparing;
+    return WorkStage.started;
+  }
+
+  static Map<String, dynamic> updateFields(
+    Map<String, bool> steps, {
+    bool waiting = false,
+    Object? doneAt,
+    bool forCreate = false,
+  }) {
+    final stage = deriveStage(steps, waiting: waiting);
+    return {
+      ...WorkStage.updateFields(stage, doneAt: doneAt, forCreate: forCreate),
+      'work_steps': {for (final k in all) k: steps[k] == true},
+      'work_steps_v': 1,
     };
   }
 }

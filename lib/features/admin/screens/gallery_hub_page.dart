@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../theme/admin_lux.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/responsive.dart';
 import '../widgets/gallery_ui.dart';
 import 'featured_works_page.dart';
 import 'gallery_management_page.dart';
@@ -15,11 +16,11 @@ import 'upload_queue_page.dart';
 class GalleryHubPage extends StatelessWidget {
   const GalleryHubPage({super.key});
 
-  static Color get _gold => AppPalette.gold;
-  static Color get _sky => AppPalette.sky;
-  static Color get _violet => AppPalette.violet;
-  static Color get _green => AppPalette.green;
-  static Color get _orange => AppPalette.orange;
+  static Color get _gold => AdminLux.gold;
+  static Color get _sky => AdminLux.sky;
+  static Color get _violet => AdminLux.violet;
+  static Color get _green => AdminLux.green;
+  static Color get _orange => AdminLux.orange;
 
   void _open(BuildContext context, Widget page) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -28,10 +29,10 @@ class GalleryHubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppPalette.bg,
+      backgroundColor: AdminLux.bg,
       appBar: AppBar(
-        backgroundColor: AppPalette.bg,
-        foregroundColor: AppPalette.text,
+        backgroundColor: AdminLux.bg,
+        foregroundColor: AdminLux.text,
         elevation: 0,
         title: Text(
           'المعرض والمحتوى',
@@ -39,128 +40,135 @@ class GalleryHubPage extends StatelessWidget {
             fontFamily: 'Cairo',
             fontWeight: FontWeight.w900,
             fontSize: 17,
-            color: AppPalette.text,
+            color: AdminLux.text,
           ),
         ),
       ),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('gallery_images')
-            .snapshots(),
-        builder: (context, snap) {
-          final docs = snap.data?.docs ?? const [];
-          var curtains = 0;
-          var accessories = 0;
-          for (final doc in docs) {
-            if (doc.data()['category'] == 'إكسسوارات') {
-              accessories++;
-            } else {
-              curtains++;
+      body: Responsive.center(
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('gallery_images')
+              .snapshots(),
+          builder: (context, snap) {
+            final docs = snap.data?.docs ?? const [];
+            var curtains = 0;
+            var accessories = 0;
+            for (final doc in docs) {
+              if (doc.data()['category'] == 'إكسسوارات') {
+                accessories++;
+              } else {
+                curtains++;
+              }
             }
-          }
-          final ready = snap.hasData;
+            final ready = snap.hasData;
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
-            children: [
-              GalleryHero(
-                title: 'المعرض والمحتوى',
-                subtitle:
-                    'من هنا ترفع صور الشغل والإكسسوارات، ترتّب ظهورها، '
-                    'وتظبّط سلايدر الواجهة — كله من مكان واحد.',
-                icon: Icons.photo_library_rounded,
-                stats: [
-                  GalleryStat(
-                    label: 'إجمالي الصور',
-                    value: ready ? '${docs.length}' : '—',
-                    color: _gold,
-                  ),
-                  GalleryStat(
-                    label: 'ستائر',
-                    value: ready ? '$curtains' : '—',
-                    color: _sky,
-                  ),
-                  GalleryStat(
-                    label: 'إكسسوارات',
-                    value: ready ? '$accessories' : '—',
-                    color: _violet,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _UploadCallToAction(
-                onTap: () => _open(context, const UploadImagePage()),
-              ),
-              const SizedBox(height: 22),
-              _sectionTitle(
-                'تنظيم المعرض',
-                'شوف الصور اللي اترفعت ورتّبها زي ما تحب',
-                Icons.tune_rounded,
-                _sky,
-              ),
-              const SizedBox(height: 10),
-              GridView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisExtent: 116,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
+              children: [
+                GalleryHero(
+                  title: 'المعرض والمحتوى',
+                  subtitle:
+                      'من هنا ترفع صور الشغل والإكسسوارات، ترتّب ظهورها، '
+                      'وتظبّط سلايدر الواجهة — كله من مكان واحد.',
+                  icon: Icons.photo_library_rounded,
+                  stats: [
+                    GalleryStat(
+                      label: 'إجمالي الصور',
+                      value: ready ? '${docs.length}' : '—',
+                      color: _gold,
                     ),
-                children: [
-                  _HubTile(
-                    title: 'إدارة المعرض',
-                    subtitle: 'تعديل وحذف الصور',
-                    icon: Icons.collections_rounded,
-                    color: _sky,
-                    onTap: () => _open(context, const GalleryManagementPage()),
+                    GalleryStat(
+                      label: 'ستائر',
+                      value: ready ? '$curtains' : '—',
+                      color: _sky,
+                    ),
+                    GalleryStat(
+                      label: 'إكسسوارات',
+                      value: ready ? '$accessories' : '—',
+                      color: _violet,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                _UploadCallToAction(
+                  onTap: () => _open(context, const UploadImagePage()),
+                ),
+                const SizedBox(height: 22),
+                _sectionTitle(
+                  'تنظيم المعرض',
+                  'شوف الصور اللي اترفعت ورتّبها زي ما تحب',
+                  Icons.tune_rounded,
+                  _sky,
+                ),
+                const SizedBox(height: 10),
+                GridView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: Responsive.gridCount(
+                      context,
+                      phone: 2,
+                      tablet: 3,
+                      desktop: 4,
+                    ),
+                    mainAxisExtent: 116,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
                   ),
-                  _HubTile(
-                    title: 'ترتيب الصور',
-                    subtitle: 'أول صورة تظهر الأول',
-                    icon: Icons.swap_vert_rounded,
-                    color: _violet,
-                    onTap: () => _open(context, const GalleryReorderPage()),
-                  ),
-                  _HubTile(
-                    title: 'أحدث الأعمال',
-                    subtitle: 'مختارات الواجهة الرئيسية',
-                    icon: Icons.auto_awesome_rounded,
-                    color: _gold,
-                    onTap: () => _open(context, const FeaturedWorksPage()),
-                  ),
-                  _HubTile(
-                    title: 'متابعة الرفع',
-                    subtitle: 'طابور الرفع وإعادة المحاولة',
-                    icon: Icons.cloud_upload_rounded,
-                    color: _green,
-                    onTap: () => _open(context, const UploadQueuePage()),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              _sectionTitle(
-                'واجهة التطبيق',
-                'الصور اللي بتظهر للعملاء أول ما يفتحوا التطبيق',
-                Icons.view_carousel_rounded,
-                _orange,
-              ),
-              const SizedBox(height: 10),
-              _HubTile(
-                title: 'السلايدر والعروض',
-                subtitle: 'صور البانر العلوي في الصفحة الرئيسية',
-                icon: Icons.view_carousel_rounded,
-                color: _orange,
-                wide: true,
-                onTap: () => _open(context, const PromoManagementPage()),
-              ),
-              const SizedBox(height: 18),
-              const _TipCard(),
-            ],
-          );
-        },
+                  children: [
+                    _HubTile(
+                      title: 'إدارة المعرض',
+                      subtitle: 'تعديل وحذف الصور',
+                      icon: Icons.collections_rounded,
+                      color: _sky,
+                      onTap: () =>
+                          _open(context, const GalleryManagementPage()),
+                    ),
+                    _HubTile(
+                      title: 'ترتيب الصور',
+                      subtitle: 'أول صورة تظهر الأول',
+                      icon: Icons.swap_vert_rounded,
+                      color: _violet,
+                      onTap: () => _open(context, const GalleryReorderPage()),
+                    ),
+                    _HubTile(
+                      title: 'أحدث الأعمال',
+                      subtitle: 'مختارات الواجهة الرئيسية',
+                      icon: Icons.auto_awesome_rounded,
+                      color: _gold,
+                      onTap: () => _open(context, const FeaturedWorksPage()),
+                    ),
+                    _HubTile(
+                      title: 'متابعة الرفع',
+                      subtitle: 'طابور الرفع وإعادة المحاولة',
+                      icon: Icons.cloud_upload_rounded,
+                      color: _green,
+                      onTap: () => _open(context, const UploadQueuePage()),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                _sectionTitle(
+                  'واجهة التطبيق',
+                  'الصور اللي بتظهر للعملاء أول ما يفتحوا التطبيق',
+                  Icons.view_carousel_rounded,
+                  _orange,
+                ),
+                const SizedBox(height: 10),
+                _HubTile(
+                  title: 'السلايدر والعروض',
+                  subtitle: 'صور البانر العلوي في الصفحة الرئيسية',
+                  icon: Icons.view_carousel_rounded,
+                  color: _orange,
+                  wide: true,
+                  onTap: () => _open(context, const PromoManagementPage()),
+                ),
+                const SizedBox(height: 18),
+                const _TipCard(),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -191,7 +199,7 @@ class GalleryHubPage extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontFamily: 'Cairo',
-                  color: AppPalette.text,
+                  color: AdminLux.text,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w900,
                 ),
@@ -200,7 +208,7 @@ class GalleryHubPage extends StatelessWidget {
                 subtitle,
                 style: TextStyle(
                   fontFamily: 'Cairo',
-                  color: AppPalette.muted,
+                  color: AdminLux.muted,
                   fontSize: 10,
                 ),
               ),
@@ -231,7 +239,7 @@ class _UploadCallToAction extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppPalette.gold.withValues(alpha: 0.30),
+                color: AdminLux.gold.withValues(alpha: 0.30),
                 blurRadius: 18,
                 offset: const Offset(0, 8),
               ),
@@ -321,9 +329,9 @@ class _HubTile extends StatelessWidget {
         onTap: onTap,
         child: Ink(
           decoration: BoxDecoration(
-            color: AppPalette.panel,
+            color: AdminLux.panel,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppPalette.line),
+            border: Border.all(color: AdminLux.line),
           ),
           child: Padding(
             padding: const EdgeInsets.all(13),
@@ -335,7 +343,7 @@ class _HubTile extends StatelessWidget {
                       Expanded(child: _texts()),
                       Icon(
                         Icons.chevron_left_rounded,
-                        color: AppPalette.muted,
+                        color: AdminLux.muted,
                         size: 22,
                       ),
                     ],
@@ -349,7 +357,7 @@ class _HubTile extends StatelessWidget {
                           const Spacer(),
                           Icon(
                             Icons.chevron_left_rounded,
-                            color: AppPalette.muted.withValues(alpha: 0.7),
+                            color: AdminLux.muted.withValues(alpha: 0.7),
                             size: 19,
                           ),
                         ],
@@ -389,7 +397,7 @@ class _HubTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontFamily: 'Cairo',
-            color: AppPalette.text,
+            color: AdminLux.text,
             fontSize: 12.5,
             fontWeight: FontWeight.w900,
           ),
@@ -401,7 +409,7 @@ class _HubTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontFamily: 'Cairo',
-            color: AppPalette.muted,
+            color: AdminLux.muted,
             fontSize: 9.5,
             height: 1.4,
           ),
@@ -419,18 +427,14 @@ class _TipCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppPalette.panel.withValues(alpha: 0.6),
+        color: AdminLux.panel.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.line),
+        border: Border.all(color: AdminLux.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.lightbulb_outline_rounded,
-            size: 18,
-            color: AppPalette.gold,
-          ),
+          Icon(Icons.lightbulb_outline_rounded, size: 18, color: AdminLux.gold),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
@@ -439,7 +443,7 @@ class _TipCard extends StatelessWidget {
               'الواجهة.',
               style: TextStyle(
                 fontFamily: 'Cairo',
-                color: AppPalette.textSoft,
+                color: AdminLux.textSoft,
                 fontSize: 11,
                 height: 1.65,
               ),

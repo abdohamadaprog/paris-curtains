@@ -1,20 +1,21 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../theme/admin_lux.dart';
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_palette.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/utils/responsive.dart';
 import '../services/local_backup_service.dart';
 import 'telegram_backup_page.dart';
 
-Color get _kBg => AppPalette.bg;
-Color get _kPanel => AppPalette.panel;
-Color get _kLine => AppPalette.line;
-Color get _kGold => AppPalette.gold;
-Color get _kMuted => AppPalette.muted;
-Color get _kGreen => AppPalette.green;
-Color get _kRed => AppPalette.red;
-Color get _kOrange => AppPalette.orange;
+Color get _kBg => AdminLux.bg;
+Color get _kPanel => AdminLux.panel;
+Color get _kLine => AdminLux.line;
+Color get _kGold => AdminLux.gold;
+Color get _kMuted => AdminLux.muted;
+Color get _kGreen => AdminLux.green;
+Color get _kRed => AdminLux.red;
+Color get _kOrange => AdminLux.orange;
 
 /// النسخ الاحتياطي + أرشيف العملاء المحذوفين.
 ///
@@ -192,7 +193,7 @@ class _BackupPageState extends State<BackupPage> {
           backgroundColor: _kPanel,
           title: Text(
             'استرجاع العميل؟',
-            style: TextStyle(color: AppPalette.text, fontSize: 16),
+            style: TextStyle(color: AdminLux.text, fontSize: 16),
           ),
           content: Text(
             'هيرجع "$name" بمقاساته وفاتورته لقائمة العملاء.',
@@ -265,67 +266,79 @@ class _BackupPageState extends State<BackupPage> {
           backgroundColor: _kPanel,
           elevation: 0,
           centerTitle: true,
-          iconTheme: IconThemeData(color: AppPalette.text),
+          iconTheme: IconThemeData(color: AdminLux.text),
           title: Text(
             'النسخ الاحتياطي والأرشيف',
             style: TextStyle(
               fontWeight: FontWeight.w900,
               fontSize: 18,
-              color: AppPalette.text,
+              color: AdminLux.text,
             ),
           ),
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
-          children: [
-            _sectionTitle('نسخة احتياطية يدوية', Icons.ios_share_rounded),
-            const SizedBox(height: 10),
-            _manualBackupCard(),
-            const SizedBox(height: 26),
-            _sectionTitle('نسخة صور المعرض على تليجرام', Icons.cloud_upload_rounded),
-            const SizedBox(height: 10),
-            _box(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'كل صورة بتترفع على المعرض بيتبعت نسخة منها على قناتك '
-                    'الخاصة على تليجرام. ده شغال على الخطة المجانية ومش '
-                    'محتاج سيرفر.',
-                    style: TextStyle(color: _kMuted, fontSize: 12, height: 1.7),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const TelegramBackupPage(),
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _kGold,
-                        side: BorderSide(color: _kGold),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      icon: const Icon(Icons.settings_rounded, size: 18),
-                      label: const Text('إعداد ومزامنة تليجرام'),
-                    ),
-                  ),
-                ],
+        body: Responsive.center(
+          ListView(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
+            children: [
+              _sectionTitle('نسخة احتياطية يدوية', Icons.ios_share_rounded),
+              const SizedBox(height: 10),
+              _manualBackupCard(),
+              const SizedBox(height: 26),
+              _sectionTitle(
+                'نسخة صور المعرض على تليجرام',
+                Icons.cloud_upload_rounded,
               ),
-            ),
-            const SizedBox(height: 26),
-            _sectionTitle('أرشيف العملاء المحذوفين', Icons.inventory_2_rounded),
-            const SizedBox(height: 6),
-            Text(
-              'مفيش حاجة بتتمسح نهائي: العميل المحذوف بيتنقل هنا بمقاساته '
-              'وفاتورته، وتقدر ترجّعه في أي وقت.',
-              style: TextStyle(color: _kMuted, fontSize: 12, height: 1.6),
-            ),
-            const SizedBox(height: 10),
-            _archiveList(),
-          ],
+              const SizedBox(height: 10),
+              _box(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'كل صورة بتترفع على المعرض بيتبعت نسخة منها على قناتك '
+                      'الخاصة على تليجرام. ده شغال على الخطة المجانية ومش '
+                      'محتاج سيرفر.',
+                      style: TextStyle(
+                        color: _kMuted,
+                        fontSize: 12,
+                        height: 1.7,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const TelegramBackupPage(),
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _kGold,
+                          side: BorderSide(color: _kGold),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        icon: const Icon(Icons.settings_rounded, size: 18),
+                        label: const Text('إعداد ومزامنة تليجرام'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 26),
+              _sectionTitle(
+                'أرشيف العملاء المحذوفين',
+                Icons.inventory_2_rounded,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'مفيش حاجة بتتمسح نهائي: العميل المحذوف بيتنقل هنا بمقاساته '
+                'وفاتورته، وتقدر ترجّعه في أي وقت.',
+                style: TextStyle(color: _kMuted, fontSize: 12, height: 1.6),
+              ),
+              const SizedBox(height: 10),
+              _archiveList(),
+            ],
+          ),
         ),
       ),
     );
@@ -339,7 +352,7 @@ class _BackupPageState extends State<BackupPage> {
         Text(
           t,
           style: TextStyle(
-            color: AppPalette.text,
+            color: AdminLux.text,
             fontWeight: FontWeight.w800,
             fontSize: 15,
           ),
@@ -347,6 +360,7 @@ class _BackupPageState extends State<BackupPage> {
       ],
     );
   }
+
   Widget _kv(String k, String v) {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -355,15 +369,12 @@ class _BackupPageState extends State<BackupPage> {
         children: [
           SizedBox(
             width: 96,
-            child: Text(
-              k,
-              style: TextStyle(color: _kMuted, fontSize: 12),
-            ),
+            child: Text(k, style: TextStyle(color: _kMuted, fontSize: 12)),
           ),
           Expanded(
             child: Text(
               v,
-              style: TextStyle(color: AppPalette.text, fontSize: 12.5),
+              style: TextStyle(color: AdminLux.text, fontSize: 12.5),
             ),
           ),
         ],
@@ -450,7 +461,7 @@ class _BackupPageState extends State<BackupPage> {
       title: Text(
         shown,
         style: TextStyle(
-          color: AppPalette.text,
+          color: AdminLux.text,
           fontWeight: FontWeight.w700,
           fontSize: 14,
         ),

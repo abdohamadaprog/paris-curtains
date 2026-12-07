@@ -451,7 +451,7 @@ void main() {
       expect(_apt(inv)['fabric_linen']!.unitPrice, 99);
     });
 
-    test('بنود يدوية: النقل دايماً موجود والكوبشة بـ50ج للشباك الخلفي', () {
+    test('بنود يدوية: الكوبشة بـ50ج للشباك الخلفي والنقل مش بيتضاف تلقائي', () {
       final inv = calculateApartmentInvoice(
         windows: [_wave(2.0, light: true)],
       );
@@ -459,8 +459,7 @@ void main() {
       expect(l['kobsha']!.qty, 1);
       expect(l['kobsha']!.unitPrice, 50);
       expect(l['kobsha']!.total, 50);
-      expect(l['transport']!.qty, 1);
-      expect(l['transport']!.unitPrice, 0);
+      expect(l.containsKey('transport'), isFalse);
     });
 
     test('الكوبشة = عدد الشبابيك اللي فيها طبقة خلفية في كل الأنظمة', () {

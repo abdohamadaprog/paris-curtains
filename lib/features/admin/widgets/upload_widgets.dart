@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_palette.dart';
+import '../theme/admin_lux.dart';
 
 class UploadStyle {
   UploadStyle._();
 
-  static Color get gold => AppPalette.gold;
-  static Color get goldLight => AppPalette.goldLight;
-  static Color get background => AppPalette.bg;
-  static Color get surface => AppPalette.panel;
-  static Color get surfaceLight => AppPalette.panel2;
-  static Color get textPrimary => AppPalette.text;
-  static Color get textSecondary => AppPalette.muted;
-  static Color get border => AppPalette.line;
-  static Color get success => AppPalette.green;
-  static Color get danger => AppPalette.red;
+  static Color get gold => AdminLux.gold;
+  static Color get goldLight => AdminLux.goldLight;
+  static Color get background => AdminLux.bg;
+  static Color get surface => AdminLux.panel;
+  static Color get surfaceLight => AdminLux.panel2;
+  static Color get textPrimary => AdminLux.text;
+  static Color get textSecondary => AdminLux.muted;
+  static Color get border => AdminLux.line;
+  static Color get success => AdminLux.green;
+  static Color get danger => AdminLux.red;
 
   static const double radius = 18;
 
@@ -24,11 +24,8 @@ class UploadStyle {
     color: textPrimary,
   );
 
-  static TextStyle get body => TextStyle(
-    fontFamily: 'Cairo',
-    fontSize: 13,
-    color: textSecondary,
-  );
+  static TextStyle get body =>
+      TextStyle(fontFamily: 'Cairo', fontSize: 13, color: textSecondary);
 }
 
 class NeonStepper extends StatelessWidget {

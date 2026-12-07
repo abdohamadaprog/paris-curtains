@@ -84,7 +84,8 @@ extension _UploadActions on _UploadImagePageState {
     if (_selectedImages.isNotEmpty) {
       final ok = await _confirmDialog(
         title: 'تغيير نوع الرفع؟',
-        message: 'الصور المختارة (${_selectedImages.length}) هتتشال، '
+        message:
+            'الصور المختارة (${_selectedImages.length}) هتتشال، '
             'وبعدها تختار النوع الجديد وتختار صور من الأول.',
         confirmLabel: 'تغيير',
         danger: false,
@@ -172,7 +173,8 @@ extension _UploadActions on _UploadImagePageState {
     if (_isUploading) return;
     final ok = await _confirmDialog(
       title: 'مسح كل الصور؟',
-      message: 'الصور المختارة (${_selectedImages.length}) هتتشال من الصفحة، '
+      message:
+          'الصور المختارة (${_selectedImages.length}) هتتشال من الصفحة، '
           'وتقدر تختار غيرها.',
       confirmLabel: 'مسح',
       danger: true,
@@ -194,7 +196,7 @@ extension _UploadActions on _UploadImagePageState {
   Future<void> _showPhotoActions(XFile file, int index) async {
     final action = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppPalette.panel,
+      backgroundColor: AdminLux.panel,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -209,28 +211,28 @@ extension _UploadActions on _UploadImagePageState {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 10),
                 decoration: BoxDecoration(
-                  color: AppPalette.line,
+                  color: AdminLux.line,
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
               if (index > 0)
                 _actionTile(
                   icon: Icons.star_rounded,
-                  color: AppPalette.gold,
+                  color: AdminLux.gold,
                   title: 'خليها الغلاف',
                   subtitle: 'هتظهر الأولى في المعرض',
                   onTap: () => Navigator.pop(sheetContext, 'cover'),
                 ),
               _actionTile(
                 icon: Icons.zoom_in_rounded,
-                color: AppPalette.sky,
+                color: AdminLux.sky,
                 title: 'معاينة الصورة',
                 subtitle: 'شوفها بحجم أكبر قبل النشر',
                 onTap: () => Navigator.pop(sheetContext, 'preview'),
               ),
               _actionTile(
                 icon: Icons.delete_outline_rounded,
-                color: AppPalette.red,
+                color: AdminLux.red,
                 title: 'شيل الصورة',
                 subtitle: 'هتتشال من الاختيار الحالي',
                 onTap: () => Navigator.pop(sheetContext, 'remove'),
@@ -288,7 +290,7 @@ extension _UploadActions on _UploadImagePageState {
                         fontFamily: 'Cairo',
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
-                        color: AppPalette.text,
+                        color: AdminLux.text,
                       ),
                     ),
                     Text(
@@ -296,17 +298,13 @@ extension _UploadActions on _UploadImagePageState {
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 9.5,
-                        color: AppPalette.muted,
+                        color: AdminLux.muted,
                       ),
                     ),
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_left_rounded,
-                size: 19,
-                color: AppPalette.muted,
-              ),
+              Icon(Icons.chevron_left_rounded, size: 19, color: AdminLux.muted),
             ],
           ),
         ),
@@ -340,7 +338,7 @@ extension _UploadActions on _UploadImagePageState {
     String? selected = current;
     final result = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppPalette.panel,
+      backgroundColor: AdminLux.panel,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -360,7 +358,7 @@ extension _UploadActions on _UploadImagePageState {
                         width: 42,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppPalette.line,
+                          color: AdminLux.line,
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
@@ -404,15 +402,15 @@ extension _UploadActions on _UploadImagePageState {
                                       ),
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? AppPalette.gold.withValues(
+                                            ? AdminLux.gold.withValues(
                                                 alpha: 0.16,
                                               )
-                                            : AppPalette.panel2,
+                                            : AdminLux.panel2,
                                         borderRadius: BorderRadius.circular(11),
                                         border: Border.all(
                                           color: isSelected
-                                              ? AppPalette.gold
-                                              : AppPalette.line,
+                                              ? AdminLux.gold
+                                              : AdminLux.line,
                                           width: isSelected ? 1.5 : 1,
                                         ),
                                       ),
@@ -423,8 +421,8 @@ extension _UploadActions on _UploadImagePageState {
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w800,
                                           color: isSelected
-                                              ? AppPalette.goldLight
-                                              : AppPalette.text,
+                                              ? AdminLux.goldLight
+                                              : AdminLux.text,
                                         ),
                                       ),
                                     ),
@@ -454,12 +452,10 @@ extension _UploadActions on _UploadImagePageState {
                                   vertical: 8,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppPalette.gold.withValues(
-                                    alpha: 0.08,
-                                  ),
+                                  color: AdminLux.gold.withValues(alpha: 0.08),
                                   borderRadius: BorderRadius.circular(11),
                                   border: Border.all(
-                                    color: AppPalette.gold.withValues(
+                                    color: AdminLux.gold.withValues(
                                       alpha: 0.55,
                                     ),
                                   ),
@@ -470,7 +466,7 @@ extension _UploadActions on _UploadImagePageState {
                                     Icon(
                                       Icons.add_rounded,
                                       size: 14,
-                                      color: AppPalette.gold,
+                                      color: AdminLux.gold,
                                     ),
                                     SizedBox(width: 4),
                                     Text(
@@ -479,7 +475,7 @@ extension _UploadActions on _UploadImagePageState {
                                         fontFamily: 'Cairo',
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w800,
-                                        color: AppPalette.gold,
+                                        color: AdminLux.gold,
                                       ),
                                     ),
                                   ],
@@ -503,8 +499,8 @@ extension _UploadActions on _UploadImagePageState {
                                       'all::$selected',
                                     ),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppPalette.gold,
-                                side: BorderSide(color: AppPalette.gold),
+                                foregroundColor: AdminLux.gold,
+                                side: BorderSide(color: AdminLux.gold),
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
                                 ),
@@ -530,7 +526,7 @@ extension _UploadActions on _UploadImagePageState {
                                 ? null
                                 : () => Navigator.pop(sheetContext, selected),
                             style: FilledButton.styleFrom(
-                              backgroundColor: AppPalette.gold,
+                              backgroundColor: AdminLux.gold,
                               foregroundColor: AppColors.bgDark,
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
@@ -591,13 +587,13 @@ extension _UploadActions on _UploadImagePageState {
                   maxHeight: MediaQuery.of(context).size.height * 0.9,
                 ),
                 decoration: BoxDecoration(
-                  color: AppPalette.bg,
+                  color: AdminLux.bg,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
                   border: Border(
                     top: BorderSide(
-                      color: AppPalette.gold.withValues(alpha: 0.35),
+                      color: AdminLux.gold.withValues(alpha: 0.35),
                     ),
                   ),
                 ),
@@ -611,7 +607,7 @@ extension _UploadActions on _UploadImagePageState {
                         width: 44,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppPalette.line,
+                          color: AdminLux.line,
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
@@ -643,7 +639,7 @@ extension _UploadActions on _UploadImagePageState {
                                       fontFamily: 'Cairo',
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w900,
-                                      color: AppPalette.text,
+                                      color: AdminLux.text,
                                     ),
                                   ),
                                   Text(
@@ -651,7 +647,7 @@ extension _UploadActions on _UploadImagePageState {
                                     style: TextStyle(
                                       fontFamily: 'Cairo',
                                       fontSize: 10.5,
-                                      color: AppPalette.muted,
+                                      color: AdminLux.muted,
                                     ),
                                   ),
                                 ],
@@ -662,7 +658,7 @@ extension _UploadActions on _UploadImagePageState {
                               onPressed: () => Navigator.pop(sheetContext),
                               icon: Icon(
                                 Icons.close_rounded,
-                                color: AppPalette.muted,
+                                color: AdminLux.muted,
                               ),
                             ),
                           ],
@@ -686,6 +682,14 @@ extension _UploadActions on _UploadImagePageState {
                                     _sheetChoice(
                                       label: option,
                                       icon: GalleryOptions.categoryIcon(option),
+                                      iconWidget: CurtainCategoryIcon(
+                                        category: option,
+                                        size: 15,
+                                        color: category == option
+                                            ? AdminLux.gold
+                                            : AdminLux.muted,
+                                        active: category == option,
+                                      ),
                                       selected: category == option,
                                       onTap: () =>
                                           setSheet(() => category = option),
@@ -771,9 +775,7 @@ extension _UploadActions on _UploadImagePageState {
                               const SizedBox(height: 18),
                               Row(
                                 children: [
-                                  Expanded(
-                                    child: _sheetLabel('تقييم العمل'),
-                                  ),
+                                  Expanded(child: _sheetLabel('تقييم العمل')),
                                   for (var i = 0; i < 5; i++)
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
@@ -789,7 +791,7 @@ extension _UploadActions on _UploadImagePageState {
                                         i < rating
                                             ? Icons.star_rounded
                                             : Icons.star_border_rounded,
-                                        color: AppPalette.gold,
+                                        color: AdminLux.gold,
                                         size: 26,
                                       ),
                                     ),
@@ -802,17 +804,15 @@ extension _UploadActions on _UploadImagePageState {
                       Container(
                         padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
                         decoration: BoxDecoration(
-                          color: AppPalette.panel,
-                          border: Border(
-                            top: BorderSide(color: AppPalette.line),
-                          ),
+                          color: AdminLux.panel,
+                          border: Border(top: BorderSide(color: AdminLux.line)),
                         ),
                         child: SizedBox(
                           height: 48,
                           width: double.infinity,
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: AppPalette.gold,
+                              backgroundColor: AdminLux.gold,
                               foregroundColor: AppColors.bgDark,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -859,15 +859,12 @@ extension _UploadActions on _UploadImagePageState {
       fontFamily: 'Cairo',
       fontSize: 11.5,
       fontWeight: FontWeight.w800,
-      color: AppPalette.muted,
+      color: AdminLux.muted,
     ),
   );
 
   /// شريحة "إضافة نوع جديد" جوه شيت البيانات.
-  Widget _addOptionChip({
-    required String label,
-    required VoidCallback onTap,
-  }) {
+  Widget _addOptionChip({required String label, required VoidCallback onTap}) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -876,14 +873,14 @@ extension _UploadActions on _UploadImagePageState {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: AppPalette.gold.withValues(alpha: 0.08),
+            color: AdminLux.gold.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: AppPalette.gold.withValues(alpha: 0.55)),
+            border: Border.all(color: AdminLux.gold.withValues(alpha: 0.55)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add_rounded, size: 14, color: AppPalette.gold),
+              Icon(Icons.add_rounded, size: 14, color: AdminLux.gold),
               const SizedBox(width: 4),
               Text(
                 label,
@@ -891,7 +888,7 @@ extension _UploadActions on _UploadImagePageState {
                   fontFamily: 'Cairo',
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: AppPalette.gold,
+                  color: AdminLux.gold,
                 ),
               ),
             ],
@@ -927,6 +924,7 @@ extension _UploadActions on _UploadImagePageState {
     required bool selected,
     required VoidCallback onTap,
     IconData? icon,
+    Widget? iconWidget,
   }) {
     return Material(
       color: Colors.transparent,
@@ -938,22 +936,25 @@ extension _UploadActions on _UploadImagePageState {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
             color: selected
-                ? AppPalette.gold.withValues(alpha: 0.16)
-                : AppPalette.panel,
+                ? AdminLux.gold.withValues(alpha: 0.16)
+                : AdminLux.panel,
             borderRadius: BorderRadius.circular(11),
             border: Border.all(
-              color: selected ? AppPalette.gold : AppPalette.line,
+              color: selected ? AdminLux.gold : AdminLux.line,
               width: selected ? 1.4 : 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
+              if (iconWidget != null) ...[
+                iconWidget,
+                const SizedBox(width: 5),
+              ] else if (icon != null) ...[
                 Icon(
                   icon,
                   size: 14,
-                  color: selected ? AppPalette.gold : AppPalette.muted,
+                  color: selected ? AdminLux.gold : AdminLux.muted,
                 ),
                 const SizedBox(width: 5),
               ],
@@ -963,7 +964,7 @@ extension _UploadActions on _UploadImagePageState {
                   fontFamily: 'Cairo',
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: selected ? AppPalette.goldLight : AppPalette.text,
+                  color: selected ? AdminLux.goldLight : AdminLux.text,
                 ),
               ),
             ],
@@ -994,9 +995,7 @@ extension _UploadActions on _UploadImagePageState {
             : _selectedCategory,
         rating: _rating,
         isAccessory: _accessoryMode == true,
-        accessoryType: _accessoryMode == true
-            ? _selectedAccessoryType
-            : null,
+        accessoryType: _accessoryMode == true ? _selectedAccessoryType : null,
         fileAccessoryTypes: _accessoryMode == true
             ? Map<String, String>.from(_imageAccessoryTypes)
             : null,
@@ -1041,7 +1040,7 @@ extension _UploadActions on _UploadImagePageState {
   Future<_AfterPublish?> _showPublishedSheet(int count) {
     return showModalBottomSheet<_AfterPublish>(
       context: context,
-      backgroundColor: AppPalette.panel,
+      backgroundColor: AdminLux.panel,
       isDismissible: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1059,7 +1058,7 @@ extension _UploadActions on _UploadImagePageState {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: AppPalette.line,
+                    color: AdminLux.line,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -1070,14 +1069,14 @@ extension _UploadActions on _UploadImagePageState {
                   height: 62,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppPalette.green.withValues(alpha: 0.13),
+                    color: AdminLux.green.withValues(alpha: 0.13),
                     border: Border.all(
-                      color: AppPalette.green.withValues(alpha: 0.35),
+                      color: AdminLux.green.withValues(alpha: 0.35),
                     ),
                   ),
                   child: Icon(
                     Icons.cloud_done_rounded,
-                    color: AppPalette.green,
+                    color: AdminLux.green,
                     size: 30,
                   ),
                 ),
@@ -1090,7 +1089,7 @@ extension _UploadActions on _UploadImagePageState {
                   fontFamily: 'Cairo',
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
-                  color: AppPalette.text,
+                  color: AdminLux.text,
                 ),
               ),
               const SizedBox(height: 4),
@@ -1101,7 +1100,7 @@ extension _UploadActions on _UploadImagePageState {
                   fontFamily: 'Cairo',
                   fontSize: 10.5,
                   height: 1.6,
-                  color: AppPalette.muted,
+                  color: AdminLux.muted,
                 ),
               ),
               const SizedBox(height: 16),
@@ -1111,7 +1110,7 @@ extension _UploadActions on _UploadImagePageState {
                   onPressed: () =>
                       Navigator.pop(sheetContext, _AfterPublish.queue),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.gold,
+                    backgroundColor: AdminLux.gold,
                     foregroundColor: AppColors.bgDark,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(13),
@@ -1138,8 +1137,8 @@ extension _UploadActions on _UploadImagePageState {
                         onPressed: () =>
                             Navigator.pop(sheetContext, _AfterPublish.more),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppPalette.text,
-                          side: BorderSide(color: AppPalette.line),
+                          foregroundColor: AdminLux.text,
+                          side: BorderSide(color: AdminLux.line),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),
                           ),
@@ -1163,7 +1162,7 @@ extension _UploadActions on _UploadImagePageState {
                         onPressed: () =>
                             Navigator.pop(sheetContext, _AfterPublish.done),
                         style: TextButton.styleFrom(
-                          foregroundColor: AppPalette.muted,
+                          foregroundColor: AdminLux.muted,
                         ),
                         child: const Text(
                           'تم',
@@ -1201,10 +1200,10 @@ extension _UploadActions on _UploadImagePageState {
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: AppPalette.panel,
+          backgroundColor: AdminLux.panel,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: AppPalette.line),
+            side: BorderSide(color: AdminLux.line),
           ),
           title: Text(
             title,
@@ -1212,7 +1211,7 @@ extension _UploadActions on _UploadImagePageState {
               fontFamily: 'Cairo',
               fontSize: 15,
               fontWeight: FontWeight.w900,
-              color: AppPalette.text,
+              color: AdminLux.text,
             ),
           ),
           content: Text(
@@ -1221,7 +1220,7 @@ extension _UploadActions on _UploadImagePageState {
               fontFamily: 'Cairo',
               fontSize: 12,
               height: 1.6,
-              color: AppPalette.muted,
+              color: AdminLux.muted,
             ),
           ),
           actions: [
@@ -1229,16 +1228,13 @@ extension _UploadActions on _UploadImagePageState {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: Text(
                 'رجوع',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  color: AppPalette.muted,
-                ),
+                style: TextStyle(fontFamily: 'Cairo', color: AdminLux.muted),
               ),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: FilledButton.styleFrom(
-                backgroundColor: danger ? AppPalette.red : AppPalette.gold,
+                backgroundColor: danger ? AdminLux.red : AdminLux.gold,
                 foregroundColor: danger ? Colors.white : AppColors.bgDark,
               ),
               child: Text(
@@ -1269,7 +1265,8 @@ extension _UploadActions on _UploadImagePageState {
 
     final shouldExit = await _confirmDialog(
       title: 'الخروج من الصفحة؟',
-      message: 'الصور المختارة (${_selectedImages.length}) هتتمسح من الاختيارات '
+      message:
+          'الصور المختارة (${_selectedImages.length}) هتتمسح من الاختيارات '
           'الحالية.',
       confirmLabel: 'خروج',
       danger: true,

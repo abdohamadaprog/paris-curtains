@@ -7,7 +7,8 @@
 //  • حلقات كبس: قطيفة ثقيل = عرض × 2.5 • كتان خفيف = عرض × 2
 //  • حوامل تراك الويفي: حتى 1م = 2 كابولي • حتى 2.5م = 3 كوابيل • أكبر = +1 لكل متر
 //  • كابولي مواسير الكبس: أقل من أو = 3م = 2 كابولي • أكبر من 3م = 3 كوابيل
-//  • أفيز البلكونة: لكل ضلع أقل من 3م = 2 أفيز • أكبر من أو = 3م = 3 أفيز
+//  • أفيز البلكونة: حسب طول الضلع/القطعة — <3م: 2، 3م إلى <5م: 3، 5م-6م: 4
+//    (أقصى قطعة ماسورة 6م، والأطول يتقسم لقطع متساوية ويُحسب لكل قطعة)
 //  • شريط وتجهيز الويفي: على قماش الويفي (التقيل في العادي، والطبقتين في الدابل)
 //  • شريط تجميع الكسرات: على الكتان الخلفي فقط في الويفي العادي
 //  • الكوبشة: بند يدوي بعدد الشبابيك اللي فيها طبقة خلفية (في كل الأنظمة)
@@ -19,6 +20,8 @@
 //  • كبس بنسبة 2 للطبقتين (تقيل وخفيف) بدل 2.5 / 2.
 //  • البلاك أوت دايماً × 1 (أو نسبة مخصصة) ومقرّب لأعلى لكل شباك.
 //  الاستثناءات بتتحفظ مع المقاس في heavy_ratio / light_ratio / blackout_ratio.
+
+import '../measurements/balcony_avez.dart';
 
 /// تقريب لأعلى لأقرب متر كامل بعد تنظيف أخطاء الفاصلة العشرية
 int ceilMeters(dynamic v) {
@@ -743,17 +746,8 @@ ApartmentInvoice calculateApartmentInvoice({
       ),
     );
   }
-  accLines.add(
-    InvoiceLine(
-      key: 'transport',
-      label: 'موصلات ونقل',
-      unit: 'مرة',
-      qty: 1,
-      unitPrice: prices['transport'] ?? 0,
-      note: 'حسب الاتفاق',
-      manual: true,
-    ),
-  );
+  // «موصلات ونقل» مش بند تلقائي — بيظهر بس لو المستخدم ضافه بـ «إضافة بند».
+  // (مفيش تغيير في أي سعر أو معادلة، بس البند نفسه ما بيتبعتش من محرك الحساب.)
 
   return ApartmentInvoice(fabricLines: fabricLines, accessoryLines: accLines);
 }
@@ -778,14 +772,10 @@ BalconyInvoice calculateBalconyInvoice({
     if (b.avezCount > 0) {
       totalAvez += b.avezCount;
     } else if (b.parts.isNotEmpty) {
-      // قاعدة الأفيز لكل ضلع: أقل من 3م = 2 أفيز • أكبر من أو يساوي 3م = 3 أفيز
-      for (final p in b.parts) {
-        if (p > 0) {
-          totalAvez += (p >= 3.0 ? 3 : 2);
-        }
-      }
+      // قاعدة الأفيز: <3م=2، 3-<5م=3، 5-6م=4 مع تقسيم الضلع >6م لقطع متساوية
+      totalAvez += autoAvezForSides(b.parts.where((p) => p > 0).toList());
     } else {
-      totalAvez += (b.width >= 3.0 ? 3 : 2);
+      totalAvez += autoAvezForSides([b.width]);
     }
   }
 
@@ -864,7 +854,7 @@ BalconyInvoice calculateBalconyInvoice({
         unit: 'قطعة',
         qty: totalAvez.toDouble(),
         unitPrice: prices['balc_avez'] ?? 20,
-        note: 'أقل من 3م: 2 • أكبر: 3',
+        note: '<3م: 2 • 3-<5م: 3 • 5-6م: 4 (تقسيم >6م)',
       ),
     );
   }

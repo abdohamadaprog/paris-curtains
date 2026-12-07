@@ -40,11 +40,8 @@ extension _MeasurementEditorLauncher on _ParisClientMeasurementsPageState {
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 280),
         reverseTransitionDuration: const Duration(milliseconds: 220),
-        pageBuilder: (_, _, _) => _ItemEditorPage(
-          host: this,
-          balcony: balcony,
-          initialIndex: index,
-        ),
+        pageBuilder: (_, _, _) =>
+            _ItemEditorPage(host: this, balcony: balcony, initialIndex: index),
         transitionsBuilder: (_, anim, _, child) {
           final curved = CurvedAnimation(
             parent: anim,
@@ -95,6 +92,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
   int _mode = 0; // 0 = المقاسات، 1 = التفصيل (للشقة فقط)
   int _dir = 1; // اتجاه حركة التنقل
   double _step = _lastEditorStep;
+  bool _quickOpen = false; // إعدادات سريعة جوّه شاشة المقاسات نفسها
 
   double? _pressed;
   Timer? _delay;
@@ -102,10 +100,25 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
   Timer? _sync;
   int _ticks = 0;
 
-  int get _count => _balcony ? host._balconies.length : host._measurements.length;
+  int get _count =>
+      _balcony ? host._balconies.length : host._measurements.length;
   _Measurement get _m => host._measurements[_i];
   _Balcony get _b => host._balconies[_i];
   int get _id => _balcony ? _b.id : _m.id;
+
+  String _bSideLabel(int index, int total) {
+    if (total == 1) return 'الواجهة';
+    if (total == 2) return index == 0 ? 'الواجهة' : 'الجانب';
+    if (total == 3) {
+      const l = ['الواجهة', 'اليمين', 'الشمال'];
+      return l[index];
+    }
+    if (total == 4) {
+      const l = ['الواجهة', 'اليمين', 'الشمال', 'الخلفي'];
+      return l[index];
+    }
+    return 'ضلع ${_toArabic(index + 1)}';
+  }
 
   List<_EditField> _fields() {
     if (!_balcony) {
@@ -113,11 +126,10 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
       return [_EditField('العرض', m.width), _EditField('الارتفاع', m.height)];
     }
     final b = _b;
-    final n = b.sidesCount.clamp(1, 4).toInt();
-    final labels = ['الواجهة', n == 2 ? 'الجانب' : 'اليمين', 'الشمال', 'الخلفي'];
-    final ctrls = [b.side1, b.side2, b.side3, b.side4];
+    final n = b.sidesCount.clamp(1, 12).toInt();
     return [
-      for (var k = 0; k < n; k++) _EditField(labels[k], ctrls[k], side: k + 1),
+      for (var k = 0; k < n && k < b.sideCtrls.length; k++)
+        _EditField(_bSideLabel(k, n), b.sideCtrls[k], side: k + 1),
       _EditField('الارتفاع', b.height),
     ];
   }
@@ -160,6 +172,9 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
       if (host.mounted) host._rebuild(() {});
     });
   }
+
+  /// Extension التصميم الجديد محتاج يعمل rebuild من غير ما يلمس setState المحمي.
+  void _freshSetState(VoidCallback fn) => setState(fn);
 
   void _select(int k) {
     final fields = _fields();
@@ -248,6 +263,14 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
     _changed();
   }
 
+  /// مسح الحقل المختار في لمسة واحدة (بدل الضغط على مسح كذا مرة).
+  void _clearField() {
+    final c = _fields()[_fi].c;
+    c.text = '0';
+    _fresh = true;
+    _changed();
+  }
+
   void _bump(double d) {
     final c = _fields()[_fi].c;
     final cur = _Measurement.toDouble(c.text);
@@ -283,13 +306,12 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
 
   void _setSides(int n) {
     final b = _b;
-    b.sidesCount = n;
-    final ctrls = [b.side1, b.side2, b.side3, b.side4];
-    // الضلع الجديد بيبدأ بصفر ويتحدد علطول عشان تكتب مقاسه
-    for (var k = 0; k < n; k++) {
-      if (ctrls[k].text.trim().isEmpty) ctrls[k].text = '0.00';
+    final target = n.clamp(1, 12).toInt();
+    b.sidesCount = target;
+    for (var k = 0; k < b.sideCtrls.length; k++) {
+      if (b.sideCtrls[k].text.trim().isEmpty) b.sideCtrls[k].text = '0.00';
     }
-    _f = (n - 1).clamp(0, 3).toInt();
+    _f = (target - 1).clamp(0, target).toInt();
     _fresh = true;
     _changed();
   }
@@ -331,6 +353,9 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
   @override
   Widget build(BuildContext context) {
     if (_count == 0 || _i >= _count) return const Scaffold(body: SizedBox());
+    // المقاس العادي له تصميمه الجديد في measurement_editor_fresh.dart.
+    // البلكونة تفضل على المحرر القديم عشان الرسمة والضلوع ما تتغيرش.
+    if (!_balcony) return _freshBuild();
     return Directionality(
       textDirection: TextDirection.rtl,
       child: PopScope(
@@ -347,7 +372,9 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                 _header(),
                 if (!_balcony) _modeTabs(),
                 Expanded(
-                  child: _mode == 0 || _balcony ? _dimsLayout() : _optionsLayout(),
+                  child: _mode == 0 || _balcony
+                      ? _dimsLayout()
+                      : _optionsLayout(),
                 ),
               ],
             ),
@@ -413,7 +440,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
               const SizedBox(width: 2),
               PopupMenuButton<String>(
                 tooltip: 'خيارات',
-                icon: Icon(Icons.more_vert_rounded, color: AppPalette.text),
+                icon: Icon(Icons.more_vert_rounded, color: _text),
                 color: _panel,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -471,7 +498,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                         Text(
                           ' / ${_toArabic(_count)}',
                           style: TextStyle(
-                            color: AppPalette.text.withValues(alpha: 0.7),
+                            color: _text.withValues(alpha: 0.7),
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
@@ -510,7 +537,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
           child: SizedBox(
             width: 40,
             height: 40,
-            child: Icon(icon, color: AppPalette.text, size: 21),
+            child: Icon(icon, color: _text, size: 21),
           ),
         ),
       ),
@@ -609,49 +636,59 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
           if (_balcony) ...[
             _sidesSeg(),
             const SizedBox(height: 8),
-            host._buildLiveBalconySketch(
-              _b,
-              selectedSide: _fields()[_fi].side,
-            ),
+            host._buildLiveBalconySketch(_b, selectedSide: _fields()[_fi].side),
             const SizedBox(height: 8),
           ],
           _fieldCards(),
+          if (!_balcony) ...[
+            const SizedBox(height: 6),
+            _inputHint(),
+            const SizedBox(height: 6),
+            _quickBar(),
+          ],
         ],
       ),
     );
 
     return Column(
       children: [
-        GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v < -250) {
-              _goItem(1);
-            } else if (v > 250) {
-              _goItem(-1);
-            }
-          },
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            transitionBuilder: (child, anim) => FadeTransition(
-              opacity: anim,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: Offset(-0.12 * _dir, 0),
-                  end: Offset.zero,
-                ).animate(anim),
-                child: child,
+        // الجزء ده بيتحرك لو الإعدادات السريعة انفتحت، عشان ما يدفعش لوحة الأرقام.
+        Flexible(
+          flex: 3,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: (d) {
+              final v = d.primaryVelocity ?? 0;
+              if (v < -250) {
+                _goItem(1);
+              } else if (v > 250) {
+                _goItem(-1);
+              }
+            },
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: Offset(-0.12 * _dir, 0),
+                    end: Offset.zero,
+                  ).animate(anim),
+                  child: child,
+                ),
               ),
-            ),
-            child: KeyedSubtree(
-              key: ValueKey('top-$_balcony-$_id'),
-              child: top,
+              child: KeyedSubtree(
+                key: ValueKey('top-$_balcony-$_id'),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: top,
+                ),
+              ),
             ),
           ),
         ),
         const SizedBox(height: 10),
-        Expanded(child: _keypadArea()),
+        Expanded(flex: 2, child: _keypadArea()),
       ],
     );
   }
@@ -660,8 +697,14 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
     if (_balcony) {
       final b = _b;
       return _editorStats([
-        MapEntry('إجمالي المقاس', '${_toArabic(b.totalWidth.toStringAsFixed(2))} م'),
-        MapEntry('قماش (× ١.٥)', '${_toArabic(b.fabricMeters.toStringAsFixed(2))} م'),
+        MapEntry(
+          'إجمالي المقاس',
+          '${_toArabic(b.totalWidth.toStringAsFixed(2))} م',
+        ),
+        MapEntry(
+          'قماش (× ١.٥)',
+          '${_toArabic(b.fabricMeters.toStringAsFixed(2))} م',
+        ),
         MapEntry('إجمالي الأفيز', _toArabic(b.totalAvez)),
       ]);
     }
@@ -685,13 +728,13 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
         'العجل',
         m.method == _WorkMethod.press
             ? '—'
-            : (m.heavyEnabled
-                  ? c.heavyWheelsLabel
-                  : _toArabic(c.lightWheels)),
+            : (m.heavyEnabled ? c.heavyWheelsLabel : _toArabic(c.lightWheels)),
       ),
     ]);
   }
 
+  /// شريط «النتيجة» داخل المحرر. الأيقونة 3D نيون أخضر والبرواز بتاعها
+  /// أخضر مضيء (مش ذهبي ولا سماوي) عشان تبان مميزة عن باقي أيقونات الشاشة.
   Widget _editorStats(List<MapEntry<String, String>> stats) {
     return Container(
       width: double.infinity,
@@ -699,81 +742,171 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
       decoration: BoxDecoration(
         color: _panel,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _gold.withValues(alpha: 0.28)),
+        border: Border.all(color: AppPalette.mint.withValues(alpha: 0.48)),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.mint.withValues(alpha: 0.14),
+            blurRadius: 12,
+          ),
+        ],
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceAround,
-        spacing: 18,
-        runSpacing: 8,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final s in stats)
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  s.key,
-                  style: TextStyle(
-                    color: _muted,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
+          Row(
+            children: [
+              _goldFrame(
+                _greenIcon3D(Icons.bar_chart_rounded, size: 15, active: true),
+                active: true,
+                radius: 10,
+                color: AppPalette.mint,
+                padding: const EdgeInsets.all(5),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'النتيجة',
+                style: TextStyle(
+                  color: AppPalette.mint,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  s.value,
-                  style: TextStyle(
-                    color: AppPalette.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                  ),
+              ),
+              const Spacer(),
+              Text(
+                'بتتحدّث لحظيًا',
+                style: TextStyle(
+                  color: _muted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.spaceAround,
+            spacing: 18,
+            runSpacing: 8,
+            children: [
+              for (final s in stats)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      s.key,
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      s.value,
+                      style: TextStyle(
+                        color: _text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ],
       ),
     );
   }
 
   Widget _sidesSeg() {
-    final cur = _b.sidesCount.clamp(1, 4).toInt();
-    return Row(
-      children: [
-        Text(
-          'عدد الأضلاع',
-          style: TextStyle(
-            color: _muted,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
+    final cur = _b.sidesCount.clamp(1, 12).toInt();
+    Widget chip(int n, {bool add = false, bool remove = false}) {
+      final on = !add && !remove && n == cur;
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: add
+            ? (cur < 8 ? () => _setSides(cur + 1) : null)
+            : remove
+            ? (cur > 1 ? () => _setSides(cur - 1) : null)
+            : () => _setSides(n),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? _gold : _panel,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: on ? _gold : _line),
+          ),
+          child: IconTheme(
+            data: const IconThemeData(size: 16),
+            child: add
+                ? Icon(Icons.add, color: _gold)
+                : remove
+                ? Icon(Icons.remove, color: _muted)
+                : Text(
+                    _toArabic(n),
+                    style: TextStyle(
+                      color: on ? _bg : _text,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 14,
+                    ),
+                  ),
           ),
         ),
-        const SizedBox(width: 10),
-        for (var n = 1; n <= 4; n++) ...[
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => _setSides(n),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: n == cur ? _gold : _panel,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: n == cur ? _gold : _line),
-                ),
-                child: Text(
-                  _toArabic(n),
-                  style: TextStyle(
-                    color: n == cur ? _bg : AppPalette.text,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 15,
-                  ),
-                ),
+      );
+    }
+
+    final maxChip = cur < 5 ? 5 : cur;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'عدد الأضلاع',
+              style: TextStyle(
+                color: _muted,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ),
-          if (n < 4) const SizedBox(width: 6),
-        ],
+            const Spacer(),
+            TextButton.icon(
+              onPressed: () async {
+                await host._openBalconyDraw(_b);
+                if (mounted) {
+                  _f = (_b.sidesCount - 1).clamp(0, _b.sidesCount).toInt();
+                  _fresh = true;
+                  setState(() {});
+                }
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: AppPalette.cyan,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Icon(Icons.gesture_rounded, size: 16),
+              label: const Text(
+                'رسم الشكل',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            chip(0, remove: true),
+            for (var n = 1; n <= maxChip; n++) chip(n),
+            chip(0, add: true),
+          ],
+        ),
       ],
     );
   }
@@ -802,10 +935,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
         decoration: BoxDecoration(
           color: on ? _gold.withValues(alpha: 0.16) : _panel,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: on ? _gold : _line,
-            width: on ? 2 : 1,
-          ),
+          border: Border.all(color: on ? _gold : _line, width: on ? 2 : 1),
         ),
         child: Column(
           children: [
@@ -826,7 +956,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
               child: Text(
                 _arNum(f.c.text),
                 style: TextStyle(
-                  color: on ? _gold : AppPalette.text,
+                  color: on ? _gold : _text,
                   fontSize: big ? 36 : 21,
                   fontWeight: FontWeight.w900,
                   height: 1.15,
@@ -835,10 +965,229 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
             ),
             if (!big && f.side > 0)
               Text(
-                val > 0 ? '${_toArabic(_calcAvez(val))} أفيز' : '—',
-                style: TextStyle(color: AppPalette.amber, fontSize: 11.5),
+                val > 0 ? '${_toArabic(layoutSide(val).avezCount)} أفيز' : '—',
+                style: TextStyle(color: _navyLight, fontSize: 11.5),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // --------------------------------------------------- تسهيل الاستخدام
+
+  Widget _inputHint() {
+    final f = _fields()[_fi];
+    return Row(
+      children: [
+        Icon(Icons.touch_app_rounded, size: 14, color: _gold),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            'الحقل المختار: ${f.label} — اكتب رقمه أو استخدم + / −. التغيير بيتحفظ لوحده.',
+            style: TextStyle(color: _muted, fontSize: 11.5),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String get _quickSummary {
+    final m = _m;
+    final parts = <String>[m.method.label, m.ceiling.label];
+    if (m.heavyEnabled) parts.add('ثقيل');
+    if (m.hasLight) parts.add('خفيف');
+    if (m.blackoutEnabled) parts.add('بلاك أوت');
+    return parts.join(' • ');
+  }
+
+  Widget _quickBar() {
+    final m = _m;
+    return Container(
+      decoration: BoxDecoration(
+        color: _panel,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _quickOpen = !_quickOpen),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              child: Row(
+                children: [
+                  Icon(Icons.tune_rounded, size: 17, color: _gold),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'إعدادات سريعة',
+                          style: TextStyle(
+                            color: _text,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          _quickSummary,
+                          style: TextStyle(color: _muted, fontSize: 10.5),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _quickOpen
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: _muted,
+                    size: 18,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_quickOpen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(11, 0, 11, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'الطريقة',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: [
+                      for (final v in _WorkMethod.values)
+                        _quickChip(
+                          label: v.label,
+                          on: m.method == v,
+                          onTap: () {
+                            m.method = v;
+                            _changed();
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    'السقف',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: [
+                      for (final v in _CeilingType.values)
+                        _quickChip(
+                          label: v.label,
+                          on: m.ceiling == v,
+                          onTap: () {
+                            m.ceiling = v;
+                            _changed();
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    'الطبقات',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: [
+                      _quickChip(
+                        label: 'ثقيل',
+                        on: m.heavyEnabled,
+                        color: _navyLight,
+                        onTap: () {
+                          m.heavyEnabled = !m.heavyEnabled;
+                          _changed();
+                        },
+                      ),
+                      _quickChip(
+                        label: 'خفيف',
+                        on: m.hasLight,
+                        color: AppPalette.skyLight,
+                        onTap: () {
+                          m.lightLayers = m.hasLight ? 0 : 1;
+                          if (m.lightLayers > 0 && m.lightSides < 1) {
+                            m.lightSides = 2;
+                          }
+                          _changed();
+                        },
+                      ),
+                      _quickChip(
+                        label: 'بلاك أوت',
+                        on: m.blackoutEnabled,
+                        color: AppPalette.violet,
+                        onTap: () {
+                          m.blackoutEnabled = !m.blackoutEnabled;
+                          _changed();
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quickChip({
+    required String label,
+    required bool on,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final c = color ?? _gold;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: on ? c.withValues(alpha: 0.18) : _bg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: on ? c : _line),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: on ? c : _muted,
+            fontSize: 11.5,
+            fontWeight: on ? FontWeight.w900 : FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -856,7 +1205,9 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, cons) {
-                final keyH = ((cons.maxHeight - 24) / 4).clamp(24.0, 62.0).toDouble();
+                final keyH = ((cons.maxHeight - 24) / 4)
+                    .clamp(24.0, 62.0)
+                    .toDouble();
                 Widget row(List<String> keys) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
@@ -889,7 +1240,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                               const SizedBox(width: 8),
                               Expanded(child: _digitKey('0', keyH)),
                               const SizedBox(width: 8),
-                              Expanded(child: _digitKey('00', keyH)),
+                              Expanded(child: _clearKey(keyH)),
                             ],
                           ),
                         ],
@@ -976,10 +1327,34 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
         child: Text(
           shown,
           style: TextStyle(
-            color: AppPalette.text,
+            color: _text,
             fontSize: 23,
             fontWeight: FontWeight.w800,
           ),
+        ),
+      ),
+    );
+  }
+
+  /// مفتاح مسح سريع بدل زر «00» اللي كان بيضيع مساحة ومفيش منه داعي.
+  Widget _clearKey(double h) {
+    return SizedBox(
+      height: h,
+      child: _padKey(
+        onTap: _clearField,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.close_rounded, size: 16, color: _gold),
+            Text(
+              'مسح',
+              style: TextStyle(
+                color: _text,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1039,7 +1414,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                       child: Text(
                         _arNum(_steps[s].toStringAsFixed(2)),
                         style: TextStyle(
-                          color: _step == _steps[s] ? _bg : AppPalette.text,
+                          color: _step == _steps[s] ? _bg : _text,
                           fontWeight: FontWeight.w800,
                           fontSize: 13.5,
                         ),
@@ -1154,7 +1529,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
               ? '${_toArabic(item.velvetSides)} جنب • الطبقة الأساسية'
               : 'متوقفة — بدون قماش ثقيل',
           icon: Icons.blinds_rounded,
-          color: AppPalette.amber,
+          color: _navyLight,
           enabled: item.heavyEnabled,
           onToggle: () {
             item.heavyEnabled = !item.heavyEnabled;
@@ -1175,7 +1550,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                 _statTile(
                   label: 'عرض الطبقة',
                   value: '${_fmtAr(item.heavyWidth)} م',
-                  color: AppPalette.amber,
+                  color: _navyLight,
                   isOverride: item.heavyWidthOverride != null,
                   onTap: () => _editExceptionNumber(
                     title: 'عرض الطبقة الثقيلة (متر)',
@@ -1193,7 +1568,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                 _statTile(
                   label: 'نسبة التجميع',
                   value: '× ${_ratioText(item.heavyRatio)}',
-                  color: AppPalette.amber,
+                  color: _navyLight,
                   isOverride: item.heavyRatioOverride != null,
                   onTap: () => _editExceptionNumber(
                     title: 'نسبة تجميع الثقيل',
@@ -1211,7 +1586,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
             ),
             const SizedBox(height: 8),
             _resultBar(
-              color: AppPalette.amber,
+              color: _navyLight,
               width: item.heavyWidth,
               ratioText: _ratioText(item.heavyRatio),
               meters: calc.heavyMeters,
@@ -1376,7 +1751,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
               'قماش العجل ${_fmtAr(calc.wheelsFabricMeters)} م (العجل × ٠٫١٤٨)',
               style: TextStyle(
                 fontSize: 11.5,
-                color: AppPalette.amber,
+                color: _navyLight,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1452,7 +1827,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
           Text(
             title,
             style: TextStyle(
-              color: AppPalette.text,
+              color: _text,
               fontSize: 14.5,
               fontWeight: FontWeight.w900,
             ),
@@ -1592,11 +1967,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                     color: (enabled ? color : _muted).withValues(alpha: 0.13),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 19,
-                    color: enabled ? color : _muted,
-                  ),
+                  child: Icon(icon, size: 19, color: enabled ? color : _muted),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1607,7 +1978,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                       Text(
                         title,
                         style: TextStyle(
-                          color: enabled ? AppPalette.text : _muted,
+                          color: enabled ? _text : _muted,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w900,
                         ),
@@ -1628,9 +1999,8 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                     onChanged: (_) => onToggle(),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     thumbColor: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.selected)
-                          ? color
-                          : null,
+                      (states) =>
+                          states.contains(WidgetState.selected) ? color : null,
                     ),
                     trackColor: WidgetStateProperty.resolveWith(
                       (states) => states.contains(WidgetState.selected)
@@ -1680,9 +2050,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
               duration: const Duration(milliseconds: 150),
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
               decoration: BoxDecoration(
-                color: value == n
-                    ? _gold.withValues(alpha: 0.16)
-                    : _bg,
+                color: value == n ? _gold.withValues(alpha: 0.16) : _bg,
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(color: value == n ? _gold : _line),
               ),
@@ -1761,7 +2129,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                       child: Text(
                         value,
                         style: TextStyle(
-                          color: isOverride ? color : AppPalette.text,
+                          color: isOverride ? color : _text,
                           fontSize: 15.5,
                           fontWeight: FontWeight.w900,
                         ),
@@ -1805,7 +2173,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
             child: Text(
               '${_fmtAr(width)} م × $ratioText = ${_fmtAr(meters)} م قماش',
               style: TextStyle(
-                color: AppPalette.text.withValues(alpha: 0.88),
+                color: _text.withValues(alpha: 0.88),
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
@@ -1901,7 +2269,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
         title: Text(
           title,
           style: TextStyle(
-            color: AppPalette.text,
+            color: _text,
             fontSize: 16,
             fontWeight: FontWeight.w800,
           ),
@@ -1911,7 +2279,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: TextStyle(
-            color: AppPalette.text,
+            color: _text,
             fontSize: 22,
             fontWeight: FontWeight.w900,
           ),
@@ -1920,8 +2288,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
             helperText: 'من $min إلى $max',
             helperStyle: TextStyle(color: _muted, fontSize: 11.5),
           ),
-          onSubmitted: (t) =>
-              Navigator.pop(ctx, _Measurement.toDouble(t)),
+          onSubmitted: (t) => Navigator.pop(ctx, _Measurement.toDouble(t)),
         ),
         actions: [
           TextButton(
@@ -1943,8 +2310,9 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
 
   Widget _wheelsControl(_Measurement item, dynamic calc) {
     final manual = item.manualWheels;
-    final autoWheels =
-        item.heavyEnabled ? (calc.heavyWheels as int) : (calc.lightWheels as int);
+    final autoWheels = item.heavyEnabled
+        ? (calc.heavyWheels as int)
+        : (calc.lightWheels as int);
     final autoLabel = item.heavyEnabled
         ? calc.heavyWheelsLabel as String
         : _toArabic(calc.lightWheels as int);
@@ -1995,7 +2363,7 @@ class _ItemEditorPageState extends State<_ItemEditorPage> {
                 Text(
                   manual != null ? _toArabic(manual) : autoLabel,
                   style: TextStyle(
-                    color: manual != null ? _gold : AppPalette.text,
+                    color: manual != null ? _gold : _text,
                     fontSize: 22,
                     height: 1.1,
                     fontWeight: FontWeight.w900,

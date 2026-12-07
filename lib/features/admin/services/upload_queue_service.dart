@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -180,6 +180,12 @@ class UploadQueueService extends ChangeNotifier {
     unawaited(_processPending());
   }
 
+  Future<void> clearCompleted() async {
+    await _ready;
+    _items.removeWhere((e) => e.status == UploadItemStatus.success);
+    _notify();
+  }
+
   Future<void> _processPending() async {
     if (_running) return;
 
@@ -209,13 +215,20 @@ class UploadQueueService extends ChangeNotifier {
               '[UPLOAD DEBUG] ${item.filename} | المرحلة: $currentStage',
             );
 
-            final Uint8List bytes = await item.file.readAsBytes().timeout(
+            Uint8List bytes = await item.file.readAsBytes().timeout(
               const Duration(minutes: 3),
             );
 
             debugPrint(
               '[UPLOAD DEBUG] ${item.filename} | '
               'تمت قراءة الصورة بنجاح | الحجم: ${bytes.length} bytes',
+            );
+
+            bytes = await _optimizeForUpload(bytes, item.filename);
+
+            debugPrint(
+              '[UPLOAD DEBUG] ${item.filename} | '
+              'حجم الصورة بعد التحسين: ${bytes.length} bytes',
             );
 
             currentStage = 'رفع الصورة إلى Cloudinary';
@@ -360,7 +373,9 @@ class UploadQueueService extends ChangeNotifier {
     if (kIsWeb) return source;
     try {
       final base = await getApplicationSupportDirectory();
-      final dir = Directory('${base.path}${Platform.pathSeparator}upload_queue');
+      final dir = Directory(
+        '${base.path}${Platform.pathSeparator}upload_queue',
+      );
       if (!await dir.exists()) await dir.create(recursive: true);
 
       final safeName = source.name.replaceAll(RegExp(r'[^\w.\-]'), '_');
@@ -387,6 +402,55 @@ class UploadQueueService extends ChangeNotifier {
   static String _extension(String filename) {
     final dot = filename.lastIndexOf('.');
     return dot < 0 ? '' : filename.substring(dot + 1).toLowerCase();
+  }
+
+  Future<Uint8List> _optimizeForUpload(Uint8List bytes, String filename) async {
+    // Skip tiny files - already small enough.
+    if (bytes.lengthInBytes < 350 * 1024) return bytes;
+
+    final lower = filename.toLowerCase();
+    final isPng = lower.endsWith('.png');
+    final isWebp = lower.endsWith('.webp');
+    final isGif = lower.endsWith('.gif');
+
+    // GIF can be animated; compression may break it. Keep original.
+    if (isGif) return bytes;
+
+    try {
+      final format = isPng
+          ? CompressFormat.png
+          : isWebp
+          ? CompressFormat.webp
+          : CompressFormat.jpeg;
+      final quality = isPng ? 90 : 82;
+
+      final compressed = await FlutterImageCompress.compressWithList(
+        bytes,
+        minWidth: 1920,
+        minHeight: 1920,
+        quality: quality,
+        format: format,
+        keepExif: false,
+      );
+
+      if (compressed.isEmpty) return bytes;
+
+      final smaller = compressed.lengthInBytes < bytes.lengthInBytes;
+      final muchSmaller =
+          compressed.lengthInBytes < (bytes.lengthInBytes * 0.95);
+      final veryLargeOriginal = bytes.lengthInBytes > 2 * 1024 * 1024;
+      if (smaller && (muchSmaller || veryLargeOriginal)) {
+        debugPrint(
+          '[UPLOAD DEBUG] $filename | compressed '
+          '${bytes.lengthInBytes} -> ${compressed.lengthInBytes} bytes',
+        );
+        return Uint8List.fromList(compressed);
+      }
+    } catch (e) {
+      debugPrint('[UPLOAD DEBUG] $filename | compression skipped: $e');
+    }
+
+    return bytes;
   }
 
   static String _friendlyError(Object error, {required String stage}) {

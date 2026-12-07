@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../theme/admin_lux.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/theme/app_palette.dart';
 
 /// نافذة صغيرة لإضافة اسم جديد (قماش أو نوع إكسسوار) من غير ما تسيب الشاشة.
 ///
@@ -23,7 +23,10 @@ Future<String?> showAddOptionDialog(
       return StatefulBuilder(
         builder: (context, setDialogState) {
           void submit() {
-            final value = controller.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+            final value = controller.text.trim().replaceAll(
+              RegExp(r'\s+'),
+              ' ',
+            );
             if (value.isEmpty) {
               setDialogState(() => error = 'اكتب الاسم الأول');
               return;
@@ -42,10 +45,10 @@ Future<String?> showAddOptionDialog(
           return Directionality(
             textDirection: TextDirection.rtl,
             child: AlertDialog(
-              backgroundColor: AppPalette.panel,
+              backgroundColor: AdminLux.panel,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: AppPalette.line),
+                side: BorderSide(color: AdminLux.line),
               ),
               title: Row(
                 children: [
@@ -70,7 +73,7 @@ Future<String?> showAddOptionDialog(
                         fontFamily: 'Cairo',
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
-                        color: AppPalette.text,
+                        color: AdminLux.text,
                       ),
                     ),
                   ),
@@ -86,7 +89,7 @@ Future<String?> showAddOptionDialog(
                       fontFamily: 'Cairo',
                       fontSize: 11,
                       height: 1.6,
-                      color: AppPalette.muted,
+                      color: AdminLux.muted,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -98,14 +101,14 @@ Future<String?> showAddOptionDialog(
                       fontFamily: 'Cairo',
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppPalette.text,
+                      color: AdminLux.text,
                     ),
                     decoration: InputDecoration(
                       hintText: hint,
                       hintStyle: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 12,
-                        color: AppPalette.muted,
+                        color: AdminLux.muted,
                       ),
                       errorText: error,
                       errorStyle: const TextStyle(
@@ -113,22 +116,22 @@ Future<String?> showAddOptionDialog(
                         fontSize: 10,
                       ),
                       filled: true,
-                      fillColor: AppPalette.panel2,
+                      fillColor: AdminLux.panel2,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 13,
                         vertical: 12,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: AppPalette.line),
+                        borderSide: BorderSide(color: AdminLux.line),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: AppPalette.line),
+                        borderSide: BorderSide(color: AdminLux.line),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: AppPalette.gold),
+                        borderSide: BorderSide(color: AdminLux.gold),
                       ),
                     ),
                     onChanged: (_) {
@@ -145,14 +148,14 @@ Future<String?> showAddOptionDialog(
                     'إلغاء',
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      color: AppPalette.muted,
+                      color: AdminLux.muted,
                     ),
                   ),
                 ),
                 FilledButton.icon(
                   onPressed: submit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.gold,
+                    backgroundColor: AdminLux.gold,
                     foregroundColor: AppColors.bgDark,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(11),

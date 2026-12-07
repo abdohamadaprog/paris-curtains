@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../theme/admin_lux.dart';
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_palette.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
@@ -13,6 +13,7 @@ import '../../auth/admin_auth_service.dart';
 import '../../clients/invoice/price_settings_page.dart';
 import '../../../core/services/sync_status_service.dart';
 import '../../../core/utils/digits.dart';
+import '../../../core/utils/responsive.dart';
 import '../services/local_backup_service.dart';
 import '../../../core/widgets/sync_status_banner.dart';
 import 'backup_page.dart';
@@ -43,16 +44,16 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   final LocalAuthentication auth = LocalAuthentication();
 
   // نفس ألوان الفاتورة والمقاسات
-  static Color get _bg => AppPalette.bg;
-  static Color get _panel => AppPalette.panel;
-  static Color get _panel2 => AppPalette.panel2;
-  static Color get _line => AppPalette.line;
-  static Color get _gold => AppPalette.gold;
-  static Color get _sky => AppPalette.sky;
-  static Color get _violet => AppPalette.violet;
-  static Color get _green => AppPalette.green;
-  static Color get _white => AppPalette.text;
-  static Color get _muted => AppPalette.muted;
+  static Color get _bg => AdminLux.bg;
+  static Color get _panel => AdminLux.panel;
+  static Color get _panel2 => AdminLux.panel2;
+  static Color get _line => AdminLux.line;
+  static Color get _gold => AdminLux.gold;
+  static Color get _sky => AdminLux.sky;
+  static Color get _violet => AdminLux.violet;
+  static Color get _green => AdminLux.green;
+  static Color get _white => AdminLux.text;
+  static Color get _muted => AdminLux.muted;
 
   @override
   void initState() {
@@ -115,7 +116,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Future<void> _maybeRemindBackup() async {
     final last = await LocalBackupService.lastBackupAt();
     final stale =
-        last == null || DateTime.now().difference(last) > const Duration(days: 7);
+        last == null ||
+        DateTime.now().difference(last) > const Duration(days: 7);
     if (!stale || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -134,6 +136,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     );
   }
 
+  /// استثناء أوفلاين: لو نفس الأدمن متحقق منه ومحفّظ البصمة على الجهاز،
+  /// بنسمح بالدخول المحلي عشان يقدر يسجّل بيانات وتترفع لما النت يرجع.
   Future<void> _verifySession() async {
     final status = await AdminAuthService.check();
     if (!mounted) return;
@@ -141,6 +145,20 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       _maybeRemindBackup();
       return;
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final biometricEnabled = prefs.getBool('biometric_enabled') ?? false;
+      final biometricUid = prefs.getString('biometric_uid');
+      final verifiedUid = prefs.getString('verified_admin_uid');
+      if (biometricEnabled &&
+          biometricUid != null &&
+          biometricUid.isNotEmpty &&
+          biometricUid == verifiedUid) {
+        _maybeRemindBackup();
+        return;
+      }
+    } catch (_) {}
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => const LoginPage()),
     );
@@ -183,7 +201,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           foregroundColor: Colors.black,
           elevation: 0,
           highlightElevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           icon: const Icon(Icons.person_add_alt_1_rounded, size: 22),
           label: const Text(
             'عميل جديد',
@@ -191,155 +211,162 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           ),
         ),
       ),
-      body: SafeArea(
-        bottom: false,
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(child: _buildHero()),
-            const SliverToBoxAdapter(child: SyncStatusBanner()),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  _TodaySummary(
-                    loading: _stageCounts == null,
-                    appointments: _appointmentsToday,
-                    openJobs: _openJobs,
-                    onTapAppointments: () =>
-                        _navTo(const InstallationAgendaPage()),
-                    onTapOpenJobs: () => _navTo(const ClientsListPage()),
-                    onTapPending: _showPendingInfo,
-                  ),
-                  const SizedBox(height: 22),
-                  _sectionTitle('حالة الشغل', Icons.local_fire_department_rounded),
-                  const SizedBox(height: 12),
-                  _StageStrip(
-                    counts: _stageCounts,
-                    onTapStage: (stage) =>
-                        _navTo(ClientsListPage(initialStage: stage)),
-                  ),
-                  const SizedBox(height: 24),
-                  _sectionTitle('الوصول السريع', Icons.bolt_rounded),
-                  const SizedBox(height: 12),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 520 ? 4 : 2;
-                      final itemWidth =
-                          (constraints.maxWidth - (columns - 1) * 12) / columns;
-                      Widget tile(
-                        String title,
-                        String sub,
-                        IconData icon,
-                        Color color,
-                        Widget page,
-                      ) => SizedBox(
-                        width: itemWidth,
-                        child: _QuickAction(
-                          title: title,
-                          subtitle: sub,
-                          icon: icon,
-                          color: color,
-                          onTap: () => _navTo(page),
-                        ),
-                      );
-                      return Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          tile(
-                            'عميل جديد',
-                            'تسجيل مقاسات من أول خطوة',
-                            Icons.person_add_alt_1_rounded,
-                            _gold,
-                            const ClientsListPage(autoAdd: true),
+      body: Responsive.center(
+        SafeArea(
+          bottom: false,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(child: _buildHero()),
+              const SliverToBoxAdapter(child: SyncStatusBanner()),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _TodaySummary(
+                      loading: _stageCounts == null,
+                      appointments: _appointmentsToday,
+                      openJobs: _openJobs,
+                      onTapAppointments: () =>
+                          _navTo(const InstallationAgendaPage()),
+                      onTapOpenJobs: () => _navTo(const ClientsListPage()),
+                      onTapPending: _showPendingInfo,
+                    ),
+                    const SizedBox(height: 22),
+                    _sectionTitle(
+                      'حالة الشغل',
+                      Icons.local_fire_department_rounded,
+                    ),
+                    const SizedBox(height: 12),
+                    _StageStrip(
+                      counts: _stageCounts,
+                      onTapStage: (stage) =>
+                          _navTo(ClientsListPage(initialStage: stage)),
+                    ),
+                    const SizedBox(height: 24),
+                    _sectionTitle('الوصول السريع', Icons.bolt_rounded),
+                    const SizedBox(height: 12),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columns = constraints.maxWidth >= 520 ? 4 : 2;
+                        final itemWidth =
+                            (constraints.maxWidth - (columns - 1) * 12) /
+                            columns;
+                        Widget tile(
+                          String title,
+                          String sub,
+                          IconData icon,
+                          Color color,
+                          Widget page,
+                        ) => SizedBox(
+                          width: itemWidth,
+                          child: _QuickAction(
+                            title: title,
+                            subtitle: sub,
+                            icon: icon,
+                            color: color,
+                            onTap: () => _navTo(page),
                           ),
-                          tile(
-                            'العملاء',
-                            'المقاسات والفواتير',
-                            Icons.groups_rounded,
-                            _sky,
-                            const ClientsListPage(),
-                          ),
-                          tile(
-                            'الأجندة',
-                            'مواعيد التركيب',
-                            Icons.event_available_rounded,
-                            _violet,
-                            const InstallationAgendaPage(),
-                          ),
-                          if (AdminAuthService.effectiveRole.canSeeAnalytics)
+                        );
+                        return Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
                             tile(
-                              'التقارير',
-                              'أرقام الشغل',
-                              Icons.insights_rounded,
-                              _green,
-                              const AdminAnalyticsPage(),
+                              'عميل جديد',
+                              'تسجيل مقاسات من أول خطوة',
+                              Icons.person_add_alt_1_rounded,
+                              _gold,
+                              const ClientsListPage(autoAdd: true),
                             ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 26),
-                  _sectionTitle('إدارة', Icons.settings_rounded),
-                  const SizedBox(height: 12),
-                  _buildGroup([
-                    _GroupRow(
-                      title: 'الفريق والصلاحيات',
-                      subtitle: 'إضافة أدمن بإيميله وتحديد دوره',
-                      icon: Icons.admin_panel_settings_rounded,
-                      color: _violet,
-                      onTap: () => _navTo(const AdminTeamPage()),
+                            tile(
+                              'العملاء',
+                              'المقاسات والفواتير',
+                              Icons.groups_rounded,
+                              _sky,
+                              const ClientsListPage(),
+                            ),
+                            tile(
+                              'الأجندة',
+                              'مواعيد التركيب',
+                              Icons.event_available_rounded,
+                              _violet,
+                              const InstallationAgendaPage(),
+                            ),
+                            if (AdminAuthService.effectiveRole.canSeeAnalytics)
+                              tile(
+                                'التقارير',
+                                'أرقام الشغل',
+                                Icons.insights_rounded,
+                                _green,
+                                const AdminAnalyticsPage(),
+                              ),
+                          ],
+                        );
+                      },
                     ),
-                    if (AdminAuthService.effectiveRole.canManageGallery)
+                    const SizedBox(height: 26),
+                    _sectionTitle('إدارة', Icons.settings_rounded),
+                    const SizedBox(height: 12),
+                    _buildGroup([
                       _GroupRow(
-                        title: 'المعرض والمحتوى',
-                        subtitle: 'رفع الصور والترتيب والسلايدر',
-                        icon: Icons.photo_library_rounded,
-                        color: _gold,
-                        onTap: () => _navTo(const GalleryHubPage()),
+                        title: 'الفريق والصلاحيات',
+                        subtitle: 'إضافة أدمن بإيميله وتحديد دوره',
+                        icon: Icons.admin_panel_settings_rounded,
+                        color: _violet,
+                        onTap: () => _navTo(const AdminTeamPage()),
                       ),
-                    if (AdminAuthService.effectiveRole.canManagePrices)
-                      _GroupRow(
-                        title: 'ثوابت الحساب',
-                        subtitle: 'أسعار الفواتير',
-                        icon: Icons.price_change_rounded,
-                        color: _sky,
-                        onTap: () => _navTo(const PriceSettingsPage()),
+                      if (AdminAuthService.effectiveRole.canManageGallery)
+                        _GroupRow(
+                          title: 'المعرض والمحتوى',
+                          subtitle: 'رفع الصور والترتيب والسلايدر',
+                          icon: Icons.photo_library_rounded,
+                          color: _gold,
+                          onTap: () => _navTo(const GalleryHubPage()),
+                        ),
+                      if (AdminAuthService.effectiveRole.canManagePrices)
+                        _GroupRow(
+                          title: 'ثوابت الحساب',
+                          subtitle: 'أسعار الفواتير',
+                          icon: Icons.price_change_rounded,
+                          color: _sky,
+                          onTap: () => _navTo(const PriceSettingsPage()),
+                        ),
+                      if (AdminAuthService.effectiveRole.canManageBackup) ...[
+                        _GroupRow(
+                          title: 'النسخ الاحتياطي والأرشيف',
+                          subtitle:
+                              'نسخة احتياطية يدوية واسترجاع العملاء المحذوفين',
+                          icon: Icons.cloud_done_rounded,
+                          color: _green,
+                          onTap: () => _navTo(const BackupPage()),
+                        ),
+                        _GroupRow(
+                          title: 'نسخة تليجرام',
+                          subtitle: 'صور المعرض والمقاسات والفواتير على قناتك',
+                          icon: Icons.send_rounded,
+                          color: _sky,
+                          onTap: () => _navTo(const TelegramBackupPage()),
+                        ),
+                      ],
+                    ]),
+                    const SizedBox(height: 18),
+                    Center(
+                      child: Text(
+                        'PARIS CURTAINS • ADMIN',
+                        style: TextStyle(
+                          color: AdminLux.muted,
+                          fontSize: 10,
+                          letterSpacing: 1.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    if (AdminAuthService.effectiveRole.canManageBackup) ...[
-                      _GroupRow(
-                        title: 'النسخ الاحتياطي والأرشيف',
-                        subtitle: 'نسخة احتياطية يدوية واسترجاع العملاء المحذوفين',
-                        icon: Icons.cloud_done_rounded,
-                        color: _green,
-                        onTap: () => _navTo(const BackupPage()),
-                      ),
-                      _GroupRow(
-                        title: 'نسخة تليجرام',
-                        subtitle: 'صور المعرض والمقاسات والفواتير على قناتك',
-                        icon: Icons.send_rounded,
-                        color: _sky,
-                        onTap: () => _navTo(const TelegramBackupPage()),
-                      ),
-                    ],
+                    ),
                   ]),
-                  const SizedBox(height: 18),
-                  const Center(
-                    child: Text(
-                      'PARIS CURTAINS • ADMIN',
-                      style: TextStyle(
-                        color: Color(0xFF64748B),
-                        fontSize: 10,
-                        letterSpacing: 1.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ]),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -501,10 +528,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             height: 1,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  _gold.withValues(alpha: 0.22),
-                  Colors.transparent,
-                ],
+                colors: [_gold.withValues(alpha: 0.22), Colors.transparent],
               ),
             ),
           ),
@@ -517,16 +541,37 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget _buildGroup(List<_GroupRow> rows) {
     return Container(
       decoration: BoxDecoration(
-        color: _panel,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _line),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(AdminLux.gold.withValues(alpha: 0.03), _panel),
+            _panel,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AdminLux.gold.withValues(alpha: 0.10)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: AdminLux.isDark ? 0.14 : 0.04,
+            ),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0)
-              Divider(color: _line, height: 1, indent: 66, endIndent: 14),
+              Divider(
+                color: _line.withValues(alpha: 0.7),
+                height: 1,
+                indent: 66,
+                endIndent: 14,
+              ),
             rows[i],
           ],
         ],

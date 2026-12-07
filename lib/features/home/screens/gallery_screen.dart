@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../core/widgets/curtain_category_icon.dart';
 import '../../../core/widgets/paris_footer.dart';
 import '../../admin/data/gallery_options.dart';
 import '../widgets/app_image_viewer.dart';
@@ -50,6 +51,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
   final PageController _bannerController = PageController();
   Timer? _bannerTimer;
   int _bannerIndex = 0;
+  bool _galleryTimedOut = false;
+  Timer? _galleryLoadTimer;
 
   /// عدد صور الصفحة الرئيسية — بيتظبط من لوحة الإدارة
   /// (Firestore: public_config/home → featured_count).
@@ -66,6 +69,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
   @override
   void initState() {
     super.initState();
+    // أوفلاين/مفيش كاش: ما نعلّقش على سكلتون لا نهائي.
+    _galleryLoadTimer = Timer(const Duration(seconds: 4), () {
+      if (!mounted || _galleryTimedOut) return;
+      setState(() => _galleryTimedOut = true);
+    });
     _promoSub = FirebaseFirestore.instance
         .collection('promo_images')
         .snapshots()
@@ -117,6 +125,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _promoSub?.cancel();
     _homeConfigSub?.cancel();
     _bannerTimer?.cancel();
+    _galleryLoadTimer?.cancel();
     _bannerController.dispose();
     super.dispose();
   }
@@ -220,7 +229,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
   List<_AccessoryGroup> _accessoryGroups(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
   ) {
-    final grouped = <String, List<QueryDocumentSnapshot<Map<String, dynamic>>>>{};
+    final grouped =
+        <String, List<QueryDocumentSnapshot<Map<String, dynamic>>>>{};
     for (final doc in docs) {
       final raw = (doc.data()['accessory_type'] ?? '').toString().trim();
       grouped.putIfAbsent(raw, () => []).add(doc);
@@ -267,9 +277,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   void _openFullGallery() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const FullGalleryPage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const FullGalleryPage()));
   }
 
   void _openAccessories([String? type]) {
@@ -543,10 +553,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                                icon: const Icon(
-                                  Icons.check_rounded,
-                                  size: 18,
-                                ),
+                                icon: const Icon(Icons.check_rounded, size: 18),
                                 label: Text(
                                   selection.isEmpty
                                       ? 'عرض الكل'
@@ -590,15 +597,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final label = !isActive
         ? 'القماش'
         : _fabricFilters.length == 1
-            ? _fabricFilters.first
-            : '${_fabricFilters.length} أقمشة';
+        ? _fabricFilters.first
+        : '${_fabricFilters.length} أقمشة';
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () =>
-            _openFabricSheet(heavy: heavy, light: light, total: total),
+        onTap: () => _openFabricSheet(heavy: heavy, light: light, total: total),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           height: 38,
@@ -665,12 +671,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
           return GalleryMessageView(
             icon: Icons.cloud_off_outlined,
             title: 'تعذر تحميل المعرض',
-            subtitle: 'راجع اتصال الإنترنت وصلاحيات Firebase.',
+            subtitle:
+                'لو مفيش نت، افتح التطبيق تاني لما الاتصال يرجع أو جرّب إعادة المحاولة. الصور المحفوظة هتظهر تلقائيًا.',
             onRetry: _reloadGallery,
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
+            !snapshot.hasData &&
+            !_galleryTimedOut) {
           return const HomeSkeleton();
         }
 
@@ -740,219 +748,230 @@ class _GalleryScreenState extends State<GalleryScreen> {
             key: PageStorageKey<String>(
               'home-$_selectedCategory-${_fabricFilters.join(',')}',
             ),
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          slivers: [
-            // 1. البانر الإعلاني (صغير — الصور هي البطل)
-            SliverToBoxAdapter(
-              child: PromoBanner(
-                images: _bannerImages,
-                index: _bannerIndex,
-                controller: _bannerController,
-                onPageChanged: (index) {
-                  setState(() => _bannerIndex = index);
-                },
-                onBrowse: _openFullGallery,
-              ),
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
             ),
+            slivers: [
+              // 1. البانر الإعلاني (صغير — الصور هي البطل)
+              SliverToBoxAdapter(
+                child: PromoBanner(
+                  images: _bannerImages,
+                  index: _bannerIndex,
+                  controller: _bannerController,
+                  onPageChanged: (index) {
+                    setState(() => _bannerIndex = index);
+                  },
+                  onBrowse: _openFullGallery,
+                ),
+              ),
 
-            // 2. شريط الأقسام (مع الإكسسوارات بشكل بارز فوق)
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(
-                      'اختار نوع الشغل',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                        color: AppPalette.text,
+              // 2. شريط الأقسام (مع الإكسسوارات بشكل بارز فوق)
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Text(
+                        'اختار نوع الشغل',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                          color: AppPalette.text,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      height: 46,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: _curtainCategories.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final category = _curtainCategories[index];
+                          final isAccessories = category == _accessoriesChip;
+                          return CategoryChip(
+                            label: _chipLabel(category),
+                            count:
+                                categoryCounts[category] ?? accessories.length,
+                            selected:
+                                !isAccessories && category == _selectedCategory,
+                            highlight: isAccessories,
+                            iconWidget: isAccessories
+                                ? null
+                                : CurtainCategoryIcon.forCategoryChip(
+                                    category,
+                                    color: category == _selectedCategory
+                                        ? AppPalette.goldLight
+                                        : AppPalette.gold,
+                                    active: category == _selectedCategory,
+                                  ),
+                            onTap: () {
+                              if (isAccessories) {
+                                _openAccessories();
+                                return;
+                              }
+                              setState(() {
+                                _selectedCategory = category;
+                                _fabricFilters.clear();
+                              });
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SliverToBoxAdapter(child: SizedBox(height: 14)),
+
+              // 3. عنوان الأعمال + فلتر القماش
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [AppColors.lightGold, AppColors.goldDeep],
+                          ),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'أحدث الأعمال',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w900,
+                                color: AppPalette.text,
+                              ),
+                            ),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 10,
+                                color: AppPalette.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (hasFabrics) ...[
+                        const SizedBox(width: 8),
+                        _fabricButton(
+                          heavy: heavyCounts,
+                          light: lightCounts,
+                          total: categoryDocs.length,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+
+              // 4. الصور — أول صورة كبيرة والباقي عمودين متدرّجين
+              if (items.isEmpty)
+                SliverToBoxAdapter(
+                  child: _EmptyWorks(
+                    hasFilter: _fabricFilters.isNotEmpty,
+                    onClear: () => setState(_fabricFilters.clear),
+                  ),
+                )
+              else
+                SliverToBoxAdapter(
+                  child: HomeWorksMasonry(
+                    items: items,
+                    onTap: (index) => _openImage(items, index),
+                  ),
+                ),
+
+              if (items.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: Center(
+                      child: GoldPillButton(
+                        label: 'شوف كل الأعمال',
+                        icon: Icons.grid_view_rounded,
+                        compact: true,
+                        onTap: _openFullGallery,
                       ),
                     ),
                   ),
-                  SizedBox(
-                    height: 46,
+                ),
+
+              // 5. شريط الإكسسوارات
+              if (accessoryGroups.isNotEmpty) ...[
+                const SliverToBoxAdapter(child: SizedBox(height: 20)),
+                SliverToBoxAdapter(
+                  child: HomeSectionHeader(
+                    title: 'إكسسوارات تكمّل ستارتك',
+                    subtitle: 'تشطيب نهائي بيفرق في الشكل',
+                    trailing: TextButton(
+                      onPressed: () => _openAccessories(),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppPalette.gold,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'الكل',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 148,
                     child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
                       scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: _curtainCategories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemCount: accessoryGroups.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 9),
                       itemBuilder: (context, index) {
-                        final category = _curtainCategories[index];
-                        final isAccessories = category == _accessoriesChip;
-                        return CategoryChip(
-                          label: _chipLabel(category),
-                          count: categoryCounts[category] ?? accessories.length,
-                          selected: !isAccessories && category == _selectedCategory,
-                          highlight: isAccessories,
-                          onTap: () {
-                            if (isAccessories) {
-                              _openAccessories();
-                              return;
-                            }
-                            setState(() {
-                              _selectedCategory = category;
-                              _fabricFilters.clear();
-                            });
-                          },
+                        final group = accessoryGroups[index];
+                        return AccessoryShowcaseCard(
+                          label: group.label,
+                          imageUrl: group.imageUrl,
+                          count: group.count,
+                          onTap: () => _openAccessories(group.filterType),
                         );
                       },
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+              ],
 
-            const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-            // 3. عنوان الأعمال + فلتر القماش
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 4,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [AppColors.lightGold, AppColors.goldDeep],
-                        ),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'أحدث الأعمال',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w900,
-                              color: AppPalette.text,
-                            ),
-                          ),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 10,
-                              color: AppPalette.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (hasFabrics) ...[
-                      const SizedBox(width: 8),
-                      _fabricButton(
-                        heavy: heavyCounts,
-                        light: lightCounts,
-                        total: categoryDocs.length,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-
-            // 4. الصور — أول صورة كبيرة والباقي عمودين متدرّجين
-            if (items.isEmpty)
-              SliverToBoxAdapter(
-                child: _EmptyWorks(
-                  hasFilter: _fabricFilters.isNotEmpty,
-                  onClear: () => setState(_fabricFilters.clear),
-                ),
-              )
-            else
-              SliverToBoxAdapter(
-                child: HomeWorksMasonry(
-                  items: items,
-                  onTap: (index) => _openImage(items, index),
-                ),
-              ),
-
-            if (items.isNotEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Center(
-                    child: GoldPillButton(
-                      label: 'شوف كل الأعمال',
-                      icon: Icons.grid_view_rounded,
-                      compact: true,
-                      onTap: _openFullGallery,
-                    ),
-                  ),
-                ),
-              ),
-
-            // 5. شريط الإكسسوارات
-            if (accessoryGroups.isNotEmpty) ...[
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
-              SliverToBoxAdapter(
-                child: HomeSectionHeader(
-                  title: 'إكسسوارات تكمّل ستارتك',
-                  subtitle: 'تشطيب نهائي بيفرق في الشكل',
-                  trailing: TextButton(
-                    onPressed: () => _openAccessories(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppPalette.gold,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: const Text(
-                      'الكل',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 148,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: accessoryGroups.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 9),
-                    itemBuilder: (context, index) {
-                      final group = accessoryGroups[index];
-                      return AccessoryShowcaseCard(
-                        label: group.label,
-                        imageUrl: group.imageUrl,
-                        count: group.count,
-                        onTap: () => _openAccessories(group.filterType),
-                      );
-                    },
-                  ),
-                ),
-              ),
+              // 6. فوتر باريس للستائر (واتساب + اتصال)
+              const SliverToBoxAdapter(child: ParisFooter()),
             ],
-
-            // 6. فوتر باريس للستائر (واتساب + اتصال)
-            const SliverToBoxAdapter(child: ParisFooter()),
-          ],
           ),
         );
       },

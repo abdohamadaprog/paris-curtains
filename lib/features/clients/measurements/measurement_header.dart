@@ -6,77 +6,70 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
   // ============================================================================
   Widget _measureTabsBar() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppPalette.insetAlt,
-            AppPalette.insetAlt.withValues(alpha: 0.85),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _line.withValues(alpha: 0.7)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: AppPalette.isDark ? 0.12 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: TabBar(
-        controller: _tabs,
-        dividerColor: Colors.transparent,
-        indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [_gold, AppPalette.goldLight],
-          ),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: _gold.withValues(alpha: 0.28),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      child: _goldFrame(
+        TabBar(
+          controller: _tabs,
+          dividerColor: Colors.transparent,
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicator: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [_gold, _neon],
             ),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: _gold.withValues(alpha: 0.16),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          labelColor: _bg,
+          unselectedLabelColor: _textSoft,
+          labelStyle: const TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 13,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+          ),
+          splashBorderRadius: BorderRadius.circular(14),
+          overlayColor: WidgetStateProperty.all(Colors.transparent),
+          tabs: [
+            _tabLabel(Icons.window_rounded, 'الشقة', _measurements.length, 0),
+            _tabLabel(Icons.balcony_rounded, 'البلكونات', _balconies.length, 1),
           ],
         ),
-        labelColor: _bg,
-        unselectedLabelColor: _muted,
-        labelStyle: const TextStyle(
-          fontWeight: FontWeight.w900,
-          fontSize: 13.5,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w700,
-          fontSize: 13.5,
-        ),
-        splashBorderRadius: BorderRadius.circular(12),
-        overlayColor: WidgetStateProperty.all(Colors.transparent),
-        tabs: [
-          _tabLabel(Icons.window_rounded, 'الشقة', _measurements.length),
-          _tabLabel(Icons.balcony_rounded, 'البلكونات', _balconies.length),
-        ],
+        radius: 18,
+        active: true,
+        padding: const EdgeInsets.all(5),
       ),
     );
   }
 
-  Tab _tabLabel(IconData icon, String label, int count) {
+  Tab _tabLabel(IconData icon, String label, int count, int index) {
+    final active = _tabs.index == index;
     return Tab(
-      height: 36,
+      height: 40,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 17),
+          _goldFrame(
+            _goldIcon3D(icon, size: 15, active: active),
+            active: active,
+            padding: const EdgeInsets.all(5),
+          ),
           const SizedBox(width: 6),
           Text(label),
           const SizedBox(width: 6),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
-            transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
             child: Container(
               key: ValueKey(count),
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
@@ -86,7 +79,10 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
               ),
               child: Text(
                 _toArabic(count),
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           ),
@@ -96,11 +92,93 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
   }
 
   // ============================================================================
-  // شريط الإجراءات السفلي (Dock):
-  //   • ملخص سريع للتبويب الحالي في سطر واحد قابل للسحب.
-  //   • إضافة + قالب + فاتورة في سطر واحد مريح، بدل الـ FAB والشريط المزدوج.
+  // شريط الإضافة العايم: أزرار بس من غير ملخص/تواريخ، عشان الكروت تبان أكتر.
   // ============================================================================
   Widget _actionDock() {
+    final isBalcony = _tabs.index == 1;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: AppPalette.isDark
+              ? const [Color(0xFF1C2538), Color(0xFF0C111C)]
+              : const [Color(0xFFFFF9EC), Color(0xFFF4EDDC)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _gold.withValues(alpha: 0.30)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: _gold.withValues(alpha: 0.14),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _add3DButton(
+              label: isBalcony ? 'إضافة بلكونة' : 'إضافة مقاس',
+              fontSize: 14.5,
+              height: 48,
+              onTap: isBalcony ? () => _addBalcony() : _addMeasurement,
+            ),
+          ),
+          if (!isBalcony) ...[
+            const SizedBox(width: 8),
+            _dockIconButton(
+              icon: Icons.playlist_add_rounded,
+              tooltip: 'إضافة سريعة (مجموعة مقاسات)',
+              onTap: _openQuickAdd,
+            ),
+            const SizedBox(width: 8),
+            _dockIconButton(
+              icon: Icons.bookmarks_rounded,
+              tooltip: 'إضافة من قالب',
+              onTap: _openTemplates,
+            ),
+          ],
+          if (AdminAuthService.effectiveRole.canSeeInvoice) ...[
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: _openInvoice,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _gold,
+                  backgroundColor: _gold.withValues(alpha: 0.06),
+                  side: BorderSide(color: _gold.withValues(alpha: 0.30)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                icon: _goldIcon3D(
+                  Icons.receipt_long_rounded,
+                  size: 18,
+                  active: true,
+                ),
+                label: const Text(
+                  'الفاتورة',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// ملخص المقاسات/التقيل/الخفيف — نزلناه لآخر السكرول بعد خطوات الشغل.
+  List<Widget> _summaryPills() {
     final isBalcony = _tabs.index == 1;
     final pills = <Widget>[];
 
@@ -122,15 +200,15 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
       if (count > 0) {
         pills.addAll([
           _summaryPill('مقاسات', _toArabic(count), _gold),
-          _summaryPill('ثقيل', '${_fmtAr(heavy)} م', AppPalette.amber),
-          _summaryPill('خفيف', '${_fmtAr(light)} م', AppPalette.skyLight),
+          _summaryPill('ثقيل', '${_fmtAr(heavy)} م', AppPalette.cyan),
+          _summaryPill('خفيف', '${_fmtAr(light)} م', AppPalette.redStrong),
           if (blackout > 0)
             _summaryPill(
               'بلاك أوت',
               '${_fmtAr(blackout)} م',
               AppPalette.violet,
             ),
-          _summaryPill('عجل', _toArabic(wheels), AppPalette.mint),
+          _summaryPill('عجل', _toArabic(wheels), _gold),
         ]);
       }
     } else {
@@ -148,222 +226,42 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
       if (count > 0) {
         pills.addAll([
           _summaryPill('بلكونات', _toArabic(count), _gold),
-          _summaryPill('عرض', '${_fmtAr(width)} م', AppPalette.amber),
-          _summaryPill('قماش', '${_fmtAr(fabric)} م', AppPalette.skyLight),
-          _summaryPill('أفيز', _toArabic(avez), AppPalette.mint),
+          _summaryPill('عرض', '${_fmtAr(width)} م', AppPalette.cyan),
+          _summaryPill('قماش', '${_fmtAr(fabric)} م', _roseGold),
+          _summaryPill('أفيز', _toArabic(avez), _gold),
         ]);
       }
     }
-
-    if (pills.isEmpty) {
-      pills.add(
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: _bg.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _line),
-          ),
-          child: Text(
-            'لسه مفيش مقاسات مفعّلة',
-            style: TextStyle(color: _muted, fontSize: 11.5),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: AppPalette.isDark
-              ? const [Color(0xFF1E293B), Color(0xFF17202E)]
-              : const [Color(0xFFFFFFFF), Color(0xFFFBF7EF)],
-        ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        border: Border(top: BorderSide(color: _gold.withValues(alpha: 0.30), width: 1.2)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(
-              alpha: AppPalette.isDark ? 0.28 : 0.07,
-            ),
-            blurRadius: 20,
-            offset: const Offset(0, -6),
-          ),
-          BoxShadow(
-            color: _gold.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 10, 0),
-            child: SizedBox(
-              height: 28,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: pills.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (_, i) =>
-                    Align(alignment: Alignment.centerLeft, child: pills[i]),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 10, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                          colors: [_gold, AppPalette.goldLight],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _gold.withValues(alpha: 0.25),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: FilledButton.icon(
-                        onPressed: isBalcony ? _addBalcony : _addMeasurement,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          foregroundColor: _bg,
-                          shadowColor: Colors.transparent,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        icon: const Icon(Icons.add_rounded, size: 21),
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            isBalcony ? 'إضافة بلكونة' : 'إضافة مقاس',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 14.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (!isBalcony) ...[
-                  const SizedBox(width: 8),
-                  _dockIconButton(
-                    icon: Icons.playlist_add_rounded,
-                    tooltip: 'إضافة سريعة (مجموعة مقاسات)',
-                    onTap: _openQuickAdd,
-                  ),
-                  const SizedBox(width: 8),
-                  _dockIconButton(
-                    icon: Icons.bookmarks_rounded,
-                    tooltip: 'إضافة من قالب',
-                    onTap: _openTemplates,
-                  ),
-                ],
-                if (AdminAuthService.effectiveRole.canSeeInvoice) ...[
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: _openInvoice,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _gold,
-                        backgroundColor: _gold.withValues(alpha: 0.06),
-                        side: BorderSide(color: _gold.withValues(alpha: 0.30)),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      icon: const Icon(Icons.receipt_long_rounded, size: 19),
-                      label: const Text(
-                        'الفاتورة',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          _installationStrip(),
-        ],
-      ),
-    );
+    return pills;
   }
 
-  /// موعد التركيب — بقى تحت خالص في شريط رفيع عشان الشاشة تفضل فاضية.
-  Widget _installationStrip() {
-    final hasDate = _installationDate != null;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: _pickInstallationDate,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 5, 12, 7),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: _gold.withValues(alpha: 0.14)),
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.event_rounded, size: 14, color: _gold),
-              const SizedBox(width: 6),
-              Text(
-                'موعد التركيب',
-                style: TextStyle(
-                  color: _muted,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  _date(_installationDate),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: hasDate ? _gold : _muted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              Text(
-                hasDate ? 'تغيير' : 'تحديد',
-                style: TextStyle(
-                  color: _gold.withValues(alpha: 0.85),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Icon(Icons.chevron_left_rounded, size: 15, color: _muted),
-            ],
-          ),
+  Widget _summaryStrip() {
+    final pills = _summaryPills();
+    if (pills.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            _gold.withValues(alpha: 0.10),
+            Colors.transparent,
+            Color(0xFF05080F).withValues(alpha: 0.24),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _gold.withValues(alpha: 0.18)),
+      ),
+      child: SizedBox(
+        height: 28,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          itemCount: pills.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
+          itemBuilder: (_, i) =>
+              Align(alignment: Alignment.centerLeft, child: pills[i]),
         ),
       ),
     );
@@ -377,19 +275,18 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppPalette.insetAlt,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _line.withValues(alpha: 0.8)),
+          child: _goldFrame(
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(child: _goldIcon3D(icon, size: 20, active: true)),
             ),
-            child: Icon(icon, color: _gold, size: 21),
+            radius: 16,
+            active: true,
           ),
         ),
       ),
@@ -397,14 +294,8 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
   }
 
   Widget _summaryPill(String label, String value, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.16)),
-      ),
-      child: Row(
+    return _goldFrame(
+      Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -425,6 +316,9 @@ extension _MeasurementHeader on _ParisClientMeasurementsPageState {
           ),
         ],
       ),
+      radius: 999,
+      active: true,
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
     );
   }
 }
@@ -512,10 +406,7 @@ extension _TrashPanelUi on _ParisClientMeasurementsPageState {
                   Expanded(
                     child: Text(
                       item.name.isEmpty ? 'عنصر محذوف' : item.name,
-                      style: TextStyle(
-                        color: AppPalette.textSoft,
-                        fontSize: 12.5,
-                      ),
+                      style: TextStyle(color: _textSoft, fontSize: 12.5),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

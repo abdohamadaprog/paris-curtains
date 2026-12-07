@@ -100,18 +100,23 @@ class ClientDetailsRepository {
     return null;
   }
 
-  /// قراءة من السيرفر (الأحدث).
+  /// قراءة من السيرفر (الأحدث). بوقت انتظار قصير عشان الأوفلاين ما يعلّقش
+  /// فتح الصفحة، وساعتها بنعتمد على الكاش/حالة محلية قابلة للتعديل.
   static Future<ClientDetails> loadServer(String clientId) async {
     if (!_detailsDenied) {
       try {
-        final d = await _detailsRef(clientId).get();
+        final d = await _detailsRef(clientId).get().timeout(
+              const Duration(seconds: 4),
+            );
         if (d.exists) return ClientDetails.fromMap(d.data() ?? {});
       } catch (e) {
         if (!_isDenied(e)) rethrow;
         _detailsDeniedAt = DateTime.now();
       }
     }
-    final c = await _clientRef(clientId).get();
+    final c = await _clientRef(clientId).get().timeout(
+          const Duration(seconds: 4),
+        );
     return ClientDetails.fromMap(c.data() ?? {}, isLegacy: true);
   }
 
@@ -129,8 +134,14 @@ class ClientDetailsRepository {
       ).get(const GetOptions(source: Source.cache));
       if (c.exists) return c.data() ?? {};
     } catch (_) {}
-    final c = await _clientRef(clientId).get();
-    return c.data() ?? {};
+    try {
+      final c = await _clientRef(clientId).get().timeout(
+            const Duration(seconds: 4),
+          );
+      return c.data() ?? {};
+    } catch (_) {
+      return {};
+    }
   }
 
   /// حفظ المقاسات. بيكتب المستند الجديد وبيشيل الحقول القديمة التقيلة من

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_palette.dart';
+import '../theme/admin_lux.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/cloudinary_service.dart';
 import '../../../core/utils/image_url.dart';
+import '../../../core/utils/responsive.dart';
 
 class PromoReorderPage extends StatefulWidget {
   const PromoReorderPage({super.key});
@@ -110,11 +111,8 @@ class _PromoReorderPageState extends State<PromoReorderPage> {
         await showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            backgroundColor: AppPalette.panel,
-            title: Text(
-              "حذف العرض؟",
-              style: TextStyle(color: AppPalette.text),
-            ),
+            backgroundColor: AdminLux.panel,
+            title: Text("حذف العرض؟", style: TextStyle(color: AdminLux.text)),
             content: const Text(
               "سيتم حذف الصورة نهائياً من السلايدر.",
               style: TextStyle(color: Colors.grey),
@@ -164,9 +162,9 @@ class _PromoReorderPageState extends State<PromoReorderPage> {
   Widget build(BuildContext context) {
     Theme.of(context); // يعيد البناء عند تغيير الثيم
     return Scaffold(
-      backgroundColor: AppPalette.bg,
+      backgroundColor: AdminLux.bg,
       appBar: AppBar(
-        backgroundColor: AppPalette.bg,
+        backgroundColor: AdminLux.bg,
         elevation: 0,
         centerTitle: true,
         title: Text(
@@ -174,11 +172,11 @@ class _PromoReorderPageState extends State<PromoReorderPage> {
           style: TextStyle(
             fontFamily: 'Cairo',
             fontWeight: FontWeight.bold,
-            color: AppPalette.text,
+            color: AdminLux.text,
           ),
         ),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: AppPalette.text),
+          icon: Icon(Icons.arrow_back_ios, color: AdminLux.text),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
@@ -206,155 +204,161 @@ class _PromoReorderPageState extends State<PromoReorderPage> {
             ),
         ],
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.neonGold),
-            )
-          : _images.isEmpty
-          ? Center(
-              child: Text(
-                "لا توجد عروض",
-                style: TextStyle(fontFamily: 'Cairo', color: Colors.grey),
-              ),
-            )
-          : Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(15.0),
-                  child: Text(
-                    _selectedIndex == null
-                        ? "اضغط لتحديد صورة، ثم اضغط على أخرى لتبديلها"
-                        : "اختر المكان الجديد للصورة المحددة",
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      color: Colors.grey,
-                      fontSize: 12,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
+      body: Responsive.center(
+        _isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.neonGold),
+              )
+            : _images.isEmpty
+            ? Center(
+                child: Text(
+                  "لا توجد عروض",
+                  style: TextStyle(fontFamily: 'Cairo', color: Colors.grey),
                 ),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: _images.length,
-                    itemBuilder: (context, index) {
-                      var doc = _images[index];
-                      bool isSelected = index == _selectedIndex;
+              )
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(15.0),
+                    child: Text(
+                      _selectedIndex == null
+                          ? "اضغط لتحديد صورة، ثم اضغط على أخرى لتبديلها"
+                          : "اختر المكان الجديد للصورة المحددة",
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        color: Colors.grey,
+                        fontSize: 12,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(20),
+                      itemCount: _images.length,
+                      itemBuilder: (context, index) {
+                        var doc = _images[index];
+                        bool isSelected = index == _selectedIndex;
 
-                      return Container(
-                        key: Key(doc.id),
-                        margin: const EdgeInsets.only(bottom: 15),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          // لون أخضر لو محددة
-                          border: Border.all(
-                            color: isSelected
-                                ? AppColors.neonGreen
-                                : Colors.transparent,
-                            width: 2,
+                        return Container(
+                          key: Key(doc.id),
+                          margin: const EdgeInsets.only(bottom: 15),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(15),
+                            // لون أخضر لو محددة
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.neonGreen
+                                  : Colors.transparent,
+                              width: 2,
+                            ),
                           ),
-                        ),
-                        child: Stack(
-                          children: [
-                            // الصورة (قابلة للضغط)
-                            GestureDetector(
-                              onTap: () => _onImageTap(index),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(13),
-                                child: Image.network(
-                                  ImageUrl.thumbnail(
-                                    doc['url'].toString(),
-                                    width: 700,
-                                  ),
-                                  height: 160,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  loadingBuilder: (ctx, child, p) => p == null
-                                      ? child
-                                      : Container(
-                                          height: 160,
-                                          color: AppPalette.text.withValues(alpha: 0.1),
-                                          child: Center(
-                                            child: Icon(
-                                              Icons.image,
-                                              color: AppPalette.text.withValues(alpha: 0.24),
+                          child: Stack(
+                            children: [
+                              // الصورة (قابلة للضغط)
+                              GestureDetector(
+                                onTap: () => _onImageTap(index),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(13),
+                                  child: Image.network(
+                                    ImageUrl.thumbnail(
+                                      doc['url'].toString(),
+                                      width: 700,
+                                    ),
+                                    height: 160,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                    loadingBuilder: (ctx, child, p) => p == null
+                                        ? child
+                                        : Container(
+                                            height: 160,
+                                            color: AdminLux.text.withValues(
+                                              alpha: 0.1,
+                                            ),
+                                            child: Center(
+                                              child: Icon(
+                                                Icons.image,
+                                                color: AdminLux.text.withValues(
+                                                  alpha: 0.24,
+                                                ),
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                ),
-                              ),
-                            ),
-
-                            // رقم الترتيب
-                            Positioned(
-                              top: 10,
-                              right: 10,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black54,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  "ترتيب: ${index + 1}",
-                                  style: TextStyle(
-                                    color: AppPalette.text,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
                                   ),
                                 ),
                               ),
-                            ),
 
-                            // زر الحذف
-                            Positioned(
-                              top: 10,
-                              left: 10,
-                              child: GestureDetector(
-                                onTap: () => _deleteImage(index),
+                              // رقم الترتيب
+                              Positioned(
+                                top: 10,
+                                right: 10,
                                 child: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.red,
-                                    shape: BoxShape.circle,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
                                   ),
-                                  child: Icon(
-                                    Icons.delete,
-                                    color: AppPalette.text,
-                                    size: 20,
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            // أيقونة التبديل عند التحديد
-                            if (isSelected)
-                              Positioned.fill(
-                                child: Container(
                                   decoration: BoxDecoration(
-                                    color: Colors.black45,
-                                    borderRadius: BorderRadius.circular(13),
+                                    color: Colors.black54,
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons.swap_vert,
-                                      color: AppColors.neonGreen,
-                                      size: 50,
+                                  child: Text(
+                                    "ترتيب: ${index + 1}",
+                                    style: TextStyle(
+                                      color: AdminLux.text,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                      );
-                    },
+
+                              // زر الحذف
+                              Positioned(
+                                top: 10,
+                                left: 10,
+                                child: GestureDetector(
+                                  onTap: () => _deleteImage(index),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.delete,
+                                      color: AdminLux.text,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // أيقونة التبديل عند التحديد
+                              if (isSelected)
+                                Positioned.fill(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.black45,
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                    child: const Center(
+                                      child: Icon(
+                                        Icons.swap_vert,
+                                        color: AppColors.neonGreen,
+                                        size: 50,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }

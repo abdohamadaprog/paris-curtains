@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,6 +11,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/work_stage.dart';
 import '../../../core/services/sync_status_service.dart';
 import '../../../core/utils/digits.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/stage_widgets.dart';
 import '../../../core/widgets/sync_status_banner.dart';
 import '../../../core/theme/theme_manager.dart';
@@ -33,6 +35,8 @@ class _ClientItem {
     required this.done,
     required this.stage,
     required this.createdMs,
+    required this.steps,
+    required this.waiting,
   });
 
   final QueryDocumentSnapshot<Map<String, dynamic>> doc;
@@ -45,6 +49,8 @@ class _ClientItem {
   final bool done;
   final int stage;
   final int createdMs;
+  final Map<String, bool> steps;
+  final bool waiting;
 }
 
 /// توحيد الاسم للبحث: يتجاهل الهمزات والتشكيل والتاء المربوطة وحالة الحروف
@@ -82,9 +88,12 @@ class ClientsListPage extends StatefulWidget {
   State<ClientsListPage> createState() => _ClientsListPageState();
 }
 
-class _ClientsListPageState extends State<ClientsListPage>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs;
+class _ClientsListPageState extends State<ClientsListPage> {
+  late final PageController _pageController;
+  // بنقرأ موضع التاب من ScrollNotification مش من PageController.page،
+  // عشان ما نقعش في assert لما PageView يتعمل rebuild وهو متصل بالكنترولر.
+  final ValueNotifier<double> _pagePos = ValueNotifier<double>(0);
+  int _tab = 0;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
@@ -97,14 +106,20 @@ class _ClientsListPageState extends State<ClientsListPage>
 
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _allDocs = const [];
   List<_ClientItem> _items = const [];
-  List<_ClientItem> _registered = const []; // مرحلة 1 - مسجل جديد
-  List<_ClientItem> _current = const [];    // مراحل 2-4 - قيد التنفيذ/الإعداد
-  List<_ClientItem> _finished = const [];   // مرحلة 5
-  List<_ClientItem> _waiting = const [];    // مرحلة 6
+  List<_ClientItem> _registered = const []; // مقاسات فقط — لسه الشغل ما بدأش
+  List<_ClientItem> _current = const []; // شغل — بدأ التحضير/التنفيذ
+  List<_ClientItem> _finished = const []; // تم — اتركّب وخلص
+  List<_ClientItem> _waiting = const []; // انتظار — الشغل اتلغى/اتأجل
+  // نتائج البحث بتعرض في قائمة واحدة لكل الأقسام، مش موزّعة على التابات.
+  List<_ClientItem> _searched = const [];
 
   // ترتيب يدوي (IDs) محفوظ محليًا
   List<String> _manualOrder = const [];
   static const String _manualOrderKey = 'clients_manual_order_v1';
+
+  /// ارتفاع شريط الأدوات المثبّت: التابات (٦٢) + صف البحث (٦٢)
+  /// + ١px لخط الفاصل + ١px سماحية عشان مايحصلش Overflow.
+  static const double _kClientsToolsHeight = 126;
 
   /// عدد العملاء في كل دفعة تحميل. الصفحة بتفتح بأول دفعة بس،
   /// وزر "تحميل المزيد" بيجيب اللي بعدها.
@@ -119,7 +134,9 @@ class _ClientsListPageState extends State<ClientsListPage>
     _stageFilter = widget.initialStage.clamp(0, WorkStage.cancelled);
     _search = widget.initialQuery.trim();
     _searchController.text = _search;
-    _tabs = TabController(length: 4, vsync: this);
+    _tab = _tabIndexForStage(_stageFilter);
+    _pageController = PageController(initialPage: _tab);
+    _pagePos.value = _tab.toDouble();
     _loadManualOrder();
     _loadFromCache();
     _listen();
@@ -141,10 +158,43 @@ class _ClientsListPageState extends State<ClientsListPage>
   @override
   void dispose() {
     _sub?.cancel();
-    _tabs.dispose();
+    _pageController.dispose();
+    _pagePos.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  /// الترتيب الجديد: شغل ← مقاسات ← تم ← انتظار.
+  int _tabIndexForStage(int stage) {
+    switch (stage) {
+      case WorkStage.started:
+        return 1;
+      case WorkStage.preparing:
+      case WorkStage.sewn:
+      case WorkStage.drilled:
+        return 0;
+      case WorkStage.done:
+        return 2;
+      case WorkStage.cancelled:
+        return 3;
+      default:
+        return 0;
+    }
+  }
+
+  List<_ClientItem> _itemsForTab(int index) {
+    if (index == 0) return _current;
+    if (index == 1) return _registered;
+    if (index == 2) return _finished;
+    return _waiting;
+  }
+
+  /// مقاسات بس: اتاخدت المقاسات ولسه أي خطوة تانية ما بدأتش.
+  bool _isMeasurementsOnly(_ClientItem c) {
+    // المرحلة القديمة ١ كانت تعني "بدأنا الشغل" (المقاسات اتاخدت).
+    if (c.stage == WorkStage.started) return true;
+    return WorkSteps.isMeasured(c.steps) && WorkSteps.doneCount(c.steps) <= 1;
   }
 
   // ===== الترتيب اليدوي =====
@@ -297,6 +347,11 @@ class _ClientsListPageState extends State<ClientsListPage>
     final created = data['created_at'];
     final name = (data['name'] ?? 'بدون اسم').toString().trim();
     final stage = _stageOf(data);
+    final steps = WorkSteps.fromDataCompat(data);
+    final waiting = WorkStage.isCancelled(stage);
+    final derivedStage = waiting
+        ? WorkStage.cancelled
+        : WorkSteps.deriveStage(steps);
     return _ClientItem(
       doc: doc,
       name: name,
@@ -305,28 +360,40 @@ class _ClientsListPageState extends State<ClientsListPage>
       address: (data['address'] ?? '').toString().trim(),
       installDate: _dateFrom(data['installation_date']),
       registrationDate: _dateFrom(created),
-      done: stage == WorkStage.done,
-      stage: stage,
+      done: derivedStage == WorkStage.done,
+      stage: derivedStage,
       createdMs: created is Timestamp ? created.millisecondsSinceEpoch : 0,
+      steps: steps,
+      waiting: waiting,
     );
   }
 
-  /// بيفلتر بالاسم ويرتّب ويقسّم لـ (جديد / قيد التنفيذ / تم / انتظار).
+  /// بيفلتر بالاسم ويرتّب ويقسّم لـ (شغل / مقاسات / تم / انتظار).
   void _refilter() {
     final query = _normalizeName(_search);
-    final registered = <_ClientItem>[]; // مرحلة 1: اتسجل ولسه
-    final current = <_ClientItem>[];    // مراحل 2-4: قيد التنفيذ
-    final finished = <_ClientItem>[];   // مرحلة 5: تم
-    final waiting = <_ClientItem>[];    // مرحلة 6: انتظار
+    final registered = <_ClientItem>[]; // مقاسات اتاخدت ولسه الشغل ما بدأش
+    final current = <_ClientItem>[]; // بدأ التحضير ولسه التركيب
+    final finished = <_ClientItem>[]; // التركيب خلص
+    final waiting = <_ClientItem>[]; // انتظار/ملغي
+    final searched = <_ClientItem>[]; // كل النتائج في قائمة واحدة
 
     for (final c in _items) {
       if (query.isNotEmpty && !c.searchKey.contains(query)) continue;
-      if (_stageFilter != 0 && c.stage != _stageFilter) continue;
-      if (WorkStage.isCancelled(c.stage)) {
+      if (_stageFilter == -1) {
+        if (!(c.stage == WorkStage.preparing ||
+            c.stage == WorkStage.sewn ||
+            c.stage == WorkStage.drilled))
+          continue;
+      } else if (_stageFilter != 0 && c.stage != _stageFilter) {
+        continue;
+      }
+      // البحث بيجمع كل الأقسام في قائمة واحدة قبل التقسيم.
+      searched.add(c);
+      if (c.waiting) {
         waiting.add(c);
-      } else if (c.stage == WorkStage.done) {
+      } else if (WorkSteps.isDone(c.steps)) {
         finished.add(c);
-      } else if (c.stage == WorkStage.started) {
+      } else if (_isMeasurementsOnly(c)) {
         registered.add(c);
       } else {
         current.add(c);
@@ -353,10 +420,12 @@ class _ClientsListPageState extends State<ClientsListPage>
           final ad = a.installDate;
           final bd = b.installDate;
           if (finishedTab) {
-            return (bd?.millisecondsSinceEpoch ?? 0)
-                .compareTo(ad?.millisecondsSinceEpoch ?? 0);
+            return (bd?.millisecondsSinceEpoch ?? 0).compareTo(
+              ad?.millisecondsSinceEpoch ?? 0,
+            );
           }
-          if (ad == null && bd == null) return b.createdMs.compareTo(a.createdMs);
+          if (ad == null && bd == null)
+            return b.createdMs.compareTo(a.createdMs);
           if (ad == null) return 1;
           if (bd == null) return -1;
           final c = ad.compareTo(bd);
@@ -364,10 +433,12 @@ class _ClientsListPageState extends State<ClientsListPage>
       }
     }
 
+    searched.sort((a, b) => cmp(a, b, finishedTab: false));
     registered.sort((a, b) => cmp(a, b, finishedTab: false));
     current.sort((a, b) => cmp(a, b, finishedTab: false));
     finished.sort((a, b) => cmp(a, b, finishedTab: true));
     waiting.sort((a, b) => cmp(a, b, finishedTab: false));
+    _searched = searched;
     _registered = registered;
     _current = current;
     _finished = finished;
@@ -379,60 +450,113 @@ class _ClientsListPageState extends State<ClientsListPage>
   @override
   Widget build(BuildContext context) {
     final dark = _isDark(context);
+    final searching = _search.trim().isNotEmpty;
     final bg = dark ? _luxBg : Theme.of(context).scaffoldBackgroundColor;
     return Scaffold(
       backgroundColor: bg,
-      body: Container(
-        decoration: dark
-            ? const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [_luxBg, _luxBg2, _luxBg],
-                  stops: [0.0, 0.45, 1.0],
-                ),
-              )
-            : null,
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              _buildHeader(context),
-              Container(
-                height: 1,
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
+      body: Responsive.center(
+        Container(
+          decoration: dark
+              ? const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      _gold.withValues(alpha: dark ? 0.55 : 0.30),
-                      _luxGoldLight.withValues(alpha: dark ? 0.35 : 0.20),
-                      Colors.transparent,
-                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [_luxBg, _luxBg2, _luxBg],
+                    stops: [0.0, 0.45, 1.0],
+                  ),
+                )
+              : null,
+          child: SafeArea(
+            bottom: false,
+            child: NestedScrollView(
+              physics: const ClampingScrollPhysics(),
+              // الهيدر بيسكرول مع القايمة، والتابات + البحث بس هما اللي
+              // بيفضلوا مثبتين فوق عشان التنقل يبقى سهل وأنت في نص القايمة.
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverToBoxAdapter(child: _buildHeader(context)),
+                SliverToBoxAdapter(
+                  child: Container(
+                    height: 2,
+                    margin: const EdgeInsets.fromLTRB(20, 0, 20, 2),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.transparent,
+                          _gold.withValues(alpha: dark ? 0.25 : 0.15),
+                          _luxGoldLight.withValues(alpha: dark ? 0.85 : 0.55),
+                          _gold.withValues(alpha: dark ? 0.25 : 0.15),
+                          Colors.transparent,
+                        ],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: dark ? 0.25 : 0.12),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SyncStatusBanner(),
-              _buildTabs(context),
-              _buildSearchRow(context),
-              _buildStageFilter(context),
-              const SizedBox(height: 4),
-              Expanded(
-                child: !_loaded
-                    ? Center(child: CircularProgressIndicator(color: _gold))
-                    : _accessDenied
-                        ? _buildAccessDenied(context)
-                        : TabBarView(
-                            controller: _tabs,
-                            children: [
-                              _clientList(_registered, tab: 0),
-                              _clientList(_current, tab: 1),
-                              _clientList(_finished, tab: 2),
-                              _clientList(_waiting, tab: 3),
-                            ],
-                          ),
-              ),
-            ],
+                const SliverToBoxAdapter(child: SyncStatusBanner()),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _ClientsToolsHeader(
+                    height: _kClientsToolsHeight,
+                    child: _buildPinnedTools(
+                      context,
+                      dark: dark,
+                      searching: searching,
+                    ),
+                  ),
+                ),
+              ],
+              body: _accessDenied
+                  ? CustomScrollView(
+                      slivers: [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: _buildAccessDenied(context),
+                        ),
+                      ],
+                    )
+                  : searching
+                  ? NotificationListener<ScrollNotification>(
+                      onNotification: _handleAutoLoadMore,
+                      child: CustomScrollView(
+                        key: const ValueKey('clients-search-all'),
+                        slivers: _clientSlivers(_searched, tab: 0),
+                      ),
+                    )
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: _handleTabScroll,
+                      child: PageView.builder(
+                        controller: _pageController,
+                        // في RTL الـ PageView الافتراضي بيقدّم بسحب اليمين،
+                        // وده اللي كان حاسس إنه معكوس. reverse بيخلي السحب
+                        // لليسار هو اللي بينقل للتاب اللي على الشمال.
+                        reverse: true,
+                        itemCount: 4,
+                        onPageChanged: (index) {
+                          if (_tab != index && mounted) {
+                            setState(() => _tab = index);
+                          }
+                        },
+                        itemBuilder: (context, index) {
+                          return NotificationListener<ScrollNotification>(
+                            onNotification: _handleAutoLoadMore,
+                            child: CustomScrollView(
+                              key: ValueKey('clients-tab-$index'),
+                              slivers: _clientSlivers(
+                                _itemsForTab(index),
+                                tab: index,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+            ),
           ),
         ),
       ),
@@ -451,8 +575,16 @@ class _ClientsListPageState extends State<ClientsListPage>
               ),
               border: Border.all(color: _luxGoldLight.withValues(alpha: 0.55)),
               boxShadow: [
-                BoxShadow(color: _gold.withValues(alpha: 0.30), blurRadius: 20, offset: const Offset(0, 8)),
-                BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.28 : 0.12), blurRadius: 12, offset: const Offset(0, 4)),
+                BoxShadow(
+                  color: _gold.withValues(alpha: 0.30),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.28 : 0.12),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
               ],
             ),
             child: Material(
@@ -463,7 +595,11 @@ class _ClientsListPageState extends State<ClientsListPage>
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF1A1408), size: 22),
+                    Icon(
+                      Icons.person_add_alt_1_rounded,
+                      color: Color(0xFF1A1408),
+                      size: 22,
+                    ),
                     SizedBox(width: 10),
                     Text(
                       'إضافة عميل',
@@ -483,76 +619,206 @@ class _ClientsListPageState extends State<ClientsListPage>
     );
   }
 
+  /// تحديث مؤشر التابات من سحب الـ PageView الأفقي بس.
+  bool _handleTabScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.horizontal) return false;
+    if (notification is! ScrollUpdateNotification &&
+        notification is! ScrollEndNotification) {
+      return false;
+    }
+    final viewport = notification.metrics.viewportDimension;
+    if (viewport <= 0) return false;
+    final pos = (notification.metrics.pixels / viewport)
+        .clamp(0.0, 3.0)
+        .toDouble();
+    if ((_pagePos.value - pos).abs() > 0.001) {
+      _pagePos.value = pos;
+    }
+    return false;
+  }
+
+  /// لما تقرّب من آخر القايمة بنجيب الدفعة اللي بعدها لوحدنا،
+  /// عشان العملاء الكتير ما يطلبوش منك تدوس "تحميل المزيد" كل شوية.
+  bool _handleAutoLoadMore(ScrollNotification notification) {
+    if (notification is ScrollUpdateNotification &&
+        notification.metrics.axis == Axis.vertical &&
+        notification.metrics.extentAfter < 700 &&
+        _loaded &&
+        _hasMore &&
+        !_loadingMore) {
+      _loadMore();
+    }
+    return false;
+  }
+
+  /// شريط التابات + البحث المثبّت أثناء السكرول.
+  Widget _buildPinnedTools(
+    BuildContext context, {
+    required bool dark,
+    required bool searching,
+  }) {
+    return Container(
+      color: dark
+          ? const Color(0xFF0B1220)
+          : Theme.of(context).scaffoldBackgroundColor,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: _gold.withValues(alpha: dark ? 0.16 : 0.12),
+                ),
+              ),
+            ),
+            child: searching
+                ? _buildSearchSummary(context)
+                : _buildTabs(context),
+          ),
+          _buildSearchRow(context),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeader(BuildContext context) {
     final dark = _isDark(context);
     return SizedBox(
-      height: 132,
+      height: 138,
       child: Stack(
         children: [
-          // ستارة زخرفية فاخرة في الخلفية (أعلى اليمين واليسار)
+          // ستارة زخرفية منسدلة - الزاوية العلوية اليسرى
           PositionedDirectional(
-            end: -20,
-            top: -12,
+            start: -10,
+            top: -20,
             child: IgnorePointer(
               child: Opacity(
-                opacity: dark ? 0.35 : 0.15,
+                opacity: dark ? 0.55 : 0.22,
                 child: Container(
-                  width: 180,
-                  height: 110,
-                  decoration: const BoxDecoration(
+                  width: 170,
+                  height: 150,
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFE8C977), Color(0xFFB98B45), Colors.transparent],
+                      end: Alignment.bottomRight,
+                      colors: [
+                        const Color(0xFFF1D39A).withValues(alpha: 0.95),
+                        const Color(0xFFC79A52).withValues(alpha: 0.65),
+                        const Color(0xFF8B6914).withValues(alpha: 0.18),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.35, 0.7, 1.0],
                     ),
-                    borderRadius: BorderRadiusDirectional.only(bottomStart: Radius.circular(90)),
+                    borderRadius: const BorderRadiusDirectional.only(
+                      bottomEnd: Radius.elliptical(120, 140),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
+          PositionedDirectional(
+            start: 18,
+            top: -10,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: dark ? 0.22 : 0.10,
+                child: Container(
+                  width: 70,
+                  height: 130,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        const Color(0xFFF4D28A).withValues(alpha: 0.9),
+                        Colors.transparent,
+                      ],
+                    ),
+                    borderRadius: const BorderRadiusDirectional.only(
+                      bottomEnd: Radius.elliptical(50, 120),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // زر الثيم الصغير - وظيفة محفوظة
+          PositionedDirectional(
+            start: 8,
+            top: 8,
+            child: IconButton(
+              tooltip: dark ? 'الوضع الفاتح' : 'الوضع الداكن',
+              onPressed: () => themeManager.toggleTheme(),
+              icon: Icon(
+                dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                size: 18,
+                color: _gold.withValues(alpha: 0.75),
+              ),
+              visualDensity: VisualDensity.compact,
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(32, 32),
+                padding: EdgeInsets.zero,
+              ),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'العملاء',
-                            style: TextStyle(
-                              color: dark ? _luxText : _luxGoldDark,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              height: 1.1,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'العملاء',
+                                style: TextStyle(
+                                  color: _gold,
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.0,
+                                  shadows: [
+                                    Shadow(
+                                      color: _gold.withValues(alpha: 0.25),
+                                      blurRadius: 12,
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Icon(Icons.groups_rounded, color: _gold, size: 24),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'إدارة ومتابعة العملاء',
-                        style: TextStyle(
-                          color: dark ? _luxText2 : _mutedText(context),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                            const SizedBox(width: 10),
+                            Icon(Icons.groups_rounded, color: _gold, size: 24),
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Text(
+                          'إدارة ومتابعة العملاء',
+                          style: TextStyle(
+                            color: dark
+                                ? _luxText.withValues(alpha: 0.92)
+                                : const Color(0xFF475569),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                // لوغو باريس الفاخر يمين (RTL)
+                // لوغو باريس - أكبر وأوضح
                 Container(
-                  width: 62,
-                  height: 62,
-                  padding: const EdgeInsets.all(2.5),
+                  width: 74,
+                  height: 74,
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: const LinearGradient(
@@ -561,7 +827,11 @@ class _ClientsListPageState extends State<ClientsListPage>
                       end: Alignment.bottomLeft,
                     ),
                     boxShadow: [
-                      BoxShadow(color: _gold.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 4)),
+                      BoxShadow(
+                        color: _gold.withValues(alpha: 0.38),
+                        blurRadius: 18,
+                        offset: const Offset(0, 4),
+                      ),
                     ],
                   ),
                   child: Container(
@@ -574,7 +844,8 @@ class _ClientsListPageState extends State<ClientsListPage>
                       child: Image.asset(
                         'assets/images/logo.png',
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.curtains, color: _gold, size: 26),
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.curtains, color: _gold, size: 30),
                       ),
                     ),
                   ),
@@ -590,193 +861,406 @@ class _ClientsListPageState extends State<ClientsListPage>
   Widget _buildSearchRow(BuildContext context) {
     final dark = _isDark(context);
     final hasCustomSort = _sortMode != 0;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              focusNode: _searchFocusNode,
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              onChanged: (value) => setState(() {
-                _search = value;
-                _refilter();
-              }),
-              style: TextStyle(color: dark ? _luxText : _primaryText(context), fontWeight: FontWeight.w600),
-              decoration: InputDecoration(
-                hintText: 'ابحث باسم العميل...',
-                hintStyle: TextStyle(color: dark ? _luxText3 : _mutedText(context), fontWeight: FontWeight.w500),
-                filled: true,
-                fillColor: dark ? _luxSurface.withValues(alpha: 0.85) : Colors.white,
-                contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                prefixIcon: const Icon(Icons.search_rounded, color: _gold, size: 22),
-                suffixIcon: _search.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'مسح البحث',
-                        icon: Icon(Icons.close_rounded, color: dark ? _luxText3 : _mutedText(context)),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {
-                            _search = '';
-                            _refilter();
-                          });
-                        },
-                      ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(color: _gold.withValues(alpha: dark ? 0.20 : 0.16)),
+    return SizedBox(
+      height: 62,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                focusNode: _searchFocusNode,
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) => setState(() {
+                  _search = value;
+                  _refilter();
+                }),
+                style: TextStyle(
+                  color: dark ? _luxText : _primaryText(context),
+                  fontWeight: FontWeight.w600,
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(color: _gold.withValues(alpha: 0.60), width: 1.4),
-                ),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          PopupMenuButton<int>(
-            tooltip: 'ترتيب العملاء',
-            color: _dialogColor(context),
-            initialValue: _sortMode,
-            onSelected: (v) => setState(() {
-              _sortMode = v;
-              _refilter();
-            }),
-            itemBuilder: (_) => [
-              for (final entry in const {
-                0: 'ترتيبي اليدوي',
-                1: 'حسب موعد التركيب',
-                2: 'الأحدث تسجيلاً',
-                3: 'الاسم (أ - ي)',
-              }.entries)
-                PopupMenuItem<int>(
-                  value: entry.key,
-                  child: Text(
-                    entry.value,
-                    style: TextStyle(
-                      color: entry.key == _sortMode ? _gold : _primaryText(context),
-                      fontWeight: entry.key == _sortMode ? FontWeight.bold : FontWeight.normal,
+                decoration: InputDecoration(
+                  hintText: 'ابحث باسم العميل...',
+                  isDense: true,
+                  hintStyle: TextStyle(
+                    color: dark ? _luxText3 : _mutedText(context),
+                    fontWeight: FontWeight.w500,
+                  ),
+                  filled: true,
+                  fillColor: dark
+                      ? _luxSurface.withValues(alpha: 0.85)
+                      : Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: _gold,
+                    size: 22,
+                  ),
+                  suffixIcon: _search.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'مسح البحث',
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: dark ? _luxText3 : _mutedText(context),
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {
+                              _search = '';
+                              _refilter();
+                            });
+                          },
+                        ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide(
+                      color: _gold.withValues(alpha: dark ? 0.20 : 0.16),
                     ),
                   ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide(
+                      color: _gold.withValues(alpha: 0.60),
+                      width: 1.4,
+                    ),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                 ),
-            ],
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: hasCustomSort ? _gold.withValues(alpha: dark ? 0.16 : 0.12) : (dark ? _luxSurface.withValues(alpha: 0.85) : Colors.white),
-                border: Border.all(color: hasCustomSort ? _gold.withValues(alpha: 0.50) : _gold.withValues(alpha: dark ? 0.20 : 0.16)),
               ),
-              child: Icon(Icons.tune_rounded, color: _gold.withValues(alpha: hasCustomSort ? 1 : 0.85)),
             ),
+            const SizedBox(width: 10),
+            PopupMenuButton<int>(
+              tooltip: 'ترتيب العملاء',
+              color: _dialogColor(context),
+              initialValue: _sortMode,
+              onSelected: (v) => setState(() {
+                _sortMode = v;
+                _refilter();
+              }),
+              itemBuilder: (_) => [
+                for (final entry in const {
+                  0: 'ترتيبي اليدوي',
+                  1: 'حسب موعد التركيب',
+                  2: 'الأحدث تسجيلاً',
+                  3: 'الاسم (أ - ي)',
+                }.entries)
+                  PopupMenuItem<int>(
+                    value: entry.key,
+                    child: Text(
+                      entry.value,
+                      style: TextStyle(
+                        color: entry.key == _sortMode
+                            ? _gold
+                            : _primaryText(context),
+                        fontWeight: entry.key == _sortMode
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+              ],
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: hasCustomSort
+                      ? _gold.withValues(alpha: dark ? 0.16 : 0.12)
+                      : (dark
+                            ? _luxSurface.withValues(alpha: 0.85)
+                            : Colors.white),
+                  border: Border.all(
+                    color: hasCustomSort
+                        ? _gold.withValues(alpha: 0.50)
+                        : _gold.withValues(alpha: dark ? 0.20 : 0.16),
+                  ),
+                ),
+                child: Icon(
+                  Icons.tune_rounded,
+                  color: _gold.withValues(alpha: hasCustomSort ? 1 : 0.85),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// وقت البحث بنعرض قائمة واحدة لكل الأقسام بدل التابات.
+  Widget _buildSearchSummary(BuildContext context) {
+    final dark = _isDark(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      child: Container(
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: dark
+                ? [const Color(0xFF1B263A), const Color(0xFF111A2A)]
+                : [Colors.white, const Color(0xFFFBF7EF)],
           ),
-        ],
+          border: Border.all(
+            color: _gold.withValues(alpha: dark ? 0.35 : 0.22),
+          ),
+        ),
+        child: Row(
+          textDirection: ui.TextDirection.rtl,
+          children: [
+            Icon(Icons.manage_search_rounded, color: _gold, size: 18),
+            const SizedBox(width: 8),
+            Text(
+              'نتائج البحث في كل الأقسام',
+              style: TextStyle(
+                color: dark ? _luxText : const Color(0xFF1F2937),
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: _gold.withValues(alpha: dark ? 0.16 : 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${_ar(_searched.length)} عميل',
+                style: TextStyle(
+                  color: dark ? _luxGoldLight : _luxGoldMid,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildTabs(BuildContext context) {
-    final dark = _isDark(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-      child: AnimatedBuilder(
-        animation: _tabs.animation!,
-        builder: (context, _) {
-          final currentTab = _tabs.index;
-          return Row(
-            children: [
-              Expanded(child: _mainStageButton(0, 'جديد', Icons.calendar_month_rounded, const Color(0xFF31BCEB), currentTab == 0)),
-              const SizedBox(width: 8),
-              Expanded(child: _mainStageButton(1, 'تنفيذ', Icons.check_rounded, const Color(0xFF42D6A0), currentTab == 1)),
-              const SizedBox(width: 8),
-              Expanded(child: _mainStageButton(2, 'تم', Icons.access_time_rounded, const Color(0xFFD2AAA6), currentTab == 2)),
-              const SizedBox(width: 8),
-              Expanded(child: _mainStageButton(3, 'انتظار', Icons.info_outline_rounded, const Color(0xFF9AA5B5), currentTab == 3)),
-            ],
-          );
-        },
-      ),
+    const gap = 8.0;
+    return AnimatedBuilder(
+      animation: _pagePos,
+      builder: (context, _) {
+        final dark = _isDark(context);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final seg = (constraints.maxWidth - gap * 3) / 4;
+              final page = _pagePos.value.clamp(0.0, 3.0);
+              final frac = (page - page.floor()).clamp(0.0, 1.0);
+              // ١ على الحرف و٠ في نص الانتقال → حركة تشبه قطرة مية.
+              final droplet = (1 - (frac - 0.5).abs() * 2).clamp(0.0, 1.0);
+              final left = (constraints.maxWidth - seg - page * (seg + gap))
+                  .clamp(0.0, constraints.maxWidth - seg);
+
+              return SizedBox(
+                height: 52,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: left,
+                      top: 3,
+                      width: seg,
+                      height: 46,
+                      child: IgnorePointer(
+                        child: Transform.scale(
+                          scale: 0.965 + 0.035 * droplet,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                              14 + 8 * droplet,
+                            ),
+                            // من غير BackdropFilter: على بعض أجهزة Xiaomi/Impeller
+                            // الـ blur كان بيرسم مربع كبير أثناء حركة التابات.
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topRight,
+                                  end: Alignment.bottomLeft,
+                                  colors: [
+                                    const Color(
+                                      0xFFFFF3D2,
+                                    ).withValues(alpha: dark ? 0.82 : 0.92),
+                                    _gold.withValues(alpha: dark ? 0.60 : 0.55),
+                                    _luxGoldMid.withValues(
+                                      alpha: dark ? 0.48 : 0.42,
+                                    ),
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFFFFE9B8,
+                                  ).withValues(alpha: dark ? 0.85 : 0.95),
+                                  width: 1.2,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _gold.withValues(alpha: 0.28),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Directionality(
+                        textDirection: ui.TextDirection.rtl,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _mainStageButton(
+                                0,
+                                'شغل',
+                                Icons.work_outline_rounded,
+                                const Color(0xFF31BCEB),
+                                page.round() == 0,
+                              ),
+                            ),
+                            const SizedBox(width: gap),
+                            Expanded(
+                              child: _mainStageButton(
+                                1,
+                                'مقاسات',
+                                Icons.straighten_rounded,
+                                const Color(0xFFD8AE65),
+                                page.round() == 1,
+                              ),
+                            ),
+                            const SizedBox(width: gap),
+                            Expanded(
+                              child: _mainStageButton(
+                                2,
+                                'تم',
+                                Icons.check_circle_outline_rounded,
+                                const Color(0xFF42D6A0),
+                                page.round() == 2,
+                              ),
+                            ),
+                            const SizedBox(width: gap),
+                            Expanded(
+                              child: _mainStageButton(
+                                3,
+                                'انتظار',
+                                Icons.info_outline_rounded,
+                                const Color(0xFF9AA5B5),
+                                page.round() == 3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
-  Widget _mainStageButton(int index, String title, IconData icon, Color color, bool selected) {
+  Widget _mainStageButton(
+    int index,
+    String title,
+    IconData icon,
+    Color color,
+    bool selected,
+  ) {
     final dark = _isDark(context);
-    final count = index == 0
-        ? _registered.length
-        : index == 1
-            ? _current.length
-            : index == 2
-                ? _finished.length
-                : _waiting.length;
+    final count = _itemsForTab(index).length;
+    // العدد المحمّل بس؛ لو فيه عملاء لسه مش محمّلين بنحط + عشان الرقم ما يضلّلش.
+    final countLabel = '${_ar(count)}${_hasMore ? '+' : ''}';
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => _tabs.animateTo(index),
+        onTap: () => _pageController.animateToPage(
+          index,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+        ),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: selected
-                ? const LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [_luxGoldLight, _gold, _luxGoldMid],
-                  )
-                : null,
+            borderRadius: BorderRadius.circular(18),
+            // المختار شفاف عشان مؤشر الـ liquid glass يظهر من تحته.
             color: selected
-                ? null
+                ? Colors.transparent
                 : (dark ? _luxSurface.withValues(alpha: 0.85) : Colors.white),
             border: Border.all(
-              color: selected ? _luxGoldLight : _gold.withValues(alpha: dark ? 0.28 : 0.20),
-              width: selected ? 1.5 : 1,
+              color: selected
+                  ? _luxGoldLight.withValues(alpha: 0.75)
+                  : _gold.withValues(alpha: dark ? 0.28 : 0.20),
+              width: selected ? 1.2 : 1,
             ),
-            boxShadow: selected
-                ? [BoxShadow(color: _gold.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4))]
-                : [],
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: selected ? const Color(0xFF1A1408) : color,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                title,
-                style: TextStyle(
-                  color: selected ? const Color(0xFF1A1408) : (dark ? _luxText : const Color(0xFF1F2937)),
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w900,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 14,
+                  color: selected ? const Color(0xFF1A1408) : color,
                 ),
-              ),
-              const SizedBox(width: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                decoration: BoxDecoration(
-                  color: selected ? Colors.black.withValues(alpha: 0.12) : color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  _ar(count),
+                const SizedBox(width: 3),
+                Text(
+                  title,
+                  maxLines: 1,
                   style: TextStyle(
-                    color: selected ? const Color(0xFF1A1408) : color,
-                    fontSize: 10.5,
+                    color: selected
+                        ? const Color(0xFF1A1408)
+                        : (dark ? _luxText : const Color(0xFF1F2937)),
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 3),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? Colors.black.withValues(alpha: 0.12)
+                        : color.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    countLabel,
+                    style: TextStyle(
+                      color: selected ? const Color(0xFF1A1408) : color,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -784,107 +1268,6 @@ class _ClientsListPageState extends State<ClientsListPage>
   }
 
   /// فلتر المراحل: الكل + كل مراحل الشغل بالألوان والعدد
-  Widget _buildStageFilter(BuildContext context) {
-    final dark = _isDark(context);
-    final counts = {for (final s in WorkStage.all) s: 0};
-    final query = _normalizeName(_search);
-    var total = 0;
-    for (final c in _items) {
-      if (query.isNotEmpty && !c.searchKey.contains(query)) continue;
-      counts[c.stage] = (counts[c.stage] ?? 0) + 1;
-      total++;
-    }
-
-    Widget chip({
-      required bool selected,
-      required Color color,
-      required String label,
-      required VoidCallback onTap,
-      bool showDot = true,
-    }) {
-      return Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected
-                  ? _gold.withValues(alpha: dark ? 0.16 : 0.12)
-                  : (dark ? _luxSurface.withValues(alpha: 0.65) : Colors.white.withValues(alpha: 0.8)),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: selected ? _gold.withValues(alpha: 0.55) : color.withValues(alpha: dark ? 0.22 : 0.18),
-                width: selected ? 1.3 : 1,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (showDot) ...[
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(color: color, shape: BoxShape.circle, boxShadow: [BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 6)]),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: selected ? _luxGoldLight : (dark ? _luxText2 : const Color(0xFF475569)),
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return SizedBox(
-      height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-        children: [
-          chip(
-            selected: _stageFilter == 0,
-            color: _gold,
-            showDot: false,
-            label: 'الكل (${_ar(total)})',
-            onTap: () => setState(() {
-              _stageFilter = 0;
-              _refilter();
-            }),
-          ),
-          for (final stage in WorkStage.all)
-            chip(
-              selected: _stageFilter == stage,
-              color: _stageColors[stage]!,
-              label: '${WorkStage.shortLabels[stage] ?? ''} ${_ar(counts[stage])}',
-              onTap: () {
-                setState(() {
-                  _stageFilter = _stageFilter == stage ? 0 : stage;
-                  _refilter();
-                });
-                final sf = _stageFilter;
-                if (sf == WorkStage.started) _tabs.animateTo(0);
-                if (sf == WorkStage.preparing || sf == WorkStage.sewn || sf == WorkStage.drilled) _tabs.animateTo(1);
-                if (sf == WorkStage.done) _tabs.animateTo(2);
-                if (sf == WorkStage.cancelled) _tabs.animateTo(3);
-              },
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// الجلسة انتهت أو الحساب مش أدمن: رسالة واضحة وزرار للدخول
   Widget _buildAccessDenied(BuildContext context) {
     return Center(
       child: Padding(
@@ -932,4 +1315,31 @@ class _ClientsListPageState extends State<ClientsListPage>
       ),
     );
   }
+}
+
+/// الهيدر المثبّت (التابات + البحث) اللي بيفضل فوق وقت السكرول.
+class _ClientsToolsHeader extends SliverPersistentHeaderDelegate {
+  _ClientsToolsHeader({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return SizedBox(height: height, child: child);
+  }
+
+  @override
+  bool shouldRebuild(covariant _ClientsToolsHeader oldDelegate) =>
+      oldDelegate.height != height || oldDelegate.child != child;
 }

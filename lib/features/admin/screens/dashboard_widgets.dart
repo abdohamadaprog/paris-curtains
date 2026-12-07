@@ -30,8 +30,10 @@ class _QuickActionState extends State<_QuickAction> {
       tween: Tween(begin: 0.96, end: 1.0),
       duration: const Duration(milliseconds: 380),
       curve: Curves.easeOutCubic,
-      builder: (context, v, child) =>
-          Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.scale(scale: v, child: child)),
+      builder: (context, v, child) => Opacity(
+        opacity: v.clamp(0.0, 1.0),
+        child: Transform.scale(scale: v, child: child),
+      ),
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1.0,
         duration: const Duration(milliseconds: 120),
@@ -49,8 +51,11 @@ class _QuickActionState extends State<_QuickAction> {
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
                   colors: [
-                    AppPalette.panel,
-                    Color.alphaBlend(color.withValues(alpha: 0.06), AppPalette.panel),
+                    AdminLux.panel,
+                    Color.alphaBlend(
+                      color.withValues(alpha: 0.06),
+                      AdminLux.panel,
+                    ),
                   ],
                 ),
                 border: Border.all(color: color.withValues(alpha: 0.28)),
@@ -61,7 +66,9 @@ class _QuickActionState extends State<_QuickAction> {
                     offset: const Offset(0, 6),
                   ),
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: AppPalette.isDark ? 0.18 : 0.04),
+                    color: Colors.black.withValues(
+                      alpha: AdminLux.isDark ? 0.18 : 0.04,
+                    ),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -85,7 +92,9 @@ class _QuickActionState extends State<_QuickAction> {
                           ],
                         ),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: color.withValues(alpha: 0.25)),
+                        border: Border.all(
+                          color: color.withValues(alpha: 0.25),
+                        ),
                       ),
                       child: Icon(widget.icon, color: color, size: 24),
                     ),
@@ -93,7 +102,7 @@ class _QuickActionState extends State<_QuickAction> {
                     Text(
                       widget.title,
                       style: TextStyle(
-                        color: AppPalette.text,
+                        color: AdminLux.text,
                         fontWeight: FontWeight.w900,
                         fontSize: 15,
                       ),
@@ -103,7 +112,11 @@ class _QuickActionState extends State<_QuickAction> {
                       widget.subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppPalette.muted, fontSize: 11.5, height: 1.3),
+                      style: TextStyle(
+                        color: AdminLux.muted,
+                        fontSize: 11.5,
+                        height: 1.3,
+                      ),
                     ),
                   ],
                 ),
@@ -167,7 +180,7 @@ class _GroupRow extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        color: AppPalette.text,
+                        color: AdminLux.text,
                         fontWeight: FontWeight.w800,
                         fontSize: 14.2,
                       ),
@@ -176,7 +189,7 @@ class _GroupRow extends StatelessWidget {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        color: AppPalette.muted,
+                        color: AdminLux.muted,
                         fontSize: 11.5,
                         height: 1.25,
                       ),
@@ -187,7 +200,7 @@ class _GroupRow extends StatelessWidget {
               Icon(
                 Icons.chevron_left_rounded,
                 size: 22,
-                color: AppPalette.muted.withValues(alpha: 0.8),
+                color: AdminLux.muted.withValues(alpha: 0.8),
               ),
             ],
           ),
@@ -232,18 +245,20 @@ class _TodaySummary extends StatelessWidget {
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
               colors: [
-                AppPalette.panel,
+                AdminLux.panel,
                 Color.alphaBlend(
-                  AppPalette.gold.withValues(alpha: 0.04),
-                  AppPalette.panel,
+                  AdminLux.gold.withValues(alpha: 0.04),
+                  AdminLux.panel,
                 ),
               ],
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppPalette.line.withValues(alpha: 0.9)),
+            border: Border.all(color: AdminLux.line.withValues(alpha: 0.9)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: AppPalette.isDark ? 0.18 : 0.05),
+                color: Colors.black.withValues(
+                  alpha: AdminLux.isDark ? 0.18 : 0.05,
+                ),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -256,7 +271,7 @@ class _TodaySummary extends StatelessWidget {
                   value: loading ? '…' : _ar(appointments),
                   label: 'مواعيد النهارده',
                   icon: Icons.event_available_rounded,
-                  color: AppPalette.violet,
+                  color: AdminLux.violet,
                   onTap: onTapAppointments,
                 ),
               ),
@@ -266,7 +281,7 @@ class _TodaySummary extends StatelessWidget {
                   value: loading ? '…' : _ar(openJobs),
                   label: 'شغل مفتوح',
                   icon: Icons.local_fire_department_rounded,
-                  color: AppPalette.sky,
+                  color: AdminLux.sky,
                   onTap: onTapOpenJobs,
                 ),
               ),
@@ -278,7 +293,7 @@ class _TodaySummary extends StatelessWidget {
                   icon: pending == 0
                       ? Icons.cloud_done_rounded
                       : Icons.cloud_upload_rounded,
-                  color: pending == 0 ? AppPalette.green : AppPalette.gold,
+                  color: pending == 0 ? AdminLux.green : AdminLux.gold,
                   onTap: onTapPending,
                 ),
               ),
@@ -293,7 +308,7 @@ class _TodaySummary extends StatelessWidget {
     width: 1,
     height: 42,
     margin: const EdgeInsets.symmetric(vertical: 10),
-    color: AppPalette.line.withValues(alpha: 0.8),
+    color: AdminLux.line.withValues(alpha: 0.8),
   );
 }
 
@@ -353,7 +368,7 @@ class _SummaryTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: AppPalette.textSoft,
+                  color: AdminLux.textSoft,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                 ),

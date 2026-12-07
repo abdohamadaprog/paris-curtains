@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_manager.dart';
+import '../../../core/utils/responsive.dart';
 import '../widgets/gallery_grid.dart';
 import '../widgets/gallery_widgets.dart';
 
@@ -128,65 +129,67 @@ class _AccessoriesGalleryPageState extends State<AccessoriesGalleryPage> {
                 ),
               ],
             ),
-            body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: _stream,
-              builder: (context, snapshot) {
-                final types = _types(snapshot.data?.docs ?? const []);
-                final selected = types.any((t) => t.label == _selectedType)
-                    ? _selectedType
-                    : 'الكل';
+            body: Responsive.center(
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: _stream,
+                builder: (context, snapshot) {
+                  final types = _types(snapshot.data?.docs ?? const []);
+                  final selected = types.any((t) => t.label == _selectedType)
+                      ? _selectedType
+                      : 'الكل';
 
-                return Column(
-                  children: [
-                    SectionTitle(
-                      title: 'اختر نوع الإكسسوار',
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        16,
-                        6,
-                        16,
-                        12,
+                  return Column(
+                    children: [
+                      SectionTitle(
+                        title: 'اختر نوع الإكسسوار',
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          16,
+                          6,
+                          16,
+                          12,
+                        ),
+                        trailing: _GridCountButton(
+                          count: _gridCount,
+                          onTap: () {
+                            setState(() {
+                              _gridCount = _gridCount == 4 ? 2 : _gridCount + 1;
+                            });
+                          },
+                        ),
                       ),
-                      trailing: _GridCountButton(
-                        count: _gridCount,
-                        onTap: () {
-                          setState(() {
-                            _gridCount = _gridCount == 4 ? 2 : _gridCount + 1;
-                          });
-                        },
-                      ),
-                    ),
-                    SizedBox(
-                      height: 46,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: types.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          final type = types[index];
+                      SizedBox(
+                        height: 46,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: types.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final type = types[index];
 
-                          return _TypeChip(
-                            label: type.label,
-                            count: type.count,
-                            selected: selected == type.label,
-                            isDark: isDarkMode,
-                            onTap: () =>
-                                setState(() => _selectedType = type.label),
-                          );
-                        },
+                            return _TypeChip(
+                              label: type.label,
+                              count: type.count,
+                              selected: selected == type.label,
+                              isDark: isDarkMode,
+                              onTap: () =>
+                                  setState(() => _selectedType = type.label),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Expanded(
-                      child: GalleryGrid(
-                        category: 'إكسسوارات',
-                        accessoryType: selected,
-                        crossAxisCount: _gridCount,
+                      const SizedBox(height: 14),
+                      Expanded(
+                        child: GalleryGrid(
+                          category: 'إكسسوارات',
+                          accessoryType: selected,
+                          crossAxisCount: _gridCount,
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         );

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../theme/admin_lux.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -6,7 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/curtain_category_icon.dart';
 import '../data/gallery_options.dart';
 import '../services/upload_queue_service.dart';
 import '../widgets/add_option_dialog.dart';
@@ -85,10 +87,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
       if (mixed) parts.add('أنواع مختلفة');
     } else {
       if (_selectedCategory.isNotEmpty) parts.add(_selectedCategory);
-      final fabrics = [
-        ?_selectedHeavy,
-        ?_selectedLight,
-      ].join(' + ');
+      final fabrics = [?_selectedHeavy, ?_selectedLight].join(' + ');
       if (fabrics.isNotEmpty) parts.add(fabrics);
     }
     return parts.join(' · ');
@@ -132,16 +131,16 @@ class _UploadImagePageState extends State<UploadImagePage> {
 
     final showChooser = _accessoryMode == null;
     return Scaffold(
-      backgroundColor: AppPalette.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(showChooser: showChooser),
-            Expanded(
-              child: showChooser ? _buildChooser() : _buildEditor(),
-            ),
-            if (!showChooser) _buildPublishBar(),
-          ],
+      backgroundColor: AdminLux.bg,
+      body: Responsive.center(
+        SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(showChooser: showChooser),
+              Expanded(child: showChooser ? _buildChooser() : _buildEditor()),
+              if (!showChooser) _buildPublishBar(),
+            ],
+          ),
         ),
       ),
     );
@@ -157,10 +156,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
             onPressed: _isUploading
                 ? null
                 : (showChooser ? _confirmExit : _backToChooser),
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: AppPalette.text,
-            ),
+            icon: Icon(Icons.arrow_back_rounded, color: AdminLux.text),
           ),
           Expanded(
             child: Column(
@@ -176,7 +172,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
                     fontFamily: 'Cairo',
                     fontSize: 16.5,
                     fontWeight: FontWeight.w900,
-                    color: AppPalette.text,
+                    color: AdminLux.text,
                   ),
                 ),
                 Text(
@@ -184,7 +180,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 10,
-                    color: AppPalette.gold,
+                    color: AdminLux.gold,
                     letterSpacing: 0.4,
                   ),
                 ),
@@ -203,9 +199,9 @@ class _UploadImagePageState extends State<UploadImagePage> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppPalette.panel,
+                    color: AdminLux.panel,
                     borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: AppPalette.line),
+                    border: Border.all(color: AdminLux.line),
                   ),
                   child: Row(
                     children: [
@@ -214,7 +210,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
                             ? Icons.category_rounded
                             : Icons.curtains_rounded,
                         size: 14,
-                        color: AppPalette.gold,
+                        color: AdminLux.gold,
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -223,7 +219,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
                           fontFamily: 'Cairo',
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
-                          color: AppPalette.text,
+                          color: AdminLux.text,
                         ),
                       ),
                     ],
@@ -252,12 +248,12 @@ class _UploadImagePageState extends State<UploadImagePage> {
                   GalleryStat(
                     label: 'آخر نوع ستارة',
                     value: _selectedCategory,
-                    color: AppPalette.gold,
+                    color: AdminLux.gold,
                   ),
                   GalleryStat(
                     label: 'آخر قماش ثقيل',
                     value: _selectedHeavy!,
-                    color: AppPalette.sky,
+                    color: AdminLux.sky,
                   ),
                 ]
               : const [],
@@ -267,7 +263,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
           title: 'صور ستائر',
           subtitle: 'ويفي، دابل ويفي، كبس، بلتكانة — مع القماش والتقييم',
           icon: Icons.curtains_rounded,
-          color: AppPalette.sky,
+          color: AdminLux.sky,
           footnote: _selectedHeavy == null
               ? 'هتختار القماش بعد الصور'
               : 'آخر مرة: ${GalleryOptions.categoryLabel(_selectedCategory)} · $_selectedHeavy',
@@ -278,7 +274,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
           title: 'إكسسوارات',
           subtitle: 'تراك ويفي، لمامة، شماعات، مواسير وغيرها',
           icon: Icons.category_rounded,
-          color: AppPalette.violet,
+          color: AdminLux.violet,
           footnote: _selectedAccessoryType == null
               ? 'تقدر تطبّق نوع واحد على كل الصور بضغطة'
               : 'آخر نوع: $_selectedAccessoryType',
@@ -296,9 +292,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
   /// شاشة التحرير بعد اختيار النوع.
   Widget _buildEditor() {
     if (!_defaultsLoaded) {
-      return Center(
-        child: CircularProgressIndicator(color: AppPalette.gold),
-      );
+      return Center(child: CircularProgressIndicator(color: AdminLux.gold));
     }
 
     return ListView(
@@ -329,8 +323,8 @@ class _UploadImagePageState extends State<UploadImagePage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 9, 16, 8),
       decoration: BoxDecoration(
-        color: AppPalette.panel,
-        border: Border(top: BorderSide(color: AppPalette.line)),
+        color: AdminLux.panel,
+        border: Border(top: BorderSide(color: AdminLux.line)),
       ),
       child: SafeArea(
         top: false,
@@ -344,7 +338,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
                       ? Icons.check_circle_outline_rounded
                       : Icons.info_outline_rounded,
                   size: 15,
-                  color: hint == null ? AppPalette.green : AppPalette.gold,
+                  color: hint == null ? AdminLux.green : AdminLux.gold,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -355,9 +349,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 10.5,
-                      color: hint == null
-                          ? AppPalette.muted
-                          : AppPalette.textSoft,
+                      color: hint == null ? AdminLux.muted : AdminLux.textSoft,
                     ),
                   ),
                 ),
@@ -370,9 +362,9 @@ class _UploadImagePageState extends State<UploadImagePage> {
                   width: 54,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: AppPalette.panel2,
+                    color: AdminLux.panel2,
                     borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: AppPalette.line),
+                    border: Border.all(color: AdminLux.line),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -386,8 +378,8 @@ class _UploadImagePageState extends State<UploadImagePage> {
                           height: 1.1,
                           fontWeight: FontWeight.w900,
                           color: _selectedImages.isEmpty
-                              ? AppPalette.muted
-                              : AppPalette.gold,
+                              ? AdminLux.muted
+                              : AdminLux.gold,
                         ),
                       ),
                       Text(
@@ -395,7 +387,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
                         style: TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 8.5,
-                          color: AppPalette.muted,
+                          color: AdminLux.muted,
                         ),
                       ),
                     ],
@@ -408,10 +400,10 @@ class _UploadImagePageState extends State<UploadImagePage> {
                     child: FilledButton(
                       onPressed: isReady ? _publish : null,
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppPalette.gold,
+                        backgroundColor: AdminLux.gold,
                         foregroundColor: AppColors.bgDark,
-                        disabledBackgroundColor: AppPalette.panel2,
-                        disabledForegroundColor: AppPalette.muted,
+                        disabledBackgroundColor: AdminLux.panel2,
+                        disabledForegroundColor: AdminLux.muted,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -462,18 +454,14 @@ class _UploadImagePageState extends State<UploadImagePage> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppPalette.panel.withValues(alpha: 0.6),
+        color: AdminLux.panel.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: AppPalette.line),
+        border: Border.all(color: AdminLux.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.tips_and_updates_outlined,
-            size: 17,
-            color: AppPalette.gold,
-          ),
+          Icon(Icons.tips_and_updates_outlined, size: 17, color: AdminLux.gold),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -481,7 +469,7 @@ class _UploadImagePageState extends State<UploadImagePage> {
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 10.5,
-                color: AppPalette.muted,
+                color: AdminLux.muted,
                 height: 1.6,
               ),
             ),
@@ -519,7 +507,7 @@ class _ModeCard extends StatelessWidget {
         onTap: onTap,
         child: Ink(
           decoration: BoxDecoration(
-            color: AppPalette.panel,
+            color: AdminLux.panel,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: color.withValues(alpha: 0.35)),
           ),
@@ -548,7 +536,7 @@ class _ModeCard extends StatelessWidget {
                           fontFamily: 'Cairo',
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
-                          color: AppPalette.text,
+                          color: AdminLux.text,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -558,7 +546,7 @@ class _ModeCard extends StatelessWidget {
                           fontFamily: 'Cairo',
                           fontSize: 10.5,
                           height: 1.5,
-                          color: AppPalette.muted,
+                          color: AdminLux.muted,
                         ),
                       ),
                       if (footnote != null) ...[

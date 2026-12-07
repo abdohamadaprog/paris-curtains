@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/image_url.dart';
+import '../../../core/utils/responsive.dart';
 import 'app_image_viewer.dart';
 import 'gallery_widgets.dart';
 
@@ -49,7 +50,15 @@ class _GalleryGridState extends State<GalleryGrid> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final category = widget.category;
     final accessoryType = widget.accessoryType;
-    final crossAxisCount = widget.crossAxisCount;
+    // عدد الأعمدة اللي اختاره المستخدم هو أساس الموبايل، والشاشات
+    // الأكبر تزيد عمود/اثنين من غير ما نغيّر اختياره على الموبايل.
+    final requestedCount = widget.crossAxisCount;
+    final crossAxisCount = Responsive.gridCount(
+      context,
+      phone: requestedCount,
+      tablet: requestedCount + 1,
+      desktop: requestedCount + 2,
+    );
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: _stream,

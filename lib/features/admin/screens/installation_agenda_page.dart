@@ -1,19 +1,20 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../theme/admin_lux.dart';
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_palette.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../../../core/constants/work_stage.dart';
 import '../../../core/utils/digits.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/stage_widgets.dart';
 
 // نفس ألوان الفاتورة والمقاسات والعملاء
-Color get _bg => AppPalette.bg;
-Color get _panel => AppPalette.panel;
-Color get _line => AppPalette.line;
-Color get _gold => AppPalette.gold;
-Color get _muted => AppPalette.muted;
+Color get _bg => AdminLux.bg;
+Color get _panel => AdminLux.panel;
+Color get _line => AdminLux.line;
+Color get _gold => AdminLux.gold;
+Color get _muted => AdminLux.muted;
 
 // مراحل الشغل: المصدر الوحيد في core/constants/work_stage.dart
 const Map<int, Color> _stageColors = WorkStage.colors;
@@ -70,68 +71,70 @@ class _InstallationAgendaPageState extends State<InstallationAgendaPage> {
     Theme.of(context); // يعيد البناء عند تغيير الثيم
     return Scaffold(
       backgroundColor: _bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            Expanded(
-              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
-                    .collection('clients')
-                    .where('installation_date', isNull: false)
-                    .snapshots(),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData &&
-                      snapshot.connectionState == ConnectionState.waiting) {
-                    return Center(
-                      child: CircularProgressIndicator(color: _gold),
-                    );
-                  }
+      body: Responsive.center(
+        SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('clients')
+                      .where('installation_date', isNull: false)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (!snapshot.hasData &&
+                        snapshot.connectionState == ConnectionState.waiting) {
+                      return Center(
+                        child: CircularProgressIndicator(color: _gold),
+                      );
+                    }
 
-                  final docs = snapshot.data?.docs ?? [];
-                  final events = <DateTime, List<_ClientDoc>>{};
-                  for (final doc in docs) {
-                    final ts = doc.data()['installation_date'];
-                    if (ts is! Timestamp) continue;
-                    // الشغلانة الملغية مش بتتحسب تركيب مطلوب: متظهرش في الأجندة
-                    if (WorkStage.isCancelled(_stageOf(doc.data()))) continue;
-                    events
-                        .putIfAbsent(_normalizeDate(ts.toDate()), () => [])
-                        .add(doc);
-                  }
+                    final docs = snapshot.data?.docs ?? [];
+                    final events = <DateTime, List<_ClientDoc>>{};
+                    for (final doc in docs) {
+                      final ts = doc.data()['installation_date'];
+                      if (ts is! Timestamp) continue;
+                      // الشغلانة الملغية مش بتتحسب تركيب مطلوب: متظهرش في الأجندة
+                      if (WorkStage.isCancelled(_stageOf(doc.data()))) continue;
+                      events
+                          .putIfAbsent(_normalizeDate(ts.toDate()), () => [])
+                          .add(doc);
+                    }
 
-                  final dayEvents =
-                      events[_normalizeDate(_selectedDay!)] ?? <_ClientDoc>[];
-                  final doneCount = dayEvents
-                      .where((d) => _stageOf(d.data()) == 4)
-                      .length;
+                    final dayEvents =
+                        events[_normalizeDate(_selectedDay!)] ?? <_ClientDoc>[];
+                    final doneCount = dayEvents
+                        .where((d) => _stageOf(d.data()) == 4)
+                        .length;
 
-                  return Column(
-                    children: [
-                      _buildCalendar(events),
-                      _buildDayHeader(dayEvents.length, doneCount),
-                      const SizedBox(height: 6),
-                      Expanded(
-                        child: dayEvents.isEmpty
-                            ? _buildEmptyDay()
-                            : ListView.builder(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  4,
-                                  16,
-                                  24,
+                    return Column(
+                      children: [
+                        _buildCalendar(events),
+                        _buildDayHeader(dayEvents.length, doneCount),
+                        const SizedBox(height: 6),
+                        Expanded(
+                          child: dayEvents.isEmpty
+                              ? _buildEmptyDay()
+                              : ListView.builder(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    4,
+                                    16,
+                                    24,
+                                  ),
+                                  itemCount: dayEvents.length,
+                                  itemBuilder: (context, i) =>
+                                      _buildClientTile(dayEvents[i]),
                                 ),
-                                itemCount: dayEvents.length,
-                                itemBuilder: (context, i) =>
-                                    _buildClientTile(dayEvents[i]),
-                              ),
-                      ),
-                    ],
-                  );
-                },
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -148,14 +151,14 @@ class _InstallationAgendaPageState extends State<InstallationAgendaPage> {
         children: [
           IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-            color: AppPalette.text,
+            color: AdminLux.text,
             onPressed: () => Navigator.pop(context),
           ),
           Expanded(
             child: Text(
               'أجندة التركيبات',
               style: TextStyle(
-                color: AppPalette.text,
+                color: AdminLux.text,
                 fontWeight: FontWeight.w900,
                 fontSize: 19,
               ),
@@ -167,11 +170,7 @@ class _InstallationAgendaPageState extends State<InstallationAgendaPage> {
               color: _gold.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              Icons.event_available_rounded,
-              color: _gold,
-              size: 22,
-            ),
+            child: Icon(Icons.event_available_rounded, color: _gold, size: 22),
           ),
         ],
       ),
@@ -203,10 +202,13 @@ class _InstallationAgendaPageState extends State<InstallationAgendaPage> {
             fontWeight: FontWeight.w900,
             color: _gold,
           ),
-          leftChevronIcon: Icon(Icons.chevron_left_rounded, color: AppPalette.onAccent),
+          leftChevronIcon: Icon(
+            Icons.chevron_left_rounded,
+            color: AdminLux.onAccent,
+          ),
           rightChevronIcon: Icon(
             Icons.chevron_right_rounded,
-            color: AppPalette.text,
+            color: AdminLux.text,
           ),
         ),
         daysOfWeekStyle: DaysOfWeekStyle(
@@ -214,19 +216,16 @@ class _InstallationAgendaPageState extends State<InstallationAgendaPage> {
           weekendStyle: TextStyle(color: _gold, fontSize: 12),
         ),
         calendarStyle: CalendarStyle(
-          defaultTextStyle: TextStyle(color: AppPalette.onAccent),
+          defaultTextStyle: TextStyle(color: AdminLux.onAccent),
           weekendTextStyle: TextStyle(color: _gold),
           outsideTextStyle: const TextStyle(color: Color(0xFF475569)),
-          selectedTextStyle: TextStyle(
-            color: _bg,
-            fontWeight: FontWeight.w900,
-          ),
+          selectedTextStyle: TextStyle(color: _bg, fontWeight: FontWeight.w900),
           selectedDecoration: BoxDecoration(
             color: _gold,
             shape: BoxShape.circle,
           ),
           todayTextStyle: TextStyle(
-            color: AppPalette.text,
+            color: AdminLux.text,
             fontWeight: FontWeight.bold,
           ),
           todayDecoration: BoxDecoration(
@@ -301,7 +300,7 @@ class _InstallationAgendaPageState extends State<InstallationAgendaPage> {
               'شغل يوم ${_ar(DateFormat('d/M/yyyy').format(_selectedDay!))}',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
-                color: AppPalette.text,
+                color: AdminLux.text,
                 fontSize: 15,
               ),
             ),
@@ -395,7 +394,7 @@ class _InstallationAgendaPageState extends State<InstallationAgendaPage> {
                       Text(
                         stageMenuLabel(s),
                         style: TextStyle(
-                          color: s == stage ? _stageColors[s] : AppPalette.text,
+                          color: s == stage ? _stageColors[s] : AdminLux.text,
                           fontWeight: s == stage
                               ? FontWeight.bold
                               : FontWeight.w500,
@@ -445,7 +444,7 @@ class _InstallationAgendaPageState extends State<InstallationAgendaPage> {
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 16.5,
-                    color: AppPalette.text,
+                    color: AdminLux.text,
                   ),
                 ),
                 const SizedBox(height: 3),

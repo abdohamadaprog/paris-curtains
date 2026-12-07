@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../theme/admin_lux.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/theme/app_palette.dart';
 
 /// عناصر واجهة مشتركة لصفحات "المعرض والمحتوى":
 /// الهيدر، شريط الفلاتر، والحالة الفاضية — عشان كل الصفحات تبقى بنفس اللغة.
@@ -11,18 +11,22 @@ class GalleryUi {
   static const double radius = 20;
 
   /// رسالة قصيرة بنفس ستايل التطبيق.
-  static void snack(BuildContext context, String message, {bool error = false}) {
+  static void snack(
+    BuildContext context,
+    String message, {
+    bool error = false,
+  }) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppPalette.panel,
+          backgroundColor: AdminLux.panel,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: BorderSide(
-              color: (error ? AppPalette.red : AppPalette.green).withValues(
+              color: (error ? AdminLux.red : AdminLux.green).withValues(
                 alpha: 0.45,
               ),
             ),
@@ -34,7 +38,7 @@ class GalleryUi {
                     ? Icons.error_outline_rounded
                     : Icons.check_circle_outline_rounded,
                 size: 19,
-                color: error ? AppPalette.red : AppPalette.green,
+                color: error ? AdminLux.red : AdminLux.green,
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -43,7 +47,7 @@ class GalleryUi {
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
                     fontFamily: 'Cairo',
-                    color: AppPalette.text,
+                    color: AdminLux.text,
                     fontSize: 12.5,
                     height: 1.5,
                   ),
@@ -56,9 +60,23 @@ class GalleryUi {
   }
 
   static BoxDecoration cardDecoration({double radius = 18}) => BoxDecoration(
-    color: AppPalette.panel,
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.alphaBlend(AdminLux.gold.withValues(alpha: 0.04), AdminLux.panel),
+        AdminLux.panel,
+      ],
+    ),
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: AppPalette.line),
+    border: Border.all(color: AdminLux.gold.withValues(alpha: 0.12)),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.08),
+        blurRadius: 14,
+        offset: const Offset(0, 6),
+      ),
+    ],
   );
 }
 
@@ -102,14 +120,14 @@ class GalleryHero extends StatelessWidget {
           end: AlignmentDirectional.bottomEnd,
           colors: [
             Color.alphaBlend(
-              AppPalette.gold.withValues(alpha: 0.13),
-              AppPalette.panel,
+              AdminLux.gold.withValues(alpha: 0.13),
+              AdminLux.panel,
             ),
-            AppPalette.panel,
+            AdminLux.panel,
           ],
         ),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppPalette.gold.withValues(alpha: 0.30)),
+        border: Border.all(color: AdminLux.gold.withValues(alpha: 0.30)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,7 +142,7 @@ class GalleryHero extends StatelessWidget {
                   borderRadius: BorderRadius.circular(15),
                   boxShadow: [
                     BoxShadow(
-                      color: AppPalette.gold.withValues(alpha: 0.25),
+                      color: AdminLux.gold.withValues(alpha: 0.25),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -141,7 +159,7 @@ class GalleryHero extends StatelessWidget {
                       'PARIS CURTAINS · GALLERY',
                       style: TextStyle(
                         fontFamily: 'Cairo',
-                        color: AppPalette.gold,
+                        color: AdminLux.gold,
                         fontSize: 9.5,
                         letterSpacing: 1.4,
                         fontWeight: FontWeight.w700,
@@ -152,7 +170,7 @@ class GalleryHero extends StatelessWidget {
                       title,
                       style: TextStyle(
                         fontFamily: 'Cairo',
-                        color: AppPalette.text,
+                        color: AdminLux.text,
                         fontSize: 17.5,
                         fontWeight: FontWeight.w900,
                         height: 1.3,
@@ -169,7 +187,7 @@ class GalleryHero extends StatelessWidget {
             subtitle,
             style: TextStyle(
               fontFamily: 'Cairo',
-              color: AppPalette.muted,
+              color: AdminLux.muted,
               fontSize: 11.5,
               height: 1.55,
             ),
@@ -194,9 +212,9 @@ class GalleryHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
-        color: AppPalette.bg.withValues(alpha: 0.45),
+        color: AdminLux.bg.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: AppPalette.line),
+        border: Border.all(color: AdminLux.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,7 +236,7 @@ class GalleryHero extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: 'Cairo',
-              color: AppPalette.muted,
+              color: AdminLux.muted,
               fontSize: 9.5,
             ),
           ),
@@ -273,17 +291,15 @@ class GalleryFilterBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
             gradient: isSelected ? AppColors.goldGradient : null,
-            color: isSelected ? null : AppPalette.panel,
+            color: isSelected ? null : AdminLux.panel,
             borderRadius: BorderRadius.circular(13),
             border: Border.all(
-              color: isSelected
-                  ? AppPalette.gold
-                  : AppPalette.line,
+              color: isSelected ? AdminLux.gold : AdminLux.line,
             ),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: AppPalette.gold.withValues(alpha: 0.22),
+                      color: AdminLux.gold.withValues(alpha: 0.22),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -296,7 +312,7 @@ class GalleryFilterBar extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontFamily: 'Cairo',
-                  color: isSelected ? AppColors.bgDark : AppPalette.text,
+                  color: isSelected ? AppColors.bgDark : AdminLux.text,
                   fontWeight: FontWeight.w800,
                   fontSize: 12,
                 ),
@@ -311,7 +327,7 @@ class GalleryFilterBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.bgDark.withValues(alpha: 0.16)
-                        : AppPalette.gold.withValues(alpha: 0.12),
+                        : AdminLux.gold.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -319,9 +335,7 @@ class GalleryFilterBar extends StatelessWidget {
                     textDirection: TextDirection.ltr,
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      color: isSelected
-                          ? AppColors.bgDark
-                          : AppPalette.gold,
+                      color: isSelected ? AppColors.bgDark : AdminLux.gold,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                     ),
@@ -362,16 +376,30 @@ class GalleryEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 78,
-              height: 78,
+              width: 84,
+              height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppPalette.gold.withValues(alpha: 0.10),
-                border: Border.all(
-                  color: AppPalette.gold.withValues(alpha: 0.28),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AdminLux.gold.withValues(alpha: 0.18),
+                    AdminLux.gold.withValues(alpha: 0.05),
+                  ],
                 ),
+                border: Border.all(
+                  color: AdminLux.gold.withValues(alpha: 0.28),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AdminLux.gold.withValues(alpha: 0.12),
+                    blurRadius: 24,
+                    spreadRadius: 2,
+                  ),
+                ],
               ),
-              child: Icon(icon, size: 34, color: AppPalette.gold),
+              child: Icon(icon, size: 36, color: AdminLux.gold),
             ),
             const SizedBox(height: 16),
             Text(
@@ -379,7 +407,7 @@ class GalleryEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Cairo',
-                color: AppPalette.text,
+                color: AdminLux.text,
                 fontSize: 15,
                 fontWeight: FontWeight.w900,
               ),
@@ -390,7 +418,7 @@ class GalleryEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Cairo',
-                color: AppPalette.muted,
+                color: AdminLux.muted,
                 fontSize: 11.5,
                 height: 1.6,
               ),
@@ -400,7 +428,7 @@ class GalleryEmptyState extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onAction,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppPalette.gold,
+                  backgroundColor: AdminLux.gold,
                   foregroundColor: AppColors.bgDark,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,

@@ -1,26 +1,20 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_palette.dart';
+import '../theme/admin_lux.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:fl_chart/fl_chart.dart'; // ✅ مكتبة الرسوم
 import '../../../core/constants/work_stage.dart';
 import '../../../core/utils/digits.dart';
+import '../../../core/utils/responsive.dart';
 
 // نفس ألوان الفاتورة والمقاسات والعملاء
-Color get _bg => AppPalette.bg;
-Color get _panel => AppPalette.panel;
-Color get _line => AppPalette.line;
-Color get _gold => AppPalette.gold;
-Color get _muted => AppPalette.muted;
+Color get _bg => AdminLux.bg;
+Color get _panel => AdminLux.panel;
+Color get _line => AdminLux.line;
+Color get _gold => AdminLux.gold;
+Color get _muted => AdminLux.muted;
 
 const Map<int, Color> _stageColors = WorkStage.colors;
-const Map<int, String> _stageLabels = {
-  1: 'بدأنا الشغل',
-  2: 'جاري التحضير',
-  3: 'جاهز للتركيب',
-  4: 'تمت',
-  5: 'ملغي',
-};
 
 String _ar(Object? n) => toArabicDigits(n);
 
@@ -124,116 +118,121 @@ class _AdminAnalyticsPageState extends State<AdminAnalyticsPage> {
       appBar: AppBar(
         title: Text(
           "تحليل البيانات",
-          style: TextStyle(fontWeight: FontWeight.w900, color: AppPalette.text),
+          style: TextStyle(fontWeight: FontWeight.w900, color: AdminLux.text),
         ),
         backgroundColor: _panel,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          color: AppPalette.text,
+          color: AdminLux.text,
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: _gold))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 1. كروت الملخص
-                  Row(
-                    children: [
-                      _buildStatCard(
-                        "إجمالي العملاء",
-                        _ar(_totalClients),
-                        _gold,
-                        Icons.groups_rounded,
-                      ),
-                      const SizedBox(width: 10),
-                      _buildStatCard(
-                        "شغل جاري",
-                        _ar(_activeJobs),
-                        AppPalette.sky,
-                        Icons.engineering_rounded,
-                      ),
-                      const SizedBox(width: 10),
-                      _buildStatCard(
-                        "الأرشيف",
-                        _ar(_archivedJobs),
-                        _muted,
-                        Icons.inventory_2_rounded,
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 26),
-
-                  // 2. مراحل الشغل
-                  _sectionTitle("مراحل الشغل", Icons.local_fire_department_rounded),
-                  const SizedBox(height: 12),
-                  _buildStageBar(),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      for (final s in WorkStage.all)
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              left: s == WorkStage.cancelled ? 0 : 6,
-                            ),
-                            child: _buildStageCard(s),
-                          ),
-                        ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // 3. توزيع أنواع الشغل
-                  _sectionTitle(
-                    "توزيع أنواع الشغل (المعرض)",
-                    Icons.donut_large_rounded,
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
-                    decoration: BoxDecoration(
-                      color: _panel,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: _line),
-                    ),
-                    child: Column(
+      body: Responsive.center(
+        _isLoading
+            ? Center(child: CircularProgressIndicator(color: _gold))
+            : SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. كروت الملخص
+                    Row(
                       children: [
-                        SizedBox(
-                          height: 220,
-                          child: PieChart(
-                            PieChartData(
-                              sectionsSpace: 4, // مسافة بين القطع
-                              centerSpaceRadius: 42, // خرم في النص (Donut)
-                              sections: _getSections(),
-                            ),
-                          ),
+                        _buildStatCard(
+                          "إجمالي العملاء",
+                          _ar(_totalClients),
+                          _gold,
+                          Icons.groups_rounded,
                         ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 16,
-                          runSpacing: 10,
-                          alignment: WrapAlignment.center,
-                          children: _categoryCounts.entries.map((entry) {
-                            return _buildLegendItem(
-                              '${entry.key} (${_ar(entry.value)})',
-                              _getColorForCategory(entry.key),
-                            );
-                          }).toList(),
+                        const SizedBox(width: 10),
+                        _buildStatCard(
+                          "شغل جاري",
+                          _ar(_activeJobs),
+                          AdminLux.sky,
+                          Icons.engineering_rounded,
+                        ),
+                        const SizedBox(width: 10),
+                        _buildStatCard(
+                          "الأرشيف",
+                          _ar(_archivedJobs),
+                          _muted,
+                          Icons.inventory_2_rounded,
                         ),
                       ],
                     ),
-                  ),
-                ],
+
+                    const SizedBox(height: 26),
+
+                    // 2. مراحل الشغل
+                    _sectionTitle(
+                      "مراحل الشغل",
+                      Icons.local_fire_department_rounded,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildStageBar(),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        for (final s in WorkStage.all)
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                left: s == WorkStage.cancelled ? 0 : 6,
+                              ),
+                              child: _buildStageCard(s),
+                            ),
+                          ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // 3. توزيع أنواع الشغل
+                    _sectionTitle(
+                      "توزيع أنواع الشغل (المعرض)",
+                      Icons.donut_large_rounded,
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
+                      decoration: BoxDecoration(
+                        color: _panel,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: _line),
+                      ),
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 220,
+                            child: PieChart(
+                              PieChartData(
+                                sectionsSpace: 4, // مسافة بين القطع
+                                centerSpaceRadius: 42, // خرم في النص (Donut)
+                                sections: _getSections(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 16,
+                            runSpacing: 10,
+                            alignment: WrapAlignment.center,
+                            children: _categoryCounts.entries.map((entry) {
+                              return _buildLegendItem(
+                                '${entry.key} (${_ar(entry.value)})',
+                                _getColorForCategory(entry.key),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 
@@ -256,7 +255,7 @@ class _AdminAnalyticsPageState extends State<AdminAnalyticsPage> {
         Text(
           title,
           style: TextStyle(
-            color: AppPalette.text,
+            color: AdminLux.text,
             fontSize: 15.5,
             fontWeight: FontWeight.w900,
           ),
@@ -289,15 +288,12 @@ class _AdminAnalyticsPageState extends State<AdminAnalyticsPage> {
               style: TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.w900,
-                color: AppPalette.text,
+                color: AdminLux.text,
                 height: 1.1,
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              title,
-              style: TextStyle(fontSize: 11, color: _muted),
-            ),
+            Text(title, style: TextStyle(fontSize: 11, color: _muted)),
           ],
         ),
       ),
@@ -351,12 +347,14 @@ class _AdminAnalyticsPageState extends State<AdminAnalyticsPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            _stageLabels[stage]!,
+            WorkStage.shortLabels[stage] ?? '',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFFCBD5E1),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AdminLux.textSoft,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -375,7 +373,7 @@ class _AdminAnalyticsPageState extends State<AdminAnalyticsPage> {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(title, style: TextStyle(color: AppPalette.text, fontSize: 12.5)),
+        Text(title, style: TextStyle(color: AdminLux.text, fontSize: 12.5)),
       ],
     );
   }
@@ -409,13 +407,13 @@ class _AdminAnalyticsPageState extends State<AdminAnalyticsPage> {
       case "ويفي":
         return _gold;
       case "بلتكانة":
-        return AppPalette.sky;
+        return AdminLux.sky;
       case "مواسير":
-        return AppPalette.violet;
+        return AdminLux.violet;
       case "حلقات كبس":
         return const Color(0xFFFB7185);
       case "إكسسوارات":
-        return AppPalette.green;
+        return AdminLux.green;
       default:
         return _muted;
     }

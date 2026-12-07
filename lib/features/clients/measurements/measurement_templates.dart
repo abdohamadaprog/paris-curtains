@@ -556,7 +556,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           backgroundColor: _panel,
-          title: Text('حذف القالب؟', style: TextStyle(color: AppPalette.text)),
+          title: Text('حذف القالب؟', style: TextStyle(color: _text)),
           content: Text(
             'هيتحذف «${t.name}» من كل الأجهزة.',
             style: TextStyle(color: _muted),
@@ -645,7 +645,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
                           ? (_editing == null ? 'قالب جديد' : 'تعديل القالب')
                           : 'قوالب سريعة',
                       style: TextStyle(
-                        color: AppPalette.text,
+                        color: _text,
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                       ),
@@ -767,7 +767,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
           Text(
             _room == null ? 'مفيش قوالب لسه' : 'مفيش قوالب لغرفة $_room',
             style: TextStyle(
-              color: AppPalette.text,
+              color: _text,
               fontWeight: FontWeight.w800,
               fontSize: 14,
             ),
@@ -785,7 +785,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
 
   Widget _templateTile(_MeasurementTemplate t, {required bool showRoom}) {
     return Material(
-      color: AppPalette.insetAlt,
+      color: _insetAlt,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -827,7 +827,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: AppPalette.text,
+                              color: _text,
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
                             ),
@@ -1107,11 +1107,11 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.done,
-      style: TextStyle(color: AppPalette.text, fontSize: 14),
+      style: TextStyle(color: _text, fontSize: 14),
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: AppPalette.insetAlt,
+        fillColor: _insetAlt,
         hintText: hint,
         hintStyle: TextStyle(color: _muted, fontSize: 13),
         contentPadding: const EdgeInsets.symmetric(
@@ -1146,7 +1146,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: on ? _gold : AppPalette.insetAlt,
+          color: on ? _gold : _insetAlt,
           borderRadius: BorderRadius.circular(11),
           border: Border.all(color: on ? _gold : _line),
         ),
@@ -1154,7 +1154,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
           child: Text(
             label,
             style: TextStyle(
-              color: on ? _bg : AppPalette.text,
+              color: on ? _bg : _text,
               fontWeight: FontWeight.w800,
               fontSize: 12,
             ),
@@ -1174,7 +1174,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: AppPalette.insetAlt,
+        color: _insetAlt,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _line),
       ),
@@ -1230,7 +1230,7 @@ class _TemplatesSheetState extends State<_TemplatesSheet> {
                     child: Text(
                       _fmtAr(p),
                       style: TextStyle(
-                        color: AppPalette.textSoft,
+                        color: _textSoft,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                       ),

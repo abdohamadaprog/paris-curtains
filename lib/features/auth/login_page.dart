@@ -46,18 +46,24 @@ class _LoginPageState extends State<LoginPage> {
         return;
       }
 
-      // البصمة بتفتح قفل محلي بس: لازم تكون فيه جلسة Firebase سليمة لنفس الحساب.
+      // البصمة بتفتح قفل محلي: ندعم الدخول بدون نت لو الحساب ده متحقق منه
+      // قبل كده على نفس الجهاز (عشان تقدر تسجّل بيانات وتترفع لما النت يرجع).
       final user = AdminAuthService.currentUser;
-      if (user == null || prefs.getString('biometric_uid') != user.uid) {
+      final biometricUid = prefs.getString('biometric_uid');
+      final verifiedUid = prefs.getString('verified_admin_uid');
+      final bool trustedOfflineAdmin =
+          biometricUid != null && biometricUid.isNotEmpty && biometricUid == verifiedUid;
+
+      if (!trustedOfflineAdmin && (user == null || biometricUid != user.uid)) {
         _showMessage(
           'سجّل دخول بالبريد وكلمة المرور الأول، وبعدها فعّل البصمة من لوحة الإدارة.',
         );
         return;
       }
-      final status = await AdminAuthService.check(refresh: true);
-      if (!mounted) return;
-      if (!AdminAuthService.canEnter(status)) {
-        _showMessage('الجلسة انتهت. سجّل دخول بالبريد وكلمة المرور.');
+      if (user != null && biometricUid != null && biometricUid != user.uid) {
+        _showMessage(
+          'سجّل دخول بالبريد وكلمة المرور الأول، وبعدها فعّل البصمة من لوحة الإدارة.',
+        );
         return;
       }
 
@@ -79,12 +85,19 @@ class _LoginPageState extends State<LoginPage> {
         ),
       );
 
-      if (didAuthenticate) {
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const AdminDashboardPage()),
-        );
+      if (!didAuthenticate || !mounted) return;
+
+      // تحقق محلي/خفيف (من غير إجبار تحديث من السيرفر) عشان الأوفلاين يشتغل.
+      final status = await AdminAuthService.check(refresh: false);
+      if (!mounted) return;
+      if (!AdminAuthService.canEnter(status) && !trustedOfflineAdmin) {
+        _showMessage('الجلسة انتهت. سجّل دخول بالبريد وكلمة المرور.');
+        return;
       }
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const AdminDashboardPage()),
+      );
     } catch (e) {
       debugPrint('[AUTH ERROR] $e');
       if (!mounted) return;

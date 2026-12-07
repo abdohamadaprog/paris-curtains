@@ -5,42 +5,64 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
   // آلية الحفظ التلقائي الذكي (Auto-Save)
   // ============================================================================
   void _triggerAutoSave() {
-    if (!_loaded || _loadFailed) return;
     _userEdited = true;
+    if (!_loaded || _loadFailed) return;
     _rebuild(() {
       _isAutoSaving = true;
       _savedSuccess = false;
+      _savedLocalOnly = false;
     });
     _autoSaveTimer?.cancel();
     _autoSaveTimer = Timer(const Duration(milliseconds: 650), () {
-      _performSave(isAuto: true);
+      unawaited(_performSave(isAuto: true));
     });
   }
 
   // ============================================================================
-  // تحميل البيانات: الكاش المحلي الأول (فوري) وبعدها تحديث هادي من السيرفر
+  // تحميل البيانات: الكاش المحلي الأول (فوري) وبعدها تحديث هادي من السيرفر.
+  // في الأوفلاين/عدم توفر السيرفر: نفتح الصفحة بحالة قابلة للتعديل (من الكاش
+  // أو فارغة) بدل ما نعلّق على التحميل أو نمنع إضافة المقاسات.
   // ============================================================================
   Future<void> _loadSavedData() async {
     _loadFailed = false;
 
     final cached = await ClientDetailsRepository.loadCached(widget.clientId);
     if (!mounted) return;
-    if (cached != null) _applyDetails(cached);
+    if (cached != null && !_userEdited) _applyDetails(cached);
 
     try {
       final fresh = await ClientDetailsRepository.loadServer(widget.clientId);
       if (!mounted) return;
       if (!_loaded) {
-        _applyDetails(fresh);
-      } else if (fresh.signature != _loadedSignature &&
-          !_userEdited) {
+        if (!_userEdited) {
+          _applyDetails(fresh);
+        } else {
+          // المستخدم عدّل قبل اكتمال التحميل: نحافظ على تعديله.
+          _loadedSignature = fresh.signature;
+          _rebuild(() {
+            _loaded = true;
+            _loadFailed = false;
+          });
+        }
+      } else if (fresh.signature != _loadedSignature && !_userEdited) {
         // السيرفر عنده نسخة أحدث ومفيش تعديل شغال دلوقتي
         _applyDetails(fresh);
       }
     } catch (e) {
       debugPrint('Failed to load client data: $e');
       if (!mounted) return;
-      if (!_loaded) _rebuild(() => _loadFailed = true);
+      if (!_loaded) {
+        // مفيش كاش/سيرفر دلوقتي (مثلاً أوفلاين): افتح صفحة قابلة للتعديل محليًا.
+        _rebuild(() {
+          _loaded = true;
+          _loadFailed = false;
+        });
+      }
+    }
+
+    // لو اتعدّل أثناء/قبل التحميل، ابدأ الحفظ بعد ما الحالة تبقى جاهزة.
+    if (mounted && _loaded && !_loadFailed && _userEdited) {
+      _triggerAutoSave();
     }
   }
 
@@ -95,6 +117,32 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
       }
       b.customAvez = (raw['custom_avez'] as num?)?.toInt();
       b.enabled = raw['enabled'] != false;
+      // تحميل التعديلات اليدوية للتقسيم/الأفيز والرسم (يدعم الصيغة الجديدة
+      // المتوافقة مع Firestore والصيغ القديمة).
+      final sideSplits = _decodeSideSplits(raw['side_splits']);
+      if (sideSplits != null) {
+        for (
+          var i = 0;
+          i < sideSplits.length && i < b.sidePieceSplits.length;
+          i++
+        ) {
+          b.sidePieceSplits[i] = sideSplits[i];
+        }
+      }
+      final sidePieceAvez = _decodeSidePieceAvez(raw['side_piece_avez']);
+      if (sidePieceAvez != null) {
+        for (
+          var i = 0;
+          i < sidePieceAvez.length && i < b.sidePieceAvezOverrides.length;
+          i++
+        ) {
+          b.sidePieceAvezOverrides[i] = sidePieceAvez[i];
+        }
+      }
+      final pts = _decodeShapePoints(raw['shape_points']);
+      b.shapePoints = (pts != null && pts.length == b.sideCtrls.length + 1)
+          ? pts
+          : null;
       loadedBalconies.add(b);
     }
 
@@ -103,11 +151,9 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
 
     _loadedSignature = d.signature;
     _rebuild(() {
-      if (loadedMeasurements.isNotEmpty) {
-        _measurements
-          ..clear()
-          ..addAll(loadedMeasurements);
-      }
+      _measurements
+        ..clear()
+        ..addAll(loadedMeasurements);
       _balconies
         ..clear()
         ..addAll(loadedBalconies);
@@ -120,7 +166,7 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
 
     // نتخلص من الكنترولرز القديمة بعد ما الشاشة تتبني بالجديدة
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (loadedMeasurements.isNotEmpty) {
+      if (oldMeasurements.isNotEmpty) {
         for (final m in oldMeasurements) {
           m.dispose();
         }
@@ -135,11 +181,19 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
   // حفظ البيانات في Firestore (تلقائي أو يدوي)
   // ============================================================================
   Future<void> _performSave({bool isAuto = false}) async {
-    if (_saving) return;
-    if (!_loaded) return;
+    if (!_loaded || _loadFailed) return;
+    if (_saveInFlight) {
+      _savePending = true;
+      if (!isAuto) _savePendingManual = true;
+      return;
+    }
 
-    if (!isAuto) _rebuild(() => _saving = true);
+    _saveInFlight = true;
+    var runIsAuto = isAuto;
+    if (!runIsAuto && mounted) _rebuild(() => _saving = true);
 
+    var rerun = false;
+    var rerunManual = false;
     try {
       final measurements = _measurements.map((m) {
         final c = m.calculation;
@@ -180,51 +234,63 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
         };
       }).toList();
 
-      final balconies = _balconies
-          .map(
-            (b) => <String, dynamic>{
-              'id': b.id,
-              'name': b.name.text.trim(),
-              'title': b.name.text.trim(),
-              'parts': b.parts.text.trim(),
-              'total_width': b.totalWidth,
-              'height': _Measurement.toDouble(b.height.text),
-              'custom_avez': b.customAvez,
-              'avezCount': b.customAvez ?? 0,
-              'enabled': b.enabled,
-            },
-          )
-          .toList();
+      final balconies = _balconies.map((b) {
+        b.syncPartsFromSides();
+        return <String, dynamic>{
+          'id': b.id,
+          'name': b.name.text.trim(),
+          'title': b.name.text.trim(),
+          'parts': b.parts.text.trim(),
+          'total_width': b.totalWidth,
+          'height': _Measurement.toDouble(b.height.text),
+          'custom_avez': b.customAvez,
+          'avezCount': b.customAvez ?? b.calculatedAvez,
+          'enabled': b.enabled,
+          'side_splits': _encodeSideSplits(b.sidePieceSplits),
+          'side_piece_avez': _encodeSidePieceAvez(b.sidePieceAvezOverrides),
+          'shape_points': _encodeShapePoints(b.shapePoints),
+        };
+      }).toList();
 
       final trash = _trash.map((t) => t.toMap()).toList();
 
+      final details = ClientDetails(
+        measurements: measurements,
+        balconies: balconies,
+        deletedCards: trash,
+      );
       final outcome = await ClientDetailsRepository.save(
         clientId: widget.clientId,
         clientFields: {
           'name': _nameController.text.trim(),
+          // نوتس داخلية للشغل — مش جزء من المقاسات أو الفاتورة المشتركة.
+          'notes': _notesController.text.trim(),
           'installation_date': _installationDate == null
               ? null
               : Timestamp.fromDate(_installationDate!),
+          // null = معاد التخريم يتبع معاد التركيب تلقائيًا.
+          'punching_date': _punchingDate == null
+              ? null
+              : Timestamp.fromDate(_punchingDate!),
         },
-        details: ClientDetails(
-          measurements: measurements,
-          balconies: balconies,
-          deletedCards: trash,
-        ),
+        details: details,
       );
 
       if (!mounted) return;
+      final localOnly = outcome == WriteOutcome.queued;
       _rebuild(() {
-        _isAutoSaving = false;
-        _savedSuccess = true;
-        _savedLocalOnly = outcome == WriteOutcome.queued;
+        _isAutoSaving = _savePending;
+        _savedSuccess = !_savePending;
+        _savedLocalOnly = localOnly;
+        _loadedSignature = details.signature;
+        _userEdited = _savePending;
       });
 
-      if (!isAuto) {
+      if (!runIsAuto) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              outcome == WriteOutcome.queued
+              localOnly
                   ? 'اتحفظ على الجهاز، وهيترفع لما النت يرجع ✨'
                   : 'تم حفظ مقاسات العميل بنجاح ✨',
             ),
@@ -239,10 +305,49 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
         _rebuild(() {
           _isAutoSaving = false;
           _savedSuccess = false;
+          _savedLocalOnly = false;
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              runIsAuto
+                  ? 'تعذر حفظ المقاسات تلقائيًا، هيُعاد المحاولة عند التعديل'
+                  : 'تعذر حفظ المقاسات، تأكد من الاتصال وجرّب تاني',
+            ),
+            backgroundColor: Colors.red.shade700,
+            duration: const Duration(seconds: 3),
+          ),
+        );
       }
     } finally {
-      if (mounted && !isAuto) _rebuild(() => _saving = false);
+      rerun = _savePending;
+      rerunManual = _savePendingManual;
+      _savePending = false;
+      _savePendingManual = false;
+      _saveInFlight = false;
+      if (mounted && !runIsAuto) _rebuild(() => _saving = false);
+      if (rerun && _loaded && !_loadFailed) {
+        await _performSave(isAuto: !rerunManual);
+      }
+    }
+  }
+
+  // يضمن حفظ أي تعديلات معلّقة/جارية قبل إجراءات حرجة (مثل فتح الفاتورة)
+  Future<void> _flushMeasurementsSave() async {
+    _autoSaveTimer?.cancel();
+    _autoSaveTimer = null;
+    if (!_loaded || _loadFailed) return;
+
+    for (var i = 0; i < 40; i++) {
+      if (_saveInFlight) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        continue;
+      }
+      if (_savePending || _userEdited) {
+        await _performSave(isAuto: true);
+        continue;
+      }
+      return;
     }
   }
 
@@ -287,7 +392,7 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
   }
 
   // البلكونة الجديدة بتفتح مفتوحة، وباقي البلكونات بتتطوي عشان المساحة
-  void _addBalcony() {
+  Future<void> _addBalcony() async {
     final last = _balconies.isEmpty ? null : _balconies.last;
     final b = _Balcony();
     b.name.text = 'بلكونة ${_toArabic(_balconies.length + 1)}';
@@ -303,7 +408,102 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
     });
     _triggerAutoSave();
     _scrollToEnd(_balcScroll);
-    _openBalconyQuickEdit(b);
+    // افتح صفحة الرسم الحر عشان يحدد الشكل والمقاسات بسرعة
+    final res = await Navigator.of(context).push<_BalconyDrawResult>(
+      MaterialPageRoute(
+        builder: (_) => _BalconyDrawPage(initialLengths: b.sideList),
+      ),
+    );
+    if (res != null && res.sideLengths.isNotEmpty) {
+      _applyBalconyLengths(b, res.sideLengths, resetOverrides: false);
+      b.sidePieceSplits = List<List<double>?>.generate(
+        res.sideLengths.length,
+        (i) => (res.sidePieceSplits != null && i < res.sidePieceSplits!.length)
+            ? res.sidePieceSplits![i]
+            : null,
+      );
+      b.sidePieceAvezOverrides = List<List<int?>?>.generate(
+        res.sideLengths.length,
+        (i) => (res.sidePieceAvez != null && i < res.sidePieceAvez!.length)
+            ? res.sidePieceAvez![i]
+            : null,
+      );
+      b.shapePoints = res.shapePoints == null
+          ? null
+          : List<Offset>.from(res.shapePoints!);
+      b.syncPartsFromSides();
+      _rebuild(() {});
+      _triggerAutoSave();
+    }
+    if (mounted) _openBalconyQuickEdit(b);
+  }
+
+  void _applyBalconyLengths(
+    _Balcony b,
+    List<double> lengths, {
+    bool resetOverrides = true,
+  }) {
+    final clean = lengths.where((l) => l > 0).toList();
+    if (clean.isEmpty) return;
+    b.sidesCount = clean.length;
+    for (var i = 0; i < clean.length && i < b.sideCtrls.length; i++) {
+      b.sideCtrls[i].text = _fmt(clean[i]);
+    }
+    if (resetOverrides) {
+      b.sidePieceSplits = List<List<double>?>.generate(
+        clean.length,
+        (_) => null,
+      );
+      b.sidePieceAvezOverrides = List<List<int?>?>.generate(
+        clean.length,
+        (_) => null,
+      );
+      b.customAvez = null;
+    } else {
+      while (b.sidePieceSplits.length < clean.length)
+        b.sidePieceSplits.add(null);
+      while (b.sidePieceAvezOverrides.length < clean.length)
+        b.sidePieceAvezOverrides.add(null);
+    }
+    b.syncPartsFromSides();
+    _rebuild(() {});
+    _triggerAutoSave();
+  }
+
+  Future<void> _openBalconyDraw(_Balcony item) async {
+    final res = await Navigator.of(context).push<_BalconyDrawResult>(
+      MaterialPageRoute(
+        builder: (_) => _BalconyDrawPage(
+          initialLengths: item.sideList,
+          initialSplits: List<List<double>?>.from(item.sidePieceSplits),
+          initialPieceAvez: List<List<int?>?>.from(item.sidePieceAvezOverrides),
+          initialShapePoints: item.shapePoints == null
+              ? null
+              : List<Offset>.from(item.shapePoints!),
+        ),
+      ),
+    );
+    if (res != null && res.sideLengths.isNotEmpty) {
+      _applyBalconyLengths(item, res.sideLengths, resetOverrides: false);
+      item.sidePieceSplits = List<List<double>?>.generate(
+        res.sideLengths.length,
+        (i) => (res.sidePieceSplits != null && i < res.sidePieceSplits!.length)
+            ? res.sidePieceSplits![i]
+            : null,
+      );
+      item.sidePieceAvezOverrides = List<List<int?>?>.generate(
+        res.sideLengths.length,
+        (i) => (res.sidePieceAvez != null && i < res.sidePieceAvez!.length)
+            ? res.sidePieceAvez![i]
+            : null,
+      );
+      item.shapePoints = res.shapePoints == null
+          ? null
+          : List<Offset>.from(res.shapePoints!);
+      item.syncPartsFromSides();
+      _rebuild(() {});
+      _triggerAutoSave();
+    }
   }
 
   void _scrollToEnd(ScrollController c) {
@@ -360,6 +560,21 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
       copy.height.text = item.height.text;
       copy.customAvez = item.customAvez;
       copy.enabled = item.enabled;
+      copy.shapePoints = item.shapePoints == null
+          ? null
+          : List<Offset>.from(item.shapePoints!);
+      copy.sidePieceSplits = item.sidePieceSplits
+          .map((e) => e == null ? null : List<double>.from(e))
+          .toList();
+      copy.sidePieceAvezOverrides = item.sidePieceAvezOverrides
+          .map((e) => e == null ? null : List<int?>.from(e))
+          .toList();
+      while (copy.sidePieceSplits.length < copy.sideCtrls.length) {
+        copy.sidePieceSplits.add(null);
+      }
+      while (copy.sidePieceAvezOverrides.length < copy.sideCtrls.length) {
+        copy.sidePieceAvezOverrides.add(null);
+      }
       _balconies.add(copy);
     });
     _triggerAutoSave();
@@ -423,11 +638,32 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
   // ==========================================================================
   Future<void> _saveAsTemplate(_Measurement item) => _saveAsTemplateFlow(item);
 
-  Future<void> _pickInstallationDate() async {
+  /// قراءة معاد التخريم من مستند العميل (الحقل الجديد punching_date).
+  /// الغياب = معاد التخريم هو نفسه معاد التركيب.
+  Future<void> _loadPunchingDate() async {
+    final data = await ClientDetailsRepository.loadClientDocFast(
+      widget.clientId,
+    );
+    final raw = data['punching_date'];
+    DateTime? parsed;
+    if (raw is Timestamp) {
+      parsed = raw.toDate();
+    } else if (raw is DateTime) {
+      parsed = raw;
+    } else if (raw is String) {
+      parsed = DateTime.tryParse(raw);
+    }
+    if (!mounted || parsed == null || _userEdited || _punchingDate != null) {
+      return;
+    }
+    _rebuild(() => _punchingDate = parsed);
+  }
+
+  Future<DateTime?> _showDateDialog(DateTime? current) async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    return showDatePicker(
       context: context,
-      initialDate: _installationDate ?? now,
+      initialDate: current ?? now,
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
       builder: (context, child) => Theme(
@@ -439,9 +675,32 @@ extension _MeasurementData on _ParisClientMeasurementsPageState {
         child: child!,
       ),
     );
+  }
+
+  Future<DateTime?> _pickInstallationDateValue() async {
+    final picked = await _showDateDialog(_installationDate);
     if (picked != null) {
       _rebuild(() => _installationDate = picked);
       _triggerAutoSave();
     }
+    return picked;
+  }
+
+  Future<DateTime?> _pickPunchingDateValue() async {
+    final picked = await _showDateDialog(_punchingDate ?? _installationDate);
+    if (picked != null) {
+      // أي تاريخ تخريم مختلف بيلغي ربطه بتاريخ التركيب.
+      _rebuild(() => _punchingDate = picked);
+      _triggerAutoSave();
+    }
+    return picked;
+  }
+
+  /// يستخدمه قالب المواعيد لما المستخدم يختار «نفس معاد التركيب».
+  Future<void> _setPunchSameAsInstall(bool same) async {
+    _rebuild(() {
+      _punchingDate = same ? null : (_punchingDate ?? _installationDate);
+    });
+    _triggerAutoSave();
   }
 }

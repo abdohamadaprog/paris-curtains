@@ -5,10 +5,10 @@ import '../utils/digits.dart';
 
 String _arabicNumber(int n) => toArabicDigits(n);
 
-/// الشكل اللي بيظهر جوه دايرة المرحلة: رقم المرحلة (١–٤)، وعلامة ✕ لو ملغي.
+/// الشكل اللي بيظهر جوه دايرة المرحلة: رقم المرحلة (١–٥)، وأيقونة انتظار للمرحلة المؤجلة.
 Widget stageMark(int stage, Color color, {double size = 18}) {
   if (WorkStage.isCancelled(stage)) {
-    return Icon(Icons.close_rounded, color: color, size: size + 4);
+    return Icon(Icons.hourglass_top_rounded, color: color, size: size + 2);
   }
   return Text(
     _arabicNumber(stage),
@@ -28,7 +28,7 @@ String stageMenuLabel(int stage) {
       : '${_arabicNumber(stage)} • $label';
 }
 
-/// تأكيد إلغاء الشغلانة قبل ما تتحفظ (عشان الضغطة الغلط متبوّظش شغل عميل).
+/// تأكيد نقل الشغلانة للانتظار قبل ما تتحفظ (عشان الضغطة الغلط متبوّظش شغل عميل).
 /// بترجّع true لو المستخدم أكّد.
 Future<bool> confirmCancelWork(
   BuildContext context, {
@@ -38,13 +38,13 @@ Future<bool> confirmCancelWork(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('إلغاء الشغلانة؟'),
+      title: const Text('نقل الشغلانة للانتظار؟'),
       content: Text(
         name.isEmpty
-            ? 'هتتحط الشغلانة على إنها ملغية ومش هتظهر في الأجندة. '
-                  'تقدر ترجّعها لأي مرحلة بعدين.'
-            : 'شغلانة "$name" هتتحط على إنها ملغية ومش هتظهر في الأجندة. '
-                  'تقدر ترجّعها لأي مرحلة بعدين.',
+            ? 'هتتحط الشغلانة في قائمة الانتظار ومش هتظهر في الشغل الحالي. '
+                  'تقدر ترجّعها لأي مرحلة في أي وقت.'
+            : 'شغلانة "$name" هتتحط في قائمة الانتظار ومش هتظهر في الشغل الحالي. '
+                  'تقدر ترجّعها لأي مرحلة في أي وقت.',
       ),
       actions: [
         TextButton(
@@ -56,7 +56,7 @@ Future<bool> confirmCancelWork(
             backgroundColor: WorkStage.colors[WorkStage.cancelled],
           ),
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('أيوه، ألغيها'),
+          child: const Text('أيوه، انقلها'),
         ),
       ],
     ),

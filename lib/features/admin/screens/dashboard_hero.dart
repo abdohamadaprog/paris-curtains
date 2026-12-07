@@ -64,11 +64,11 @@ class _AdminHero extends StatelessWidget {
   Color get _roleColor {
     switch (role) {
       case AdminRole.owner:
-        return AppPalette.gold;
+        return AdminLux.gold;
       case AdminRole.manager:
-        return AppPalette.sky;
+        return AdminLux.sky;
       case AdminRole.worker:
-        return AppPalette.green;
+        return AdminLux.green;
     }
   }
 
@@ -86,8 +86,8 @@ class _AdminHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // يعيد البناء عند تغيير الثيم
-    final dark = AppPalette.isDark;
-    final gold = AppPalette.gold;
+    final dark = AdminLux.isDark;
+    final gold = AdminLux.gold;
     final roleColor = _roleColor;
 
     return Container(
@@ -98,16 +98,10 @@ class _AdminHero extends StatelessWidget {
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
           colors: dark
-              ? const [
-                  Color(0xFF263755),
-                  Color(0xFF1A2740),
-                  Color(0xFF111A2C),
-                ]
+              ? const [Color(0xFF18233A), Color(0xFF111827), Color(0xFF080D18)]
               : const [Color(0xFFFFFEFA), Color(0xFFFAF2E1)],
         ),
-        border: Border.all(
-          color: gold.withValues(alpha: dark ? 0.28 : 0.32),
-        ),
+        border: Border.all(color: gold.withValues(alpha: dark ? 0.28 : 0.32)),
         boxShadow: [
           BoxShadow(
             color: dark
@@ -132,7 +126,7 @@ class _AdminHero extends StatelessWidget {
             left: -60,
             child: _glow(
               190,
-              AppPalette.sky.withValues(alpha: dark ? 0.16 : 0.08),
+              AdminLux.sky.withValues(alpha: dark ? 0.16 : 0.08),
             ),
           ),
           Padding(
@@ -171,16 +165,14 @@ class _AdminHero extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withValues(alpha: 0)],
-        ),
+        gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
       ),
     );
   }
 
   /// سطر البراند: اسم المحل بحروف مفرّقة + خط ذهبي رفيع + زرار القائمة.
   Widget _brandBar(bool dark) {
-    final gold = AppPalette.gold;
+    final gold = AdminLux.gold;
     return Row(
       children: [
         Text(
@@ -222,11 +214,11 @@ class _AdminHero extends StatelessWidget {
     return PopupMenuButton<String>(
       tooltip: 'القائمة',
       offset: const Offset(0, 46),
-      color: AppPalette.panel,
+      color: AdminLux.panel,
       elevation: 10,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: AppPalette.line),
+        side: BorderSide(color: AdminLux.line),
       ),
       onSelected: onMenuSelected,
       itemBuilder: (_) => [
@@ -234,27 +226,22 @@ class _AdminHero extends StatelessWidget {
           'team',
           Icons.admin_panel_settings_rounded,
           'الفريق والصلاحيات',
-          AppPalette.violet,
+          AdminLux.violet,
         ),
-        _item('search', Icons.search_rounded, 'بحث عن عميل', AppPalette.sky),
+        _item('search', Icons.search_rounded, 'بحث عن عميل', AdminLux.sky),
         _item(
           'security',
           Icons.fingerprint_rounded,
           'أمان التطبيق (البصمة)',
-          AppPalette.gold,
+          AdminLux.gold,
         ),
         _item(
           'home',
           Icons.storefront_rounded,
           'الواجهة الرئيسية',
-          AppPalette.violet,
+          AdminLux.violet,
         ),
-        _item(
-          'logout',
-          Icons.logout_rounded,
-          'تسجيل الخروج',
-          AppPalette.red,
-        ),
+        _item('logout', Icons.logout_rounded, 'تسجيل الخروج', AdminLux.red),
       ],
       child: Container(
         width: 38,
@@ -269,7 +256,7 @@ class _AdminHero extends StatelessWidget {
         child: Icon(
           Icons.more_horiz_rounded,
           size: 21,
-          color: AppPalette.textSoft,
+          color: AdminLux.textSoft,
         ),
       ),
     );
@@ -292,7 +279,7 @@ class _AdminHero extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Cairo',
               fontSize: 13,
-              color: AppPalette.text,
+              color: AdminLux.text,
             ),
           ),
         ],
@@ -328,7 +315,7 @@ class _AdminHero extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppPalette.gold.withValues(alpha: 0.40),
+                  color: AdminLux.gold.withValues(alpha: 0.40),
                   blurRadius: 22,
                   spreadRadius: 1,
                 ),
@@ -378,7 +365,7 @@ class _AdminHero extends StatelessWidget {
             Icon(
               _morning ? Icons.wb_sunny_rounded : Icons.nightlight_round,
               size: 14,
-              color: AppPalette.gold,
+              color: AdminLux.gold,
             ),
             const SizedBox(width: 6),
             Text(
@@ -386,7 +373,7 @@ class _AdminHero extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: AppPalette.muted,
+                color: AdminLux.muted,
               ),
             ),
           ],
@@ -401,7 +388,7 @@ class _AdminHero extends StatelessWidget {
             fontWeight: FontWeight.w900,
             height: 1.25,
             letterSpacing: 0.2,
-            color: AppPalette.text,
+            color: AdminLux.text,
           ),
         ),
         const SizedBox(height: 8),
@@ -418,7 +405,7 @@ class _AdminHero extends StatelessWidget {
             _chip(
               icon: Icons.calendar_today_rounded,
               text: _today,
-              color: AppPalette.muted,
+              color: AdminLux.muted,
               dark: dark,
               tinted: false,
             ),
@@ -462,7 +449,7 @@ class _AdminHero extends StatelessWidget {
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: tinted ? color : AppPalette.textSoft,
+              color: tinted ? color : AdminLux.textSoft,
             ),
           ),
         ],
@@ -480,21 +467,21 @@ class _AdminHero extends StatelessWidget {
         late final IconData icon;
         late final String text;
         if (sync.rejected > 0) {
-          color = AppPalette.red;
+          color = AdminLux.red;
           icon = Icons.error_outline_rounded;
           text = 'السيرفر رفض تعديل محفوظ — اضغط للمراجعة';
         } else if (sync.offline) {
-          color = AppPalette.orange;
+          color = AdminLux.orange;
           icon = Icons.cloud_off_rounded;
           text = sync.hasPending
               ? 'أوفلاين • ${_ar(sync.pendingCount)} تعديل محفوظ هيترفع لوحده'
               : 'أوفلاين • كل شغلك بيتحفظ على الجهاز';
         } else if (sync.hasPending) {
-          color = AppPalette.gold;
+          color = AdminLux.gold;
           icon = Icons.cloud_sync_rounded;
           text = 'جاري رفع ${_ar(sync.pendingCount)} تعديل للسيرفر…';
         } else {
-          color = AppPalette.green;
+          color = AdminLux.green;
           icon = Icons.cloud_done_rounded;
           text = 'متزامن • كل حاجة محفوظة';
         }
@@ -536,7 +523,7 @@ class _AdminHero extends StatelessWidget {
                 Icon(
                   Icons.chevron_left_rounded,
                   size: 16,
-                  color: AppPalette.muted,
+                  color: AdminLux.muted,
                 ),
               ],
             ),

@@ -7,8 +7,13 @@ extension _UploadImagesUi on _UploadImagePageState {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _selectedImages.length + 1,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: Responsive.gridCount(
+          context,
+          phone: 3,
+          tablet: 4,
+          desktop: 5,
+        ),
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
       ),
@@ -42,13 +47,13 @@ extension _UploadImagesUi on _UploadImagePageState {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(
-                  color: isCover ? AppPalette.gold : AppPalette.line,
+                  color: isCover ? AdminLux.gold : AdminLux.line,
                   width: isCover ? 2 : 1,
                 ),
                 boxShadow: isCover
                     ? [
                         BoxShadow(
-                          color: AppPalette.gold.withValues(alpha: 0.22),
+                          color: AdminLux.gold.withValues(alpha: 0.22),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -82,7 +87,7 @@ extension _UploadImagesUi on _UploadImagePageState {
                         ),
                         decoration: BoxDecoration(
                           color: isCover
-                              ? AppPalette.gold
+                              ? AdminLux.gold
                               : Colors.black.withValues(alpha: 0.62),
                           borderRadius: BorderRadius.circular(7),
                         ),
@@ -93,9 +98,7 @@ extension _UploadImagesUi on _UploadImagePageState {
                             fontFamily: 'Cairo',
                             fontSize: 9,
                             fontWeight: FontWeight.w900,
-                            color: isCover
-                                ? AppColors.bgDark
-                                : AppPalette.text,
+                            color: isCover ? AppColors.bgDark : AdminLux.text,
                           ),
                         ),
                       ),
@@ -116,7 +119,7 @@ extension _UploadImagesUi on _UploadImagePageState {
                             child: Icon(
                               Icons.close_rounded,
                               size: 14,
-                              color: AppPalette.text,
+                              color: AdminLux.text,
                             ),
                           ),
                         ),
@@ -129,7 +132,7 @@ extension _UploadImagesUi on _UploadImagePageState {
                         bottom: 0,
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 3),
-                          color: AppPalette.gold.withValues(alpha: 0.92),
+                          color: AdminLux.gold.withValues(alpha: 0.92),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -172,8 +175,8 @@ extension _UploadImagesUi on _UploadImagePageState {
                                     : Icons.check_circle_rounded,
                                 size: 10,
                                 color: type == null
-                                    ? AppPalette.orange
-                                    : AppPalette.green,
+                                    ? AdminLux.orange
+                                    : AdminLux.green,
                               ),
                               const SizedBox(width: 3),
                               Flexible(
@@ -186,8 +189,8 @@ extension _UploadImagesUi on _UploadImagePageState {
                                     fontSize: 8,
                                     fontWeight: FontWeight.w800,
                                     color: type == null
-                                        ? AppPalette.amberSoft
-                                        : AppPalette.text,
+                                        ? AdminLux.amberSoft
+                                        : AdminLux.text,
                                   ),
                                 ),
                               ),
@@ -213,18 +216,16 @@ extension _UploadImagesUi on _UploadImagePageState {
         onTap: _isUploading ? null : _pickImages,
         child: Container(
           decoration: BoxDecoration(
-            color: AppPalette.panel,
+            color: AdminLux.panel,
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: AppPalette.gold.withValues(alpha: 0.4),
-            ),
+            border: Border.all(color: AdminLux.gold.withValues(alpha: 0.4)),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 Icons.add_photo_alternate_outlined,
-                color: AppPalette.gold,
+                color: AdminLux.gold,
                 size: 24,
               ),
               const SizedBox(height: 4),
@@ -234,7 +235,7 @@ extension _UploadImagesUi on _UploadImagePageState {
                   fontFamily: 'Cairo',
                   fontSize: 9,
                   fontWeight: FontWeight.w800,
-                  color: AppPalette.goldLight,
+                  color: AdminLux.goldLight,
                 ),
               ),
             ],
@@ -259,7 +260,7 @@ extension _UploadImagesUi on _UploadImagePageState {
               child: IconButton(
                 tooltip: 'إغلاق',
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                icon: Icon(Icons.close_rounded, color: AppPalette.text),
+                icon: Icon(Icons.close_rounded, color: AdminLux.text),
               ),
             ),
             ClipRRect(
@@ -301,19 +302,19 @@ extension _UploadImagesUi on _UploadImagePageState {
 
     if (extension == 'heic' || extension == 'heif') {
       return Container(
-        color: AppPalette.panel2,
+        color: AdminLux.panel2,
         alignment: Alignment.center,
         padding: const EdgeInsets.all(8),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.image_outlined, color: AppPalette.gold, size: 25),
+            Icon(Icons.image_outlined, color: AdminLux.gold, size: 25),
             const SizedBox(height: 5),
             Text(
               'HEIC',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppPalette.muted,
+                color: AdminLux.muted,
                 fontSize: 9,
                 fontWeight: FontWeight.bold,
               ),
@@ -321,7 +322,7 @@ extension _UploadImagesUi on _UploadImagePageState {
             Text(
               'هتظهر بعد الرفع',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppPalette.muted, fontSize: 8),
+              style: TextStyle(color: AdminLux.muted, fontSize: 8),
             ),
           ],
         ),
@@ -352,7 +353,7 @@ extension _UploadImagesUi on _UploadImagePageState {
             height: 16,
             child: CircularProgressIndicator(
               strokeWidth: 1.8,
-              color: AppPalette.gold,
+              color: AdminLux.gold,
             ),
           ),
         );
@@ -362,13 +363,9 @@ extension _UploadImagesUi on _UploadImagePageState {
 
   Widget _imagePreviewError() {
     return Container(
-      color: AppPalette.panel2,
+      color: AdminLux.panel2,
       alignment: Alignment.center,
-      child: Icon(
-        Icons.broken_image_outlined,
-        color: AppPalette.muted,
-        size: 20,
-      ),
+      child: Icon(Icons.broken_image_outlined, color: AdminLux.muted, size: 20),
     );
   }
 }

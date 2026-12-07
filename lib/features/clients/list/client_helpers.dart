@@ -4,28 +4,31 @@ extension _ClientHelpers on _ClientsListPageState {
   bool _isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  Color _surfaceColor(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF1E293B) : Colors.white;
-
   Color _dialogColor(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF1E293B) : AppColors.background;
+      _isDark(context) ? _luxSurface2 : AppColors.background;
 
   Color _primaryText(BuildContext context) =>
-      Theme.of(context).colorScheme.onSurface;
+      _isDark(context) ? _luxText : Theme.of(context).colorScheme.onSurface;
 
   Color _mutedText(BuildContext context) =>
-      Theme.of(context).colorScheme.onSurface.withValues(alpha: .68);
+      _isDark(context) ? _luxText2 : Theme.of(context).colorScheme.onSurface.withValues(alpha: .68);
 
   InputDecoration _inputDecoration(String hint) => InputDecoration(
     hintText: hint,
-    hintStyle: TextStyle(color: _mutedText(context)),
+    hintStyle: TextStyle(color: _isDark(context) ? _luxText3 : _mutedText(context)),
     filled: true,
-    fillColor: _isDark(context)
-        ? const Color(0xFF1E293B)
-        : AppColors.bgCreamy,
+    fillColor: _isDark(context) ? _luxSurface : AppColors.bgCreamy,
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide.none,
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: _luxGold.withValues(alpha: 0.18)),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: _luxGold.withValues(alpha: 0.18)),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: _luxGold.withValues(alpha: 0.55), width: 1.4),
     ),
   );
 
@@ -92,38 +95,46 @@ extension _ClientHelpers on _ClientsListPageState {
     );
   }
 
-  /// تغيير مرحلة الشغل (١ أحمر • ٢ أصفر • ٣ أزرق • ٤ أخضر • ٥ رمادي = ملغي).
-  /// بنحدّث installation_done كمان عشان الأجندة والتقارير يفضلوا شغالين.
-  Future<void> _setStage(
-    QueryDocumentSnapshot<Map<String, dynamic>> doc,
-    int stage,
-  ) async {
-    if (WorkStage.isCancelled(stage)) {
+  /// اختيار المرحلة من بره الكارت (١..٦).
+  /// بنحوّل المرحلة لخطوات مكافئة عشان السطر اللي جوه صفحة المقاسات
+  /// يفضل متزامن معاها، وبنكتب work_stage/installation_done للتقارير.
+  Future<void> _setStage(_ClientItem c, int stage) async {
+    final waiting = WorkStage.isCancelled(stage);
+    if (waiting && !c.waiting) {
       final ok = await confirmCancelWork(
         context,
-        clientName: (doc.data()['name'] ?? '').toString(),
+        clientName: c.name,
       );
       if (!ok || !mounted) return;
     }
+    final nextSteps = WorkSteps.fromStage(stage, current: c.steps);
     try {
-      await doc.reference.update(WorkStage.updateFields(stage));
+      await c.doc.reference.update(
+        WorkSteps.updateFields(nextSteps, waiting: waiting),
+      );
     } on FirebaseException catch (e) {
       if (!mounted) return;
-      if (e.code == 'permission-denied') {
-        final email = FirebaseAuth.instance.currentUser?.email;
-        _message(
-          'مفيش صلاحية للتعديل. الحساب الحالي: ${email ?? "مش مسجّل دخول"}',
-        );
-      } else {
-        _message('تعذر تحديث المرحلة (${e.code})');
-      }
+      _message(e.code == 'permission-denied'
+          ? 'مفيش صلاحية للتعديل'
+          : 'تعذر تحديث المرحلة (${e.code})');
     } catch (e) {
       if (mounted) _message('تعذر تحديث المرحلة: $e');
     }
   }
 }
 
-const Color _gold = AppColors.primaryGold;
+const Color _gold = Color(0xFFD8AE65); // spec luxury gold
+const Color _luxGold = _gold;
+const Color _luxBg = Color(0xFF080D18);
+const Color _luxBg2 = Color(0xFF111827);
+const Color _luxSurface = Color(0xFF121B2E);
+const Color _luxSurface2 = Color(0xFF18233A);
+const Color _luxGoldLight = Color(0xFFF4D28A);
+const Color _luxGoldMid = Color(0xFFB98B45);
+const Color _luxGoldDark = Color(0xFF76552D);
+const Color _luxText = Color(0xFFF7F4EE);
+const Color _luxText2 = Color(0xFFB9BAC3);
+const Color _luxText3 = Color(0xFF858A98);
 
 // مراحل الشغل: المصدر الوحيد في core/constants/work_stage.dart
 const Map<int, Color> _stageColors = WorkStage.colors;

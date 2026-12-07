@@ -87,14 +87,18 @@ class LocalBackupService {
         for (var i = 0; i < docs.length; i += 15) {
           final chunk = docs.skip(i).take(15).toList();
           final subs = await Future.wait(
-            chunk.map((d) => d.reference.collection('details').get(_serverOnly)),
+            chunk.map(
+              (d) => d.reference.collection('details').get(_serverOnly),
+            ),
           );
           for (final sub in subs) {
             for (final sd in sub.docs) {
               add(sd.reference.path, sd.data());
             }
           }
-          onProgress?.call('$name: ${math.min(i + 15, docs.length)} من ${docs.length}');
+          onProgress?.call(
+            '$name: ${math.min(i + 15, docs.length)} من ${docs.length}',
+          );
         }
       }
     }
@@ -125,16 +129,22 @@ class LocalBackupService {
     if (v is num) {
       if (v is double) {
         if (v.isNaN) return {'__t': 'num', 'v': 'NaN'};
-        if (v.isInfinite) return {'__t': 'num', 'v': v > 0 ? 'Infinity' : '-Infinity'};
+        if (v.isInfinite) {
+          return {'__t': 'num', 'v': v > 0 ? 'Infinity' : '-Infinity'};
+        }
       }
       return v;
     }
-    if (v is Timestamp) return {'__t': 'ts', 's': v.seconds, 'n': v.nanoseconds};
+    if (v is Timestamp) {
+      return {'__t': 'ts', 's': v.seconds, 'n': v.nanoseconds};
+    }
     if (v is DateTime) {
       final ms = v.millisecondsSinceEpoch;
       return {'__t': 'ts', 's': ms ~/ 1000, 'n': (ms % 1000) * 1000000};
     }
-    if (v is GeoPoint) return {'__t': 'geo', 'lat': v.latitude, 'lng': v.longitude};
+    if (v is GeoPoint) {
+      return {'__t': 'geo', 'lat': v.latitude, 'lng': v.longitude};
+    }
     if (v is DocumentReference) return {'__t': 'ref', 'path': v.path};
     if (v is Blob) return {'__t': 'bytes', 'b64': base64Encode(v.bytes)};
     if (v is List) return v.map(_ser).toList();

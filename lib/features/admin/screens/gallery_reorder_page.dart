@@ -1,10 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../theme/admin_lux.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/image_url.dart';
+import '../../../core/utils/responsive.dart';
 import '../data/gallery_options.dart';
 import '../widgets/gallery_ui.dart';
 
@@ -109,11 +110,7 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
     } catch (error) {
       debugPrint('Failed to save gallery order: $error');
       if (mounted) {
-        GalleryUi.snack(
-          context,
-          'تعذر حفظ الترتيب، جرّب تاني',
-          error: true,
-        );
+        GalleryUi.snack(context, 'تعذر حفظ الترتيب، جرّب تاني', error: true);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -130,9 +127,7 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
         return !GalleryOptions.isAccessory(data['category']?.toString());
       }
       if (GalleryOptions.isAccessory(_selectedCategory)) {
-        final isAcc = GalleryOptions.isAccessory(
-          data['category']?.toString(),
-        );
+        final isAcc = GalleryOptions.isAccessory(data['category']?.toString());
         if (_selectedAccessoryType != GalleryOptions.all) {
           return isAcc && data['accessory_type'] == _selectedAccessoryType;
         }
@@ -159,8 +154,7 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
       } else {
         categoryCounts[category] = _allImages
             .where(
-              (d) =>
-                  (d.data() as Map<String, dynamic>)['category'] == category,
+              (d) => (d.data() as Map<String, dynamic>)['category'] == category,
             )
             .length;
       }
@@ -168,25 +162,20 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
 
     final accessoryCounts = <String, int>{};
     for (final type in GalleryOptions.accessoryTypes) {
-      accessoryCounts[type] = _allImages
-          .where((d) {
-            final data = d.data() as Map<String, dynamic>;
-            if (!GalleryOptions.isAccessory(
-              data['category']?.toString(),
-            )) {
-              return false;
-            }
-            return type == GalleryOptions.all ||
-                data['accessory_type'] == type;
-          })
-          .length;
+      accessoryCounts[type] = _allImages.where((d) {
+        final data = d.data() as Map<String, dynamic>;
+        if (!GalleryOptions.isAccessory(data['category']?.toString())) {
+          return false;
+        }
+        return type == GalleryOptions.all || data['accessory_type'] == type;
+      }).length;
     }
 
     return Scaffold(
-      backgroundColor: AppPalette.bg,
+      backgroundColor: AdminLux.bg,
       appBar: AppBar(
-        backgroundColor: AppPalette.bg,
-        foregroundColor: AppPalette.text,
+        backgroundColor: AdminLux.bg,
+        foregroundColor: AdminLux.text,
         elevation: 0,
         title: Text(
           'ترتيب المعرض',
@@ -194,119 +183,126 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
             fontFamily: 'Cairo',
             fontWeight: FontWeight.w900,
             fontSize: 17,
-            color: AppPalette.text,
+            color: AdminLux.text,
           ),
         ),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: GalleryHero(
-              title: 'ترتيب ظهور الصور',
-              subtitle:
-                  'اضغط على صورة عشان تحددها، وبعدين اضغط على مكانها الجديد '
-                  '— الترتيب بيتحدّث فورًا بعد الحفظ.',
-              icon: Icons.swap_vert_rounded,
-              stats: [
-                GalleryStat(
-                  label: 'إجمالي',
-                  value: '${_allImages.length}',
-                  color: AppPalette.gold,
-                ),
-                GalleryStat(
-                  label: 'ستائر',
-                  value: '$curtains',
-                  color: AppPalette.sky,
-                ),
-                GalleryStat(
-                  label: 'إكسسوارات',
-                  value: '$accessories',
-                  color: AppPalette.violet,
-                ),
-                GalleryStat(
-                  label: 'معروض',
-                  value: '${displayList.length}',
-                  color: AppPalette.green,
-                ),
-              ],
+      body: Responsive.center(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: GalleryHero(
+                title: 'ترتيب ظهور الصور',
+                subtitle:
+                    'اضغط على صورة عشان تحددها، وبعدين اضغط على مكانها الجديد '
+                    '— الترتيب بيتحدّث فورًا بعد الحفظ.',
+                icon: Icons.swap_vert_rounded,
+                stats: [
+                  GalleryStat(
+                    label: 'إجمالي',
+                    value: '${_allImages.length}',
+                    color: AdminLux.gold,
+                  ),
+                  GalleryStat(
+                    label: 'ستائر',
+                    value: '$curtains',
+                    color: AdminLux.sky,
+                  ),
+                  GalleryStat(
+                    label: 'إكسسوارات',
+                    value: '$accessories',
+                    color: AdminLux.violet,
+                  ),
+                  GalleryStat(
+                    label: 'معروض',
+                    value: '${displayList.length}',
+                    color: AdminLux.green,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GalleryFilterBar(
-              items: GalleryOptions.categories,
-              selected: _selectedCategory,
-              counts: categoryCounts,
-              onSelected: (value) => setState(() {
-                _selectedCategory = value;
-                _selectedAccessoryType = GalleryOptions.all;
-                _selectedIndex = null;
-              }),
-            ),
-          ),
-          if (GalleryOptions.isAccessory(_selectedCategory)) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GalleryFilterBar(
-                items: GalleryOptions.accessoryTypes,
-                selected: _selectedAccessoryType,
-                counts: accessoryCounts,
+                items: GalleryOptions.categories,
+                selected: _selectedCategory,
+                counts: categoryCounts,
                 onSelected: (value) => setState(() {
-                  _selectedAccessoryType = value;
+                  _selectedCategory = value;
+                  _selectedAccessoryType = GalleryOptions.all;
                   _selectedIndex = null;
                 }),
               ),
             ),
-          ],
-          const SizedBox(height: 10),
-          Expanded(
-            child: _isLoading
-                ? Center(
-                    child: CircularProgressIndicator(color: AppPalette.gold),
-                  )
-                : displayList.isEmpty
-                ? const GalleryEmptyState(
-                    icon: Icons.photo_library_outlined,
-                    title: 'مفيش صور في القسم ده',
-                    message: 'اختار قسم تاني، أو ارفع صور من صفحة المعرض '
-                        'وبعدها ارجع ترتبها.',
-                  )
-                : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisExtent: 122,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
+            if (GalleryOptions.isAccessory(_selectedCategory)) ...[
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: GalleryFilterBar(
+                  items: GalleryOptions.accessoryTypes,
+                  selected: _selectedAccessoryType,
+                  counts: accessoryCounts,
+                  onSelected: (value) => setState(() {
+                    _selectedAccessoryType = value;
+                    _selectedIndex = null;
+                  }),
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Expanded(
+              child: _isLoading
+                  ? Center(
+                      child: CircularProgressIndicator(color: AdminLux.gold),
+                    )
+                  : displayList.isEmpty
+                  ? const GalleryEmptyState(
+                      icon: Icons.photo_library_outlined,
+                      title: 'مفيش صور في القسم ده',
+                      message:
+                          'اختار قسم تاني، أو ارفع صور من صفحة المعرض '
+                          'وبعدها ارجع ترتبها.',
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: Responsive.gridCount(
+                          context,
+                          phone: 3,
+                          tablet: 4,
+                          desktop: 5,
                         ),
-                    itemCount: displayList.length,
-                    itemBuilder: (context, i) {
-                      final doc = displayList[i];
-                      final data = doc.data() as Map<String, dynamic>;
-                      final isSelected =
-                          _selectedIndex != null &&
-                          _allImages[_selectedIndex!] == doc;
+                        mainAxisExtent: 122,
+                        crossAxisSpacing: 8,
+                        mainAxisSpacing: 8,
+                      ),
+                      itemCount: displayList.length,
+                      itemBuilder: (context, i) {
+                        final doc = displayList[i];
+                        final data = doc.data() as Map<String, dynamic>;
+                        final isSelected =
+                            _selectedIndex != null &&
+                            _allImages[_selectedIndex!] == doc;
 
-                      return _ReorderTile(
-                        imageUrl: data['url']?.toString() ?? '',
-                        number: _allImages.indexOf(doc) + 1,
-                        accessoryType:
-                            GalleryOptions.isAccessory(_selectedCategory)
-                            ? data['accessory_type']?.toString()
-                            : null,
-                        isSelected: isSelected,
-                        onTap: () => _onImageTap(doc),
-                      );
-                    },
-                  ),
-          ),
-          _bottomBar(displayList.length),
-        ],
+                        return _ReorderTile(
+                          imageUrl: data['url']?.toString() ?? '',
+                          number: _allImages.indexOf(doc) + 1,
+                          accessoryType:
+                              GalleryOptions.isAccessory(_selectedCategory)
+                              ? data['accessory_type']?.toString()
+                              : null,
+                          isSelected: isSelected,
+                          onTap: () => _onImageTap(doc),
+                        );
+                      },
+                    ),
+            ),
+            _bottomBar(displayList.length),
+          ],
+        ),
       ),
     );
   }
@@ -316,8 +312,8 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       decoration: BoxDecoration(
-        color: AppPalette.panel,
-        border: Border(top: BorderSide(color: AppPalette.line)),
+        color: AdminLux.panel,
+        border: Border(top: BorderSide(color: AdminLux.line)),
       ),
       child: SafeArea(
         top: false,
@@ -331,7 +327,7 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
                       ? Icons.touch_app_rounded
                       : Icons.info_outline_rounded,
                   size: 16,
-                  color: hasSelection ? AppPalette.gold : AppPalette.muted,
+                  color: hasSelection ? AdminLux.gold : AdminLux.muted,
                 ),
                 const SizedBox(width: 7),
                 Expanded(
@@ -342,9 +338,7 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 10.5,
-                      color: hasSelection
-                          ? AppPalette.gold
-                          : AppPalette.muted,
+                      color: hasSelection ? AdminLux.gold : AdminLux.muted,
                     ),
                   ),
                 ),
@@ -355,7 +349,7 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
                     fontFamily: 'Cairo',
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    color: AppPalette.muted,
+                    color: AdminLux.muted,
                   ),
                 ),
               ],
@@ -367,10 +361,10 @@ class _GalleryReorderPageState extends State<GalleryReorderPage> {
               child: FilledButton.icon(
                 onPressed: _isLoading ? null : _saveOrder,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppPalette.gold,
+                  backgroundColor: AdminLux.gold,
                   foregroundColor: AppColors.bgDark,
-                  disabledBackgroundColor: AppPalette.panel2,
-                  disabledForegroundColor: AppPalette.muted,
+                  disabledBackgroundColor: AdminLux.panel2,
+                  disabledForegroundColor: AdminLux.muted,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -427,13 +421,13 @@ class _ReorderTile extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? AppPalette.gold : AppPalette.line,
+              color: isSelected ? AdminLux.gold : AdminLux.line,
               width: isSelected ? 2.4 : 1,
             ),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: AppPalette.gold.withValues(alpha: 0.35),
+                      color: AdminLux.gold.withValues(alpha: 0.35),
                       blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
@@ -448,14 +442,14 @@ class _ReorderTile extends StatelessWidget {
                 CachedNetworkImage(
                   imageUrl: ImageUrl.thumbnail(imageUrl),
                   fit: BoxFit.cover,
-                  placeholder: (_, _) => Container(color: AppPalette.panel2),
+                  placeholder: (_, _) => Container(color: AdminLux.panel2),
                   errorWidget: (_, _, _) => Container(
-                    color: AppPalette.panel2,
+                    color: AdminLux.panel2,
                     alignment: Alignment.center,
                     child: Icon(
                       Icons.broken_image_outlined,
                       size: 18,
-                      color: AppPalette.muted,
+                      color: AdminLux.muted,
                     ),
                   ),
                 ),
@@ -469,7 +463,7 @@ class _ReorderTile extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppPalette.gold
+                          ? AdminLux.gold
                           : Colors.black.withValues(alpha: 0.62),
                       borderRadius: BorderRadius.circular(7),
                     ),
@@ -480,9 +474,7 @@ class _ReorderTile extends StatelessWidget {
                         fontFamily: 'Cairo',
                         fontSize: 9.5,
                         fontWeight: FontWeight.w900,
-                        color: isSelected
-                            ? AppColors.bgDark
-                            : AppPalette.text,
+                        color: isSelected ? AppColors.bgDark : AdminLux.text,
                       ),
                     ),
                   ),
@@ -507,7 +499,7 @@ class _ReorderTile extends StatelessWidget {
                           fontFamily: 'Cairo',
                           fontSize: 8.5,
                           fontWeight: FontWeight.w700,
-                          color: AppPalette.text,
+                          color: AdminLux.text,
                         ),
                       ),
                     ),
@@ -519,7 +511,7 @@ class _ReorderTile extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: AppPalette.gold,
+                        color: AdminLux.gold,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(

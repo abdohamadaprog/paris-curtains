@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../theme/admin_lux.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/sync_status_service.dart';
-import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/responsive.dart';
 import '../../auth/admin_auth_service.dart';
 import '../services/admin_team_service.dart';
 
@@ -19,15 +20,15 @@ class AdminTeamPage extends StatefulWidget {
 }
 
 class _AdminTeamPageState extends State<AdminTeamPage> {
-  static Color get _bg => AppPalette.bg;
-  static Color get _panel => AppPalette.panel;
-  static Color get _line => AppPalette.line;
-  static Color get _gold => AppPalette.gold;
-  static Color get _sky => AppPalette.sky;
-  static Color get _violet => AppPalette.violet;
-  static Color get _green => AppPalette.green;
-  static Color get _muted => AppPalette.muted;
-  static Color get _white => AppPalette.text;
+  static Color get _bg => AdminLux.bg;
+  static Color get _panel => AdminLux.panel;
+  static Color get _line => AdminLux.line;
+  static Color get _gold => AdminLux.gold;
+  static Color get _sky => AdminLux.sky;
+  static Color get _violet => AdminLux.violet;
+  static Color get _green => AdminLux.green;
+  static Color get _muted => AdminLux.muted;
+  static Color get _white => AdminLux.text;
 
   bool _loading = true;
   bool _busy = false;
@@ -136,67 +137,68 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: _gold,
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
-              _myRoleCard(role, isOwner),
-              const SizedBox(height: 16),
-              if (isOwner) ...[
-                _inviteButton(),
-                const SizedBox(height: 20),
+      body: Responsive.center(
+        SafeArea(
+          child: RefreshIndicator(
+            color: _gold,
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              children: [
+                _myRoleCard(role, isOwner),
+                const SizedBox(height: 16),
+                if (isOwner) ...[_inviteButton(), const SizedBox(height: 20)],
+                _sectionHeader(
+                  'طلبات الأدمن المستنية',
+                  Icons.mark_email_unread_rounded,
+                  _invites.length,
+                ),
+                const SizedBox(height: 10),
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 26),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_invites.isEmpty)
+                  _emptyCard('مفيش دعوات مستنية. ضيف أدمن جديد بإيميله.')
+                else
+                  _card(
+                    children: [
+                      for (var i = 0; i < _invites.length; i++) ...[
+                        if (i > 0) Divider(color: _line, height: 1),
+                        _inviteRow(_invites[i], isOwner),
+                      ],
+                    ],
+                  ),
+                const SizedBox(height: 22),
+                _sectionHeader(
+                  'الحسابات المسجّلة',
+                  Icons.verified_user_rounded,
+                  _admins.length,
+                ),
+                const SizedBox(height: 10),
+                if (_loading)
+                  const SizedBox.shrink()
+                else if (_admins.isEmpty)
+                  _emptyCard(
+                    'مفيش حسابات ظاهرة. تأكد إن قواعد Firestore منشورة.',
+                  )
+                else
+                  _card(
+                    children: [
+                      for (var i = 0; i < _admins.length; i++) ...[
+                        if (i > 0) Divider(color: _line, height: 1),
+                        _adminRow(_admins[i]),
+                      ],
+                    ],
+                  ),
+                const SizedBox(height: 22),
+                _howItWorks(),
               ],
-              _sectionHeader(
-                'طلبات الأدمن المستنية',
-                Icons.mark_email_unread_rounded,
-                _invites.length,
-              ),
-              const SizedBox(height: 10),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 26),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_invites.isEmpty)
-                _emptyCard('مفيش دعوات مستنية. ضيف أدمن جديد بإيميله.')
-              else
-                _card(
-                  children: [
-                    for (var i = 0; i < _invites.length; i++) ...[
-                      if (i > 0) Divider(color: _line, height: 1),
-                      _inviteRow(_invites[i], isOwner),
-                    ],
-                  ],
-                ),
-              const SizedBox(height: 22),
-              _sectionHeader(
-                'الحسابات المسجّلة',
-                Icons.verified_user_rounded,
-                _admins.length,
-              ),
-              const SizedBox(height: 10),
-              if (_loading)
-                const SizedBox.shrink()
-              else if (_admins.isEmpty)
-                _emptyCard('مفيش حسابات ظاهرة. تأكد إن قواعد Firestore منشورة.')
-              else
-                _card(
-                  children: [
-                    for (var i = 0; i < _admins.length; i++) ...[
-                      if (i > 0) Divider(color: _line, height: 1),
-                      _adminRow(_admins[i]),
-                    ],
-                  ],
-                ),
-              const SizedBox(height: 22),
-              _howItWorks(),
-            ],
+            ),
           ),
         ),
       ),
@@ -212,11 +214,8 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
           colors: [
-            Color.alphaBlend(
-              color.withValues(alpha: 0.10),
-              AppPalette.panel,
-            ),
-            AppPalette.panel,
+            Color.alphaBlend(color.withValues(alpha: 0.10), AdminLux.panel),
+            AdminLux.panel,
           ],
         ),
         borderRadius: BorderRadius.circular(18),
@@ -269,7 +268,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
                 ? 'كل الصلاحيات متاحة لحسابك، وتقدر تضيف أدمن جديد من هنا.'
                 : 'الأدوات زي المعرض والأسعار والتقارير بتظهر حسب الدور.',
             style: TextStyle(
-              color: AppPalette.textSoft,
+              color: AdminLux.textSoft,
               fontSize: 12,
               height: 1.5,
             ),
@@ -325,8 +324,11 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
             child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.person_add_alt_1_rounded,
-                    color: AppColors.bgDark, size: 21),
+                Icon(
+                  Icons.person_add_alt_1_rounded,
+                  color: AppColors.bgDark,
+                  size: 21,
+                ),
                 SizedBox(width: 8),
                 Text(
                   'إضافة أدمن بإيميل Gmail',
@@ -497,11 +499,16 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
                   value: 'delete',
                   child: Row(
                     children: [
-                      Icon(Icons.delete_outline_rounded,
-                          size: 18, color: AppColors.danger),
+                      Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: AppColors.danger,
+                      ),
                       const SizedBox(width: 8),
-                      Text('إلغاء الدعوة',
-                          style: TextStyle(color: AppColors.danger)),
+                      Text(
+                        'إلغاء الدعوة',
+                        style: TextStyle(color: AppColors.danger),
+                      ),
                     ],
                   ),
                 ),
@@ -531,11 +538,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
               color: _roleColor(shown).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              _roleIcon(shown),
-              color: _roleColor(shown),
-              size: 20,
-            ),
+            child: Icon(_roleIcon(shown), color: _roleColor(shown), size: 20),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -607,7 +610,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
             '٣) أول ما يدخل بالنت، التطبيق بيعرف إنه مدعوّ ويدخله اللوحة '
             '${AdminAuthService.fullAdminMode ? 'بكل الصلاحيات على طول.' : 'بصلاحيات الدور اللي اخترته.'}',
             style: TextStyle(
-              color: AppPalette.textSoft,
+              color: AdminLux.textSoft,
               fontSize: 11.5,
               height: 1.7,
             ),
@@ -742,7 +745,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
                                   'زي حسابك بالظبط: يشوف ويعدّل كل حاجة. '
                                   'تحديد صلاحيات محدودة للعمال هييجي بعدين.',
                                   style: TextStyle(
-                                    color: AppPalette.textSoft,
+                                    color: AdminLux.textSoft,
                                     fontSize: 11,
                                     height: 1.55,
                                   ),
@@ -834,11 +837,7 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
           backgroundColor: _panel,
           title: Text(
             'دور ${member.email ?? member.id}',
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              color: _gold,
-              fontSize: 14.5,
-            ),
+            style: TextStyle(fontFamily: 'Cairo', color: _gold, fontSize: 14.5),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -868,7 +867,10 @@ class _AdminTeamPageState extends State<AdminTeamPage> {
       await SyncStatus.instance.settle(
         AdminTeamService.updateInviteRole(member.id, picked),
       );
-      _snack('اتغيّر دور ${member.email ?? member.id} لـ${picked.label}', _green);
+      _snack(
+        'اتغيّر دور ${member.email ?? member.id} لـ${picked.label}',
+        _green,
+      );
       await _load();
     } catch (_) {
       _snack('مقدرناش نغيّر الدور. حاول تاني.', AppColors.danger);
@@ -1010,7 +1012,7 @@ class _RoleTile extends StatelessWidget {
       child: Material(
         color: selected
             ? color.withValues(alpha: 0.12)
-            : AppPalette.bg.withValues(alpha: 0.35),
+            : AdminLux.bg.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -1020,9 +1022,7 @@ class _RoleTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: selected
-                    ? color.withValues(alpha: 0.7)
-                    : AppPalette.line,
+                color: selected ? color.withValues(alpha: 0.7) : AdminLux.line,
                 width: selected ? 1.3 : 1,
               ),
             ),
@@ -1037,7 +1037,7 @@ class _RoleTile extends StatelessWidget {
                       Text(
                         role.label,
                         style: TextStyle(
-                          color: AppPalette.text,
+                          color: AdminLux.text,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1045,10 +1045,7 @@ class _RoleTile extends StatelessWidget {
                       const SizedBox(height: 1),
                       Text(
                         description,
-                        style: TextStyle(
-                          color: AppPalette.muted,
-                          fontSize: 10.5,
-                        ),
+                        style: TextStyle(color: AdminLux.muted, fontSize: 10.5),
                       ),
                     ],
                   ),
@@ -1058,7 +1055,7 @@ class _RoleTile extends StatelessWidget {
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_off_rounded,
                   size: 18,
-                  color: selected ? color : AppPalette.muted,
+                  color: selected ? color : AdminLux.muted,
                 ),
               ],
             ),

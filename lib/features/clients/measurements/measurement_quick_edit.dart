@@ -151,8 +151,15 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
     widget.onChanged();
   }
 
+  /// Extension التصميم الجديد محتاج rebuild من غير setState المحمي.
+  void _quickFreshSetState(VoidCallback fn) => setState(fn);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _freshBuild(context);
+
+  /// التصميم القديم احتفظنا بيه كرجوع بس، الشاشة دلوقتي بتستخدم _freshBuild.
+  // ignore: unused_element
+  Widget _legacyBuild(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final calc = item.calculation;
 
@@ -161,12 +168,27 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
       child: Container(
         margin: EdgeInsets.only(top: MediaQuery.of(context).size.height * 0.10),
         decoration: BoxDecoration(
-          color: _panel,
+          // نفس جو الكروت: كحلي داكن + لمسة ذهبية رقيقة من فوق.
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: AppPalette.isDark
+                ? const [Color(0xFF1B2942), _luxSurface, _luxBg]
+                : const [Color(0xFFFBF5E8), Color(0xFFF4EDDC), _luxSurface2],
+            stops: const [0.0, 0.40, 1.0],
+          ),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          border: Border(top: BorderSide(color: _line)),
+          border: Border(
+            top: BorderSide(color: _gold.withValues(alpha: 0.72), width: 1.5),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
+              color: _gold.withValues(alpha: 0.16),
+              blurRadius: 20,
+              offset: const Offset(0, -3),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.42),
               blurRadius: 24,
               offset: const Offset(0, -6),
             ),
@@ -186,10 +208,16 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                     children: [
                       Center(
                         child: Container(
-                          width: 44,
+                          width: 46,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: _line,
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.transparent,
+                                _gold.withValues(alpha: 0.85),
+                                Colors.transparent,
+                              ],
+                            ),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -198,16 +226,35 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                       Row(
                         children: [
                           Container(
-                            width: 34,
-                            height: 34,
+                            width: 36,
+                            height: 36,
                             decoration: BoxDecoration(
-                              color: _gold.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(10),
+                              gradient: LinearGradient(
+                                begin: Alignment.topRight,
+                                end: Alignment.bottomLeft,
+                                colors: [
+                                  _gold.withValues(alpha: 0.28),
+                                  Colors.transparent,
+                                  _gold.withValues(alpha: 0.10),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: _gold.withValues(alpha: 0.48),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _gold.withValues(alpha: 0.16),
+                                  blurRadius: 9,
+                                ),
+                              ],
                             ),
-                            child: Icon(
-                              Icons.bolt_rounded,
-                              color: _gold,
-                              size: 20,
+                            child: Center(
+                              child: _goldIcon3D(
+                                Icons.bolt_rounded,
+                                size: 19,
+                                active: true,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 9),
@@ -218,17 +265,14 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                 Text(
                                   'تعديل سريع',
                                   style: TextStyle(
-                                    color: AppPalette.text,
+                                    color: _text,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
                                 Text(
                                   'أي تغيير هنا بيتحفظ لوحده على طول.',
-                                  style: TextStyle(
-                                    color: _muted,
-                                    fontSize: 11,
-                                  ),
+                                  style: TextStyle(color: _muted, fontSize: 11),
                                 ),
                               ],
                             ),
@@ -267,7 +311,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                 ),
                 Flexible(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -328,7 +372,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                 keyboardType: TextInputType.number,
                                 onChanged: (_) => _touch(),
                                 style: TextStyle(
-                                  color: AppPalette.text,
+                                  color: _text,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -344,10 +388,10 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                 vertical: 9,
                               ),
                               decoration: BoxDecoration(
-                                color: AppPalette.amber.withValues(alpha: 0.10),
+                                color: _navyLight.withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(11),
                                 border: Border.all(
-                                  color: AppPalette.amber.withValues(alpha: 0.25),
+                                  color: _navyLight.withValues(alpha: 0.25),
                                 ),
                               ),
                               child: Column(
@@ -355,7 +399,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                   Text(
                                     'عجل',
                                     style: TextStyle(
-                                      color: AppPalette.amber,
+                                      color: _navyLight,
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -363,7 +407,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                   Text(
                                     _autoWheelsLabel(calc),
                                     style: TextStyle(
-                                      color: AppPalette.amber,
+                                      color: _navyLight,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -563,7 +607,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                           if (item.heavyEnabled)
                             _exceptionRow(
                               title: 'ثقيل',
-                              color: AppPalette.amber,
+                              color: _navyLight,
                               widthCtrl: _heavyWidthCtrl,
                               ratioCtrl: _heavyRatioCtrl,
                               widthHint: 'عرض ${_fmtAr(item.baseWidth)}',
@@ -628,9 +672,25 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                             vertical: 10,
                           ),
                           decoration: BoxDecoration(
-                            color: AppPalette.insetAlt,
+                            gradient: LinearGradient(
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                              colors: [
+                                _gold.withValues(alpha: 0.12),
+                                _insetAlt,
+                                Color(0xFF05080F).withValues(alpha: 0.30),
+                              ],
+                            ),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: _line),
+                            border: Border.all(
+                              color: _gold.withValues(alpha: 0.34),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _gold.withValues(alpha: 0.10),
+                                blurRadius: 10,
+                              ),
+                            ],
                           ),
                           child: Wrap(
                             spacing: 12,
@@ -640,7 +700,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                                 _summaryItem(
                                   'قماش ثقيل',
                                   '${_fmtAr(calc.heavyMeters)} م',
-                                  AppPalette.amber,
+                                  _navyLight,
                                 ),
                               if (item.lightLayers > 0)
                                 _summaryItem(
@@ -657,38 +717,23 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                               _summaryItem(
                                 'قماش العجل',
                                 '${_fmtAr(calc.wheelsFabricMeters)} م',
-                                AppPalette.cream,
+                                _cream,
                               ),
                               _summaryItem(
                                 'شريط العجل',
                                 '${_fmtAr(calc.heavyTapeMeters + calc.lightTapeMeters)} م',
-                                AppPalette.amberSoft,
+                                _navySoft,
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 12),
-                        SizedBox(
+                        _add3DButton(
+                          label: 'تم',
+                          icon: Icons.check_rounded,
                           height: 50,
-                          child: FilledButton.icon(
-                            onPressed: () => Navigator.of(context).pop(),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _gold,
-                              foregroundColor: _bg,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                            ),
-                            icon: const Icon(Icons.check_rounded, size: 20),
-                            label: const Text(
-                              'تم',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ),
+                          fontSize: 15,
+                          onTap: () => Navigator.of(context).pop(),
                         ),
                       ],
                     ),
@@ -746,20 +791,17 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
       onChanged: onChanged,
       textInputAction: TextInputAction.done,
       style: TextStyle(
-        color: AppPalette.text,
+        color: _text,
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
       ),
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: AppPalette.insetAlt,
+        fillColor: _insetAlt,
         hintText: hint,
         hintStyle: TextStyle(color: _muted, fontSize: 11),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 8,
-          vertical: 9,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(9),
           borderSide: BorderSide(color: _line),
@@ -789,7 +831,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
     return InputDecoration(
       isDense: true,
       filled: true,
-      fillColor: AppPalette.insetAlt,
+      fillColor: _insetAlt,
       hintText: hint,
       hintStyle: TextStyle(color: _muted, fontSize: 12),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -810,11 +852,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
 
   Widget _label(String text) => Text(
     text,
-    style: TextStyle(
-      color: _muted,
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
-    ),
+    style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w700),
   );
 
   Widget _chip({
@@ -829,14 +867,14 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: on ? _gold : AppPalette.insetAlt,
+          color: on ? _gold : _insetAlt,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: on ? _gold : _line),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: on ? _bg : AppPalette.text,
+            color: on ? _bg : _text,
             fontWeight: FontWeight.w800,
             fontSize: 12,
           ),
@@ -858,7 +896,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
         decoration: BoxDecoration(
-          color: value ? _gold.withValues(alpha: 0.10) : AppPalette.insetAlt,
+          color: value ? _gold.withValues(alpha: 0.10) : _insetAlt,
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: value ? _gold.withValues(alpha: 0.40) : _line,
@@ -879,15 +917,12 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                   Text(
                     title,
                     style: TextStyle(
-                      color: AppPalette.text,
+                      color: _text,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Text(
-                    subtitle,
-                    style: TextStyle(color: _muted, fontSize: 9),
-                  ),
+                  Text(subtitle, style: TextStyle(color: _muted, fontSize: 9)),
                 ],
               ),
             ),
@@ -943,7 +978,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                   onChanged: onTyped,
                   textInputAction: TextInputAction.next,
                   style: TextStyle(
-                    color: AppPalette.text,
+                    color: _text,
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
                   ),
@@ -991,7 +1026,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
                     child: Text(
                       _fmtAr(p),
                       style: TextStyle(
-                        color: AppPalette.textSoft,
+                        color: _textSoft,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1026,10 +1061,7 @@ class _QuickEditSheetState extends State<_QuickEditSheet> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          '$label ',
-          style: TextStyle(color: _muted, fontSize: 10.5),
-        ),
+        Text('$label ', style: TextStyle(color: _muted, fontSize: 10.5)),
         Text(
           value,
           style: TextStyle(

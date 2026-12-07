@@ -87,10 +87,7 @@ extension _InvoiceCustomDialogs on _InvoicePageState {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: Text(
-                  'إلغاء',
-                  style: TextStyle(color: AppPalette.muted),
-                ),
+                child: Text('إلغاء', style: TextStyle(color: AppPalette.muted)),
               ),
               ElevatedButton(
                 onPressed: () {
@@ -139,10 +136,14 @@ extension _InvoiceCustomDialogs on _InvoicePageState {
   // ============================ صفحة ثوابت الحساب (الأسعار العامة) ============================
 
   Future<void> _openGlobalPrices() async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const PriceSettingsPage()),
-    );
-    if (changed == true && mounted) _rebuild(() {});
+    final changed = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => const PriceSettingsPage()));
+    if (changed == true && mounted) {
+      await InvoiceOrderPresets.ensureLoaded(force: true);
+      _applyGlobalOrderIfNeeded();
+      _rebuild(() {});
+    }
   }
 
   // ============================ ديالوج الأسعار الافتراضية ============================
@@ -224,9 +225,7 @@ extension _InvoiceCustomDialogs on _InvoicePageState {
                               decoration: BoxDecoration(
                                 color: AppPalette.bg,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: AppPalette.line,
-                                ),
+                                border: Border.all(color: AppPalette.line),
                               ),
                               child: Text(
                                 '${_money(current)} ج',

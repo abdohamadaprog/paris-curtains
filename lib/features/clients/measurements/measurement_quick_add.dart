@@ -172,7 +172,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                             Text(
                               'إضافة سريعة',
                               style: TextStyle(
-                                color: AppPalette.text,
+                                color: _text,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -291,7 +291,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                           child: Text(
                             'هيتضاف ${_toArabic(_count)} مقاسات «${_method.label}» بارتفاع ${_fmtAr(_height)} م، وتقدر تعدّل عرض كل واحد بعد كده.',
                             style: TextStyle(
-                              color: AppPalette.textSoft,
+                              color: _textSoft,
                               fontSize: 12,
                               height: 1.4,
                             ),
@@ -372,7 +372,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
         child: Text(
           label,
           style: TextStyle(
-            color: on ? _bg : AppPalette.text,
+            color: on ? _bg : _text,
             fontWeight: FontWeight.w800,
             fontSize: 13,
           ),

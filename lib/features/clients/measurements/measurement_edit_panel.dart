@@ -6,11 +6,13 @@ extension _MeasurementEditPanel on _ParisClientMeasurementsPageState {
   // ============================================================================
   Widget _quickSelectMenu<T>({
     required String label,
-    required IconData icon,
+    IconData? icon,
+    Widget? iconWidget,
     required Color color,
     required List<T> items,
     required String Function(T) itemLabel,
     required ValueChanged<T> onSelected,
+    Widget Function(T)? itemIconBuilder,
     TextDecoration? cardDecoration,
     Color? cardDecorColor,
   }) {
@@ -29,28 +31,51 @@ extension _MeasurementEditPanel on _ParisClientMeasurementsPageState {
             (e) => PopupMenuItem<T>(
               value: e,
               height: 40,
-              child: Text(
-                itemLabel(e),
-                style: TextStyle(
-                  color: AppPalette.text,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (itemIconBuilder != null) ...[
+                    itemIconBuilder(e),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    itemLabel(e),
+                    style: TextStyle(
+                      color: _text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
           )
           .toList(),
       child: Container(
+        constraints: const BoxConstraints(minHeight: 24),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.22)),
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [
+              color.withValues(alpha: 0.16),
+              Colors.transparent,
+              color.withValues(alpha: 0.07),
+            ],
+            stops: const [0.0, 0.55, 1.0],
+          ),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: color.withValues(alpha: 0.28)),
+          boxShadow: [
+            BoxShadow(color: color.withValues(alpha: 0.10), blurRadius: 7),
+          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 12, color: color),
+            iconWidget ??
+                Icon(icon ?? Icons.curtains_rounded, size: 12, color: color),
             const SizedBox(width: 4),
             Text(
               label,

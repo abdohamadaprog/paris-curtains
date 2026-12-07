@@ -21,6 +21,7 @@ extension _BalconyQuickEdit on _ParisClientMeasurementsPageState {
           _rebuild(() {});
           _triggerAutoSave();
         },
+        onDraw: () => _openBalconyDraw(item),
         sketchBuilder: (side) =>
             _buildLiveBalconySketch(item, selectedSide: side, height: 92),
       ),
@@ -32,11 +33,13 @@ class _BalconyQuickEditSheet extends StatefulWidget {
   const _BalconyQuickEditSheet({
     required this.item,
     required this.onChanged,
+    required this.onDraw,
     required this.sketchBuilder,
   });
 
   final _Balcony item;
   final VoidCallback onChanged;
+  final Future<void> Function() onDraw;
   final Widget Function(int selectedSide) sketchBuilder;
 
   @override
@@ -55,7 +58,7 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
     _avezCtrl = TextEditingController(
       text: item.customAvez == null ? '' : item.customAvez.toString(),
     );
-    _activeSide = item.sidesCount.clamp(1, 4).toInt();
+    _activeSide = item.sidesCount.clamp(1, item.sidesCount).toInt();
   }
 
   @override
@@ -72,9 +75,8 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
 
   void _setSides(int n) {
     item.sidesCount = n;
-    final ctrls = [item.side1, item.side2, item.side3, item.side4];
-    for (var k = 0; k < n; k++) {
-      if (ctrls[k].text.trim().isEmpty) ctrls[k].text = '0.00';
+    for (var k = 0; k < item.sideCtrls.length; k++) {
+      if (item.sideCtrls[k].text.trim().isEmpty) item.sideCtrls[k].text = '0.00';
     }
     _activeSide = n;
     _changed();
@@ -102,18 +104,42 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
     widget.onChanged();
   }
 
+  String _sideLabel(int index, int total) {
+    if (total == 1) return 'الواجهة';
+    if (total == 2) return index == 0 ? 'الواجهة' : 'الجانب';
+    if (total == 3) {
+      const l = ['الواجهة', 'اليمين', 'الشمال'];
+      return l[index];
+    }
+    if (total == 4) {
+      const l = ['الواجهة', 'اليمين', 'الشمال', 'الخلفي'];
+      return l[index];
+    }
+    return 'ضلع ${_toArabic(index + 1)}';
+  }
+
+  void _addSide() {
+    if (item.sidesCount >= 8) return;
+    item.sidesCount = item.sidesCount + 1;
+    item.sideCtrls.last.text = '1.00';
+    _activeSide = item.sidesCount;
+    _changed();
+  }
+
+  void _removeSide() {
+    if (item.sidesCount <= 1) return;
+    item.sidesCount = item.sidesCount - 1;
+    if (_activeSide > item.sidesCount) _activeSide = item.sidesCount;
+    _changed();
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final b = item;
-    final sides = b.sidesCount.clamp(1, 4).toInt();
-    final labels = [
-      'الواجهة',
-      sides == 2 ? 'الجانب' : 'اليمين',
-      'الشمال',
-      'الخلفي',
-    ];
-    final ctrls = [b.side1, b.side2, b.side3, b.side4];
+    final sides = b.sidesCount.clamp(1, 12).toInt();
+    if (_activeSide > sides) _activeSide = sides;
+    final ctrls = b.sideCtrls;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -177,13 +203,13 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                                 Text(
                                   'تعديل البلكونة',
                                   style: TextStyle(
-                                    color: AppPalette.text,
+                                    color: _text,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
                                 Text(
-                                  'لمسة على أي ضلع عشان يتلوّن في المخطط.',
+                                  'ارسم الشكل أو عدّل الأضلاع والأفيز.',
                                   style: TextStyle(
                                     color: _muted,
                                     fontSize: 11,
@@ -191,6 +217,15 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                                 ),
                               ],
                             ),
+                          ),
+                          IconButton(
+                            tooltip: 'رسم الشكل',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () async {
+                              await widget.onDraw();
+                              if (mounted) setState(() {});
+                            },
+                            icon: Icon(Icons.gesture_rounded, color: AppPalette.cyan),
                           ),
                           IconButton(
                             tooltip: 'إغلاق',
@@ -232,18 +267,46 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                         const SizedBox(height: 12),
 
                         // -------------------------------------------- عدد الأضلاع
-                        _label('عدد الأضلاع'),
-                        const SizedBox(height: 5),
                         Row(
                           children: [
-                            for (var n = 1; n <= 4; n++)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 6),
-                                child: _chip(
-                                  label: '${_toArabic(n)} ضلع',
-                                  on: sides == n,
-                                  onTap: () => _setSides(n),
-                                ),
+                            _label('عدد الأضلاع'),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'حذف ضلع',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: sides > 1 ? _removeSide : null,
+                              icon: Icon(Icons.remove_circle_outline, color: _muted, size: 20),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppPalette.cyan.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppPalette.cyan.withValues(alpha: 0.25)),
+                              ),
+                              child: Text(
+                                '${_toArabic(sides)} ضلع',
+                                style: TextStyle(color: AppPalette.cyan, fontWeight: FontWeight.w900, fontSize: 12),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'إضافة ضلع',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: sides < 8 ? _addSide : null,
+                              icon: Icon(Icons.add_circle_outline, color: _gold, size: 20),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (var n = 1; n <= (sides < 6 ? 6 : sides); n++)
+                              _chip(
+                                label: _toArabic(n),
+                                on: sides == n,
+                                onTap: () => _setSides(n),
                               ),
                           ],
                         ),
@@ -252,10 +315,11 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                         // ------------------------------------------------ المقاسات
                         for (var k = 0; k < sides; k++) ...[
                           _sideRow(
-                            label: labels[k],
+                            label: _sideLabel(k, sides),
                             ctrl: ctrls[k],
                             active: _activeSide == k + 1,
                             onTap: () => setState(() => _activeSide = k + 1),
+                            info: _sideInfoText(b.sideList.length > k ? b.sideList[k] : _Measurement.toDouble(ctrls[k].text)),
                           ),
                           const SizedBox(height: 6),
                         ],
@@ -280,10 +344,10 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppPalette.amber.withValues(alpha: 0.10),
+                                color: _navyLight.withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: AppPalette.amber.withValues(
+                                  color: _navyLight.withValues(
                                     alpha: 0.26,
                                   ),
                                 ),
@@ -291,7 +355,7 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                               child: Text(
                                 'تلقائي ${_toArabic(b.calculatedAvez)}',
                                 style: TextStyle(
-                                  color: AppPalette.amber,
+                                  color: _navyLight,
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -326,7 +390,7 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                           onChanged: _applyAvez,
                           textInputAction: TextInputAction.done,
                           style: TextStyle(
-                            color: AppPalette.text,
+                            color: _text,
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                           ),
@@ -343,7 +407,7 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                             vertical: 10,
                           ),
                           decoration: BoxDecoration(
-                            color: AppPalette.insetAlt,
+                            color: _insetAlt,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: _line),
                           ),
@@ -364,17 +428,17 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
                               _summaryItem(
                                 'كبس',
                                 '${_fmtAr(b.tapeMeters)} م',
-                                AppPalette.amber,
+                                _navyLight,
                               ),
                               _summaryItem(
                                 'حلقات',
                                 _toArabic(b.ringsCount),
-                                AppPalette.amberSoft,
+                                _navySoft,
                               ),
                               _summaryItem(
                                 'أفيز',
                                 _toArabic(b.avezCount),
-                                AppPalette.cream,
+                                _cream,
                               ),
                             ],
                           ),
@@ -414,25 +478,56 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
     );
   }
 
+  String _sideInfoText(double len) {
+    if (len <= 0) return '';
+    final lay = layoutSide(len);
+    if (lay.isSplit) {
+      final parts = lay.pieces
+          .map((p) => '${_fmtAr(p.length)}م(${_toArabic(p.avezCount)})')
+          .join('+');
+      return '$parts = ${_toArabic(lay.avezCount)} أفيز';
+    }
+    return '${_toArabic(lay.avezCount)} أفيز';
+  }
+
   /// صف ضلع: اسم + خانة رقم + زرارين +/- والضلع النشط بياخد لون مميز.
   Widget _sideRow({
     required String label,
     required TextEditingController ctrl,
     required bool active,
     required VoidCallback onTap,
+    String? info,
   }) {
     final accent = active ? AppPalette.cyan : _line;
     return Row(
       children: [
         SizedBox(
-          width: 56,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: active ? AppPalette.cyan : _muted,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-            ),
+          width: 62,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: active ? AppPalette.cyan : _muted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (info != null && info.isNotEmpty)
+                Text(
+                  info,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _navyLight.withValues(alpha: 0.9),
+                    fontSize: 9.0,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                ),
+            ],
           ),
         ),
         Expanded(
@@ -444,14 +539,14 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
             textAlign: TextAlign.center,
             textInputAction: TextInputAction.next,
             style: TextStyle(
-              color: AppPalette.text,
+              color: _text,
               fontSize: 17,
               fontWeight: FontWeight.w900,
             ),
             decoration: InputDecoration(
               isDense: true,
               filled: true,
-              fillColor: AppPalette.insetAlt,
+              fillColor: _insetAlt,
               hintText: '٠٫٠٠',
               hintStyle: TextStyle(
                 color: _muted.withValues(alpha: 0.6),
@@ -504,7 +599,7 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
         height: 34,
         margin: const EdgeInsets.only(right: 4),
         decoration: BoxDecoration(
-          color: AppPalette.insetAlt,
+          color: _insetAlt,
           borderRadius: BorderRadius.circular(9),
           border: Border.all(color: _line),
         ),
@@ -517,7 +612,7 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
     return InputDecoration(
       isDense: true,
       filled: true,
-      fillColor: AppPalette.insetAlt,
+      fillColor: _insetAlt,
       hintText: hint,
       hintStyle: TextStyle(color: _muted, fontSize: 12),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -557,14 +652,14 @@ class _BalconyQuickEditSheetState extends State<_BalconyQuickEditSheet> {
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: on ? _gold : AppPalette.insetAlt,
+          color: on ? _gold : _insetAlt,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: on ? _gold : _line),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: on ? _bg : AppPalette.text,
+            color: on ? _bg : _text,
             fontWeight: FontWeight.w800,
             fontSize: 12,
           ),

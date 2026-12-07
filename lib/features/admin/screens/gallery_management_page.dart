@@ -1,11 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../theme/admin_lux.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/cloudinary_service.dart';
-import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/image_url.dart';
+import '../../../core/utils/responsive.dart';
 import '../../auth/admin_auth_service.dart';
 import '../data/gallery_options.dart';
 import '../widgets/add_option_dialog.dart';
@@ -62,7 +63,8 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
       data['light_fabric'],
     ];
     return fields.any(
-      (value) => value != null && value.toString().toLowerCase().contains(query),
+      (value) =>
+          value != null && value.toString().toLowerCase().contains(query),
     );
   }
 
@@ -126,7 +128,8 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
     final count = _selectedIds.length;
     final confirm = await _confirm(
       title: 'حذف $count صورة؟',
-      message: 'الصور المحددة هتتشال من المعرض نهائيًا، ومش هتظهر للعملاء تاني.',
+      message:
+          'الصور المحددة هتتشال من المعرض نهائيًا، ومش هتظهر للعملاء تاني.',
       confirmLabel: 'حذف الكل',
     );
     if (confirm != true || !mounted) return;
@@ -201,16 +204,16 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: AppPalette.panel,
+          backgroundColor: AdminLux.panel,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: AppPalette.red.withValues(alpha: 0.4)),
+            side: BorderSide(color: AdminLux.red.withValues(alpha: 0.4)),
           ),
           title: Text(
             title,
             style: TextStyle(
               fontFamily: 'Cairo',
-              color: AppPalette.text,
+              color: AdminLux.text,
               fontSize: 15,
               fontWeight: FontWeight.w900,
             ),
@@ -219,7 +222,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
             message,
             style: TextStyle(
               fontFamily: 'Cairo',
-              color: AppPalette.muted,
+              color: AdminLux.muted,
               fontSize: 12,
               height: 1.6,
             ),
@@ -229,16 +232,13 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: Text(
                 'إلغاء',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  color: AppPalette.muted,
-                ),
+                style: TextStyle(fontFamily: 'Cairo', color: AdminLux.muted),
               ),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: FilledButton.styleFrom(
-                backgroundColor: AppPalette.red,
+                backgroundColor: AdminLux.red,
                 foregroundColor: Colors.white,
               ),
               child: Text(
@@ -277,14 +277,12 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                 maxHeight: MediaQuery.of(context).size.height * 0.88,
               ),
               decoration: BoxDecoration(
-                color: AppPalette.bg,
+                color: AdminLux.bg,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(26),
                 ),
                 border: Border(
-                  top: BorderSide(
-                    color: AppPalette.gold.withValues(alpha: 0.35),
-                  ),
+                  top: BorderSide(color: AdminLux.gold.withValues(alpha: 0.35)),
                 ),
               ),
               child: SafeArea(
@@ -297,7 +295,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppPalette.line,
+                        color: AdminLux.line,
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
@@ -329,7 +327,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                     fontFamily: 'Cairo',
                                     fontSize: 15.5,
                                     fontWeight: FontWeight.w900,
-                                    color: AppPalette.text,
+                                    color: AdminLux.text,
                                   ),
                                 ),
                                 Text(
@@ -337,7 +335,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                   style: TextStyle(
                                     fontFamily: 'Cairo',
                                     fontSize: 10.5,
-                                    color: AppPalette.muted,
+                                    color: AdminLux.muted,
                                   ),
                                 ),
                               ],
@@ -348,7 +346,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                             onPressed: () => Navigator.pop(ctx),
                             icon: Icon(
                               Icons.close_rounded,
-                              color: AppPalette.muted,
+                              color: AdminLux.muted,
                             ),
                           ),
                         ],
@@ -367,8 +365,8 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                for (final key in GalleryOptions.categories
-                                    .where(
+                                for (final key
+                                    in GalleryOptions.categories.where(
                                       (x) => x != GalleryOptions.all,
                                     ))
                                   _editPill(
@@ -379,9 +377,9 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                       if (GalleryOptions.isAccessory(cat)) {
                                         heavy = null;
                                         light = null;
-                                        accType ??=
-                                            GalleryOptions.accessoryTypeValues
-                                                .first;
+                                        accType ??= GalleryOptions
+                                            .accessoryTypeValues
+                                            .first;
                                       } else {
                                         accType = null;
                                         heavy ??=
@@ -472,17 +470,15 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                     Container(
                       padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
                       decoration: BoxDecoration(
-                        color: AppPalette.panel,
-                        border: Border(
-                          top: BorderSide(color: AppPalette.line),
-                        ),
+                        color: AdminLux.panel,
+                        border: Border(top: BorderSide(color: AdminLux.line)),
                       ),
                       child: SizedBox(
                         height: 48,
                         width: double.infinity,
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppPalette.gold,
+                            backgroundColor: AdminLux.gold,
                             foregroundColor: AppColors.bgDark,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -497,10 +493,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                             });
                             if (!mounted) return;
                             Navigator.of(this.context).pop();
-                            GalleryUi.snack(
-                              this.context,
-                              'تم حفظ التعديلات',
-                            );
+                            GalleryUi.snack(this.context, 'تم حفظ التعديلات');
                           },
                           icon: const Icon(Icons.check_rounded, size: 19),
                           label: const Text(
@@ -541,7 +534,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
               child: IconButton(
                 tooltip: 'إغلاق',
                 onPressed: () => Navigator.pop(dialogContext),
-                icon: Icon(Icons.close_rounded, color: AppPalette.text),
+                icon: Icon(Icons.close_rounded, color: AdminLux.text),
               ),
             ),
             ClipRRect(
@@ -550,7 +543,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                 width: double.infinity,
                 height: MediaQuery.of(context).size.height * 0.7,
                 child: url == null || url.isEmpty
-                    ? Icon(Icons.broken_image_outlined, color: AppPalette.muted)
+                    ? Icon(Icons.broken_image_outlined, color: AdminLux.muted)
                     : InteractiveViewer(
                         maxScale: 4,
                         child: CachedNetworkImage(
@@ -570,9 +563,9 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
   }
 
   void _openUpload() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const UploadImagePage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const UploadImagePage()));
   }
 
   @override
@@ -580,10 +573,10 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
     Theme.of(context); // يعيد البناء عند تغيير الثيم
 
     return Scaffold(
-      backgroundColor: AppPalette.bg,
+      backgroundColor: AdminLux.bg,
       appBar: AppBar(
-        backgroundColor: AppPalette.bg,
-        foregroundColor: AppPalette.text,
+        backgroundColor: AdminLux.bg,
+        foregroundColor: AdminLux.text,
         elevation: 0,
         title: Text(
           _selectionMode ? 'تم تحديد ${_selectedIds.length}' : 'إدارة المعرض',
@@ -591,7 +584,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
             fontFamily: 'Cairo',
             fontWeight: FontWeight.w900,
             fontSize: 17,
-            color: AppPalette.text,
+            color: AdminLux.text,
           ),
         ),
         actions: [
@@ -604,19 +597,14 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
             if (_canDelete)
               IconButton(
                 tooltip: 'حذف المحدد',
-                onPressed: _isBulkDeleting
-                    ? null
-                    : () => _deleteSelected(),
+                onPressed: _isBulkDeleting ? null : () => _deleteSelected(),
                 icon: _isBulkDeleting
                     ? const SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(
-                        Icons.delete_sweep_rounded,
-                        color: AppPalette.red,
-                      ),
+                    : Icon(Icons.delete_sweep_rounded, color: AdminLux.red),
               ),
             const SizedBox(width: 6),
           ] else ...[
@@ -625,327 +613,336 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
               onPressed: _openUpload,
               icon: Icon(
                 Icons.add_photo_alternate_rounded,
-                color: AppPalette.gold,
+                color: AdminLux.gold,
               ),
             ),
             const SizedBox(width: 6),
           ],
         ],
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('gallery_images')
-            .snapshots(),
-        builder: (context, snap) {
-          if (!snap.hasData) {
-            return Center(
-              child: CircularProgressIndicator(color: AppPalette.gold),
-            );
-          }
-
-          final allDocs = snap.data!.docs.toList()
-            ..sort((a, b) {
-              final ad = a.data() as Map<String, dynamic>;
-              final bd = b.data() as Map<String, dynamic>;
-              final at = ad['created_at'];
-              final bt = bd['created_at'];
-              final am = at is Timestamp ? at.millisecondsSinceEpoch : 0;
-              final bm = bt is Timestamp ? bt.millisecondsSinceEpoch : 0;
-              final byDate = bm.compareTo(am);
-              return byDate != 0 ? byDate : a.id.compareTo(b.id);
-            });
-
-          final searched = allDocs.where(_matchesSearch).toList();
-
-          final curtains = searched
-              .where(
-                (d) => !GalleryOptions.isAccessory(
-                  (d.data() as Map<String, dynamic>)['category']?.toString(),
-                ),
-              )
-              .length;
-          final accessories = searched.length - curtains;
-
-          final categoryCounts = <String, int>{};
-          for (final category in GalleryOptions.categories) {
-            if (category == GalleryOptions.all) {
-              categoryCounts[category] = curtains;
-            } else if (GalleryOptions.isAccessory(category)) {
-              categoryCounts[category] = accessories;
-            } else {
-              categoryCounts[category] = searched
-                  .where(
-                    (d) =>
-                        (d.data() as Map<String, dynamic>)['category'] ==
-                        category,
-                  )
-                  .length;
+      body: Responsive.center(
+        StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('gallery_images')
+              .snapshots(),
+          builder: (context, snap) {
+            if (!snap.hasData) {
+              return Center(
+                child: CircularProgressIndicator(color: AdminLux.gold),
+              );
             }
-          }
 
-          final accessoryCounts = <String, int>{};
-          for (final type in GalleryOptions.accessoryTypes) {
-            accessoryCounts[type] = searched
-                .where((d) {
-                  final data = d.data() as Map<String, dynamic>;
-                  if (!GalleryOptions.isAccessory(
-                    data['category']?.toString(),
-                  )) {
-                    return false;
-                  }
-                  return type == GalleryOptions.all ||
-                      data['accessory_type'] == type;
-                })
-                .length;
-          }
+            final allDocs = snap.data!.docs.toList()
+              ..sort((a, b) {
+                final ad = a.data() as Map<String, dynamic>;
+                final bd = b.data() as Map<String, dynamic>;
+                final at = ad['created_at'];
+                final bt = bd['created_at'];
+                final am = at is Timestamp ? at.millisecondsSinceEpoch : 0;
+                final bm = bt is Timestamp ? bt.millisecondsSinceEpoch : 0;
+                final byDate = bm.compareTo(am);
+                return byDate != 0 ? byDate : a.id.compareTo(b.id);
+              });
 
-          final docs = searched.where(_matchesCategory).toList();
-          final filteredDocs = docs.where(_matchesFabric).toList();
-          final hasFabricFilter = _hasFabricFilter;
+            final searched = allDocs.where(_matchesSearch).toList();
 
-          bool lightMatches(DocumentSnapshot d) =>
-              _lightFilter == null ||
-              (d.data() as Map<String, dynamic>)['light_fabric'] ==
-                  _lightFilter;
-          bool heavyMatches(DocumentSnapshot d) =>
-              _heavyFilter == null ||
-              (d.data() as Map<String, dynamic>)['heavy_fabric'] ==
-                  _heavyFilter;
-
-          final heavyCounts = <String, int>{};
-          final lightCounts = <String, int>{};
-          if (!GalleryOptions.isAccessory(_selectedCategory)) {
-            final forHeavy = docs.where(lightMatches);
-            heavyCounts[GalleryOptions.all] = forHeavy
+            final curtains = searched
                 .where(
-                  (d) =>
-                      ((d.data() as Map<String, dynamic>)['heavy_fabric']
-                              ?.toString() ??
-                          '')
-                      .isNotEmpty,
-                )
-                .length;
-            for (final fabric in GalleryOptions.heavyFabrics) {
-              heavyCounts[fabric] = forHeavy
-                  .where(
-                    (d) =>
-                        (d.data() as Map<String, dynamic>)['heavy_fabric'] ==
-                        fabric,
-                  )
-                  .length;
-            }
-
-            final forLight = docs.where(heavyMatches);
-            lightCounts[GalleryOptions.all] = forLight
-                .where(
-                  (d) =>
-                      ((d.data() as Map<String, dynamic>)['light_fabric']
-                              ?.toString() ??
-                          '')
-                      .isNotEmpty,
-                )
-                .length;
-            for (final fabric in GalleryOptions.lightFabrics) {
-              lightCounts[fabric] = forLight
-                  .where(
-                    (d) =>
-                        (d.data() as Map<String, dynamic>)['light_fabric'] ==
-                        fabric,
-                  )
-                  .length;
-            }
-          }
-
-          final allVisibleSelected =
-              filteredDocs.isNotEmpty &&
-              filteredDocs.every((d) => _selectedIds.contains(d.id));
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!_selectionMode)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                  child: GalleryHero(
-                    title: 'صور المعرض',
-                    subtitle:
-                        'ابحث، راجع، عدّل أو احذف — وحدد كذا صورة مرة واحدة '
-                        'لتنظيف سريع.',
-                    icon: Icons.collections_rounded,
-                    stats: [
-                      GalleryStat(
-                        label: 'إجمالي',
-                        value: '${searched.length}',
-                        color: AppPalette.gold,
-                      ),
-                      GalleryStat(
-                        label: 'ستائر',
-                        value: '$curtains',
-                        color: AppPalette.sky,
-                      ),
-                      GalleryStat(
-                        label: 'إكسسوارات',
-                        value: '$accessories',
-                        color: AppPalette.violet,
-                      ),
-                      GalleryStat(
-                        label: 'معروض',
-                        value: '${filteredDocs.length}',
-                        color: AppPalette.green,
-                      ),
-                    ],
+                  (d) => !GalleryOptions.isAccessory(
+                    (d.data() as Map<String, dynamic>)['category']?.toString(),
                   ),
                 )
-              else
-                _selectionBar(
-                  count: filteredDocs.length,
-                  allSelected: allVisibleSelected,
-                  onSelectAll: () => setState(() {
-                    if (allVisibleSelected) {
-                      _selectedIds.removeAll(filteredDocs.map((d) => d.id));
-                      _selectionMode = _selectedIds.isNotEmpty;
-                    } else {
-                      _selectedIds.addAll(filteredDocs.map((d) => d.id));
-                    }
-                  }),
-                ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: GalleryFilterBar(
-                  items: GalleryOptions.categories,
-                  selected: _selectedCategory,
-                  counts: categoryCounts,
-                  onSelected: (value) => setState(() {
-                    _selectedCategory = value;
-                    _selectedAccessoryType = GalleryOptions.all;
-                    if (GalleryOptions.isAccessory(value)) {
-                      _heavyFilter = null;
-                      _lightFilter = null;
-                    }
-                    _selectedIds.clear();
-                    _selectionMode = false;
-                  }),
-                ),
-              ),
-              if (_selectedCategory == GalleryOptions.accessories) ...[
-                const SizedBox(height: 8),
+                .length;
+            final accessories = searched.length - curtains;
+
+            final categoryCounts = <String, int>{};
+            for (final category in GalleryOptions.categories) {
+              if (category == GalleryOptions.all) {
+                categoryCounts[category] = curtains;
+              } else if (GalleryOptions.isAccessory(category)) {
+                categoryCounts[category] = accessories;
+              } else {
+                categoryCounts[category] = searched
+                    .where(
+                      (d) =>
+                          (d.data() as Map<String, dynamic>)['category'] ==
+                          category,
+                    )
+                    .length;
+              }
+            }
+
+            final accessoryCounts = <String, int>{};
+            for (final type in GalleryOptions.accessoryTypes) {
+              accessoryCounts[type] = searched.where((d) {
+                final data = d.data() as Map<String, dynamic>;
+                if (!GalleryOptions.isAccessory(data['category']?.toString())) {
+                  return false;
+                }
+                return type == GalleryOptions.all ||
+                    data['accessory_type'] == type;
+              }).length;
+            }
+
+            final docs = searched.where(_matchesCategory).toList();
+            final filteredDocs = docs.where(_matchesFabric).toList();
+            final hasFabricFilter = _hasFabricFilter;
+
+            bool lightMatches(DocumentSnapshot d) =>
+                _lightFilter == null ||
+                (d.data() as Map<String, dynamic>)['light_fabric'] ==
+                    _lightFilter;
+            bool heavyMatches(DocumentSnapshot d) =>
+                _heavyFilter == null ||
+                (d.data() as Map<String, dynamic>)['heavy_fabric'] ==
+                    _heavyFilter;
+
+            final heavyCounts = <String, int>{};
+            final lightCounts = <String, int>{};
+            if (!GalleryOptions.isAccessory(_selectedCategory)) {
+              final forHeavy = docs.where(lightMatches);
+              heavyCounts[GalleryOptions.all] = forHeavy
+                  .where(
+                    (d) =>
+                        ((d.data() as Map<String, dynamic>)['heavy_fabric']
+                                    ?.toString() ??
+                                '')
+                            .isNotEmpty,
+                  )
+                  .length;
+              for (final fabric in GalleryOptions.heavyFabrics) {
+                heavyCounts[fabric] = forHeavy
+                    .where(
+                      (d) =>
+                          (d.data() as Map<String, dynamic>)['heavy_fabric'] ==
+                          fabric,
+                    )
+                    .length;
+              }
+
+              final forLight = docs.where(heavyMatches);
+              lightCounts[GalleryOptions.all] = forLight
+                  .where(
+                    (d) =>
+                        ((d.data() as Map<String, dynamic>)['light_fabric']
+                                    ?.toString() ??
+                                '')
+                            .isNotEmpty,
+                  )
+                  .length;
+              for (final fabric in GalleryOptions.lightFabrics) {
+                lightCounts[fabric] = forLight
+                    .where(
+                      (d) =>
+                          (d.data() as Map<String, dynamic>)['light_fabric'] ==
+                          fabric,
+                    )
+                    .length;
+              }
+            }
+
+            final allVisibleSelected =
+                filteredDocs.isNotEmpty &&
+                filteredDocs.every((d) => _selectedIds.contains(d.id));
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!_selectionMode)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: GalleryHero(
+                      title: 'صور المعرض',
+                      subtitle:
+                          'ابحث، راجع، عدّل أو احذف — وحدد كذا صورة مرة واحدة '
+                          'لتنظيف سريع.',
+                      icon: Icons.collections_rounded,
+                      stats: [
+                        GalleryStat(
+                          label: 'إجمالي',
+                          value: '${searched.length}',
+                          color: AdminLux.gold,
+                        ),
+                        GalleryStat(
+                          label: 'ستائر',
+                          value: '$curtains',
+                          color: AdminLux.sky,
+                        ),
+                        GalleryStat(
+                          label: 'إكسسوارات',
+                          value: '$accessories',
+                          color: AdminLux.violet,
+                        ),
+                        GalleryStat(
+                          label: 'معروض',
+                          value: '${filteredDocs.length}',
+                          color: AdminLux.green,
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  _selectionBar(
+                    count: filteredDocs.length,
+                    allSelected: allVisibleSelected,
+                    onSelectAll: () => setState(() {
+                      if (allVisibleSelected) {
+                        _selectedIds.removeAll(filteredDocs.map((d) => d.id));
+                        _selectionMode = _selectedIds.isNotEmpty;
+                      } else {
+                        _selectedIds.addAll(filteredDocs.map((d) => d.id));
+                      }
+                    }),
+                  ),
+                const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: GalleryFilterBar(
-                    items: GalleryOptions.accessoryTypes,
-                    selected: _selectedAccessoryType,
-                    counts: accessoryCounts,
+                    items: GalleryOptions.categories,
+                    selected: _selectedCategory,
+                    counts: categoryCounts,
                     onSelected: (value) => setState(() {
-                      _selectedAccessoryType = value;
+                      _selectedCategory = value;
+                      _selectedAccessoryType = GalleryOptions.all;
+                      if (GalleryOptions.isAccessory(value)) {
+                        _heavyFilter = null;
+                        _lightFilter = null;
+                      }
                       _selectedIds.clear();
                       _selectionMode = false;
                     }),
                   ),
                 ),
-              ],
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Expanded(child: _searchField()),
-                    if (!GalleryOptions.isAccessory(_selectedCategory)) ...[
-                      const SizedBox(width: 8),
-                      _filterButton(
-                        activeCount: [
-                          _heavyFilter,
-                          _lightFilter,
-                        ].whereType<String>().length,
-                        onTap: () => _openFilterSheet(
-                          heavyCounts: heavyCounts,
-                          lightCounts: lightCounts,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (hasFabricFilter &&
-                  !GalleryOptions.isAccessory(_selectedCategory)) ...[
-                const SizedBox(height: 8),
+                if (_selectedCategory == GalleryOptions.accessories) ...[
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GalleryFilterBar(
+                      items: GalleryOptions.accessoryTypes,
+                      selected: _selectedAccessoryType,
+                      counts: accessoryCounts,
+                      onSelected: (value) => setState(() {
+                        _selectedAccessoryType = value;
+                        _selectedIds.clear();
+                        _selectionMode = false;
+                      }),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _activeFiltersRow(),
+                  child: Row(
+                    children: [
+                      Expanded(child: _searchField()),
+                      if (!GalleryOptions.isAccessory(_selectedCategory)) ...[
+                        const SizedBox(width: 8),
+                        _filterButton(
+                          activeCount: [
+                            _heavyFilter,
+                            _lightFilter,
+                          ].whereType<String>().length,
+                          onTap: () => _openFilterSheet(
+                            heavyCounts: heavyCounts,
+                            lightCounts: lightCounts,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (hasFabricFilter &&
+                    !GalleryOptions.isAccessory(_selectedCategory)) ...[
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _activeFiltersRow(),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Expanded(
+                  child: filteredDocs.isEmpty
+                      ? GalleryEmptyState(
+                          icon: _search.isNotEmpty
+                              ? Icons.search_off_rounded
+                              : (hasFabricFilter
+                                    ? Icons.filter_alt_off_rounded
+                                    : (_selectedCategory ==
+                                              GalleryOptions.accessories
+                                          ? Icons.category_rounded
+                                          : Icons.photo_library_outlined)),
+                          title: _search.isNotEmpty
+                              ? 'مفيش نتائج للبحث ده'
+                              : (hasFabricFilter
+                                    ? 'مفيش صور بالمواصفات دي'
+                                    : 'مفيش صور في القسم ده'),
+                          message: _search.isNotEmpty
+                              ? 'جرّب كلمة تانية، أو امسح البحث تشوف كل الصور.'
+                              : (hasFabricFilter
+                                    ? 'غيّر فلتر القماش أو امسحه تشوف كل صور '
+                                          'القسم.'
+                                    : (_selectedCategory == GalleryOptions.all
+                                          ? 'ارفع أول صور للشغل عشان تظهر في '
+                                                'المعرض وتوصل للعملاء.'
+                                          : 'جرّب قسم تاني، أو ارفع صور جديدة '
+                                                'للقسم ده.')),
+                          actionLabel: hasFabricFilter
+                              ? 'مسح فلتر القماش'
+                              : 'رفع صور جديدة',
+                          onAction: hasFabricFilter
+                              ? _clearFabricFilters
+                              : _openUpload,
+                        )
+                      : GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: Responsive.gridCount(
+                                  context,
+                                  phone: 2,
+                                  tablet: 3,
+                                  desktop: 4,
+                                ),
+                                mainAxisExtent: Responsive.value(
+                                  context,
+                                  phone: 208.0,
+                                  tablet: 210.0,
+                                  desktop: 220.0,
+                                ),
+                                crossAxisSpacing: 10,
+                                mainAxisSpacing: 10,
+                              ),
+                          itemCount: filteredDocs.length,
+                          itemBuilder: (context, i) {
+                            final doc = filteredDocs[i];
+                            final selected = _selectedIds.contains(doc.id);
+                            return _ImageCard(
+                              doc: doc,
+                              selectionMode: _selectionMode,
+                              selected: selected,
+                              onTap: () {
+                                if (_selectionMode) {
+                                  _toggleSelection(doc);
+                                } else {
+                                  _previewImage(doc);
+                                }
+                              },
+                              onLongPress: () => _toggleSelection(doc),
+                              onEdit: _showEditSheet,
+                              onDelete:
+                                  AdminAuthService
+                                      .effectiveRole
+                                      .canDeleteGallery
+                                  ? _deleteImage
+                                  : null,
+                            );
+                          },
+                        ),
                 ),
               ],
-              const SizedBox(height: 10),
-              Expanded(
-                child: filteredDocs.isEmpty
-                    ? GalleryEmptyState(
-                        icon: _search.isNotEmpty
-                            ? Icons.search_off_rounded
-                            : (hasFabricFilter
-                                  ? Icons.filter_alt_off_rounded
-                                  : (_selectedCategory ==
-                                            GalleryOptions.accessories
-                                        ? Icons.category_rounded
-                                        : Icons.photo_library_outlined)),
-                        title: _search.isNotEmpty
-                            ? 'مفيش نتائج للبحث ده'
-                            : (hasFabricFilter
-                                  ? 'مفيش صور بالمواصفات دي'
-                                  : 'مفيش صور في القسم ده'),
-                        message: _search.isNotEmpty
-                            ? 'جرّب كلمة تانية، أو امسح البحث تشوف كل الصور.'
-                            : (hasFabricFilter
-                                  ? 'غيّر فلتر القماش أو امسحه تشوف كل صور '
-                                        'القسم.'
-                                  : (_selectedCategory == GalleryOptions.all
-                                        ? 'ارفع أول صور للشغل عشان تظهر في '
-                                              'المعرض وتوصل للعملاء.'
-                                        : 'جرّب قسم تاني، أو ارفع صور جديدة '
-                                              'للقسم ده.')),
-                        actionLabel: hasFabricFilter
-                            ? 'مسح فلتر القماش'
-                            : 'رفع صور جديدة',
-                        onAction: hasFabricFilter
-                            ? _clearFabricFilters
-                            : _openUpload,
-                      )
-                    : GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              mainAxisExtent: 208,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                            ),
-                        itemCount: filteredDocs.length,
-                        itemBuilder: (context, i) {
-                          final doc = filteredDocs[i];
-                          final selected = _selectedIds.contains(doc.id);
-                          return _ImageCard(
-                            doc: doc,
-                            selectionMode: _selectionMode,
-                            selected: selected,
-                            onTap: () {
-                              if (_selectionMode) {
-                                _toggleSelection(doc);
-                              } else {
-                                _previewImage(doc);
-                              }
-                            },
-                            onLongPress: () => _toggleSelection(doc),
-                            onEdit: _showEditSheet,
-                            onDelete:
-                                AdminAuthService.effectiveRole
-                                    .canDeleteGallery
-                                ? _deleteImage
-                                : null,
-                          );
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -959,19 +956,13 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       decoration: BoxDecoration(
-        color: AppPalette.panel,
+        color: AdminLux.panel,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppPalette.gold.withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: AdminLux.gold.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.check_circle_rounded,
-            color: AppPalette.gold,
-            size: 18,
-          ),
+          Icon(Icons.check_circle_rounded, color: AdminLux.gold, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -980,14 +971,14 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                 fontFamily: 'Cairo',
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
-                color: AppPalette.text,
+                color: AdminLux.text,
               ),
             ),
           ),
           TextButton(
             onPressed: count == 0 ? null : onSelectAll,
             style: TextButton.styleFrom(
-              foregroundColor: AppPalette.gold,
+              foregroundColor: AdminLux.gold,
               visualDensity: VisualDensity.compact,
             ),
             child: Text(
@@ -1007,9 +998,9 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
   Widget _searchField() {
     return Container(
       decoration: BoxDecoration(
-        color: AppPalette.panel,
+        color: AdminLux.panel,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: AppPalette.line),
+        border: Border.all(color: AdminLux.line),
       ),
       child: TextField(
         controller: _searchController,
@@ -1024,19 +1015,19 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
         style: TextStyle(
           fontFamily: 'Cairo',
           fontSize: 12,
-          color: AppPalette.text,
+          color: AdminLux.text,
         ),
         decoration: InputDecoration(
           hintText: 'ابحث بالقسم أو نوع القماش أو الإكسسوار',
           hintStyle: TextStyle(
             fontFamily: 'Cairo',
             fontSize: 11,
-            color: AppPalette.muted,
+            color: AdminLux.muted,
           ),
           prefixIcon: Icon(
             Icons.search_rounded,
             size: 19,
-            color: AppPalette.gold,
+            color: AdminLux.gold,
           ),
           suffixIcon: _search.isEmpty
               ? null
@@ -1049,7 +1040,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                   icon: Icon(
                     Icons.close_rounded,
                     size: 17,
-                    color: AppPalette.muted,
+                    color: AdminLux.muted,
                   ),
                 ),
           border: InputBorder.none,
@@ -1060,7 +1051,10 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
   }
 
   /// زر فلتر القماش جنب البحث.
-  Widget _filterButton({required int activeCount, required VoidCallback onTap}) {
+  Widget _filterButton({
+    required int activeCount,
+    required VoidCallback onTap,
+  }) {
     final active = activeCount > 0;
     return Material(
       color: Colors.transparent,
@@ -1072,12 +1066,10 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
           padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
             color: active
-                ? AppPalette.gold.withValues(alpha: 0.14)
-                : AppPalette.panel,
+                ? AdminLux.gold.withValues(alpha: 0.14)
+                : AdminLux.panel,
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: active ? AppPalette.gold : AppPalette.line,
-            ),
+            border: Border.all(color: active ? AdminLux.gold : AdminLux.line),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1085,7 +1077,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
               Icon(
                 Icons.tune_rounded,
                 size: 18,
-                color: active ? AppPalette.gold : AppPalette.muted,
+                color: active ? AdminLux.gold : AdminLux.muted,
               ),
               const SizedBox(width: 5),
               Text(
@@ -1094,7 +1086,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                   fontFamily: 'Cairo',
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  color: active ? AppPalette.gold : AppPalette.text,
+                  color: active ? AdminLux.gold : AdminLux.text,
                 ),
               ),
               if (active) ...[
@@ -1104,7 +1096,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                   height: 17,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppPalette.gold,
+                    color: AdminLux.gold,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
@@ -1150,11 +1142,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
               _selectionMode = false;
             }),
           ),
-        _activeChip(
-          'مسح الفلتر',
-          onRemove: _clearFabricFilters,
-          isClear: true,
-        ),
+        _activeChip('مسح الفلتر', onRemove: _clearFabricFilters, isClear: true),
       ],
     );
   }
@@ -1164,7 +1152,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
     required VoidCallback onRemove,
     bool isClear = false,
   }) {
-    final color = isClear ? AppPalette.muted : AppPalette.gold;
+    final color = isClear ? AdminLux.muted : AdminLux.gold;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1224,7 +1212,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                       fontFamily: 'Cairo',
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
-                      color: AppPalette.text,
+                      color: AdminLux.text,
                     ),
                   ),
                 ],
@@ -1238,13 +1226,13 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                   maxHeight: MediaQuery.of(context).size.height * 0.86,
                 ),
                 decoration: BoxDecoration(
-                  color: AppPalette.bg,
+                  color: AdminLux.bg,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
                   border: Border(
                     top: BorderSide(
-                      color: AppPalette.gold.withValues(alpha: 0.35),
+                      color: AdminLux.gold.withValues(alpha: 0.35),
                     ),
                   ),
                 ),
@@ -1258,7 +1246,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                         width: 44,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppPalette.line,
+                          color: AdminLux.line,
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
@@ -1271,15 +1259,15 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                               width: 38,
                               height: 38,
                               decoration: BoxDecoration(
-                                color: AppPalette.gold.withValues(alpha: 0.13),
+                                color: AdminLux.gold.withValues(alpha: 0.13),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: AppPalette.gold.withValues(alpha: 0.3),
+                                  color: AdminLux.gold.withValues(alpha: 0.3),
                                 ),
                               ),
                               child: Icon(
                                 Icons.tune_rounded,
-                                color: AppPalette.gold,
+                                color: AdminLux.gold,
                                 size: 20,
                               ),
                             ),
@@ -1294,7 +1282,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                       fontFamily: 'Cairo',
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w900,
-                                      color: AppPalette.text,
+                                      color: AdminLux.text,
                                     ),
                                   ),
                                   Text(
@@ -1302,7 +1290,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                     style: TextStyle(
                                       fontFamily: 'Cairo',
                                       fontSize: 10.5,
-                                      color: AppPalette.muted,
+                                      color: AdminLux.muted,
                                     ),
                                   ),
                                 ],
@@ -1313,7 +1301,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                               onPressed: () => Navigator.pop(sheetContext),
                               icon: Icon(
                                 Icons.close_rounded,
-                                color: AppPalette.muted,
+                                color: AdminLux.muted,
                               ),
                             ),
                           ],
@@ -1329,7 +1317,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                               section(
                                 'القماش الثقيل',
                                 Icons.layers_rounded,
-                                AppPalette.gold,
+                                AdminLux.gold,
                               ),
                               const SizedBox(height: 8),
                               Wrap(
@@ -1342,12 +1330,14 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                     selected: heavy == null,
                                     onTap: () => setSheet(() => heavy = null),
                                   ),
-                                  for (final fabric in GalleryOptions.heavyFabrics)
+                                  for (final fabric
+                                      in GalleryOptions.heavyFabrics)
                                     _filterChip(
                                       label: fabric,
                                       count: heavyCounts[fabric] ?? 0,
                                       selected: heavy == fabric,
-                                      onTap: () => setSheet(() => heavy = fabric),
+                                      onTap: () =>
+                                          setSheet(() => heavy = fabric),
                                     ),
                                 ],
                               ),
@@ -1355,7 +1345,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                               section(
                                 'القماش الخفيف',
                                 Icons.blur_on_rounded,
-                                AppPalette.violet,
+                                AdminLux.violet,
                               ),
                               const SizedBox(height: 8),
                               Wrap(
@@ -1368,12 +1358,14 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                     selected: light == null,
                                     onTap: () => setSheet(() => light = null),
                                   ),
-                                  for (final fabric in GalleryOptions.lightFabrics)
+                                  for (final fabric
+                                      in GalleryOptions.lightFabrics)
                                     _filterChip(
                                       label: fabric,
                                       count: lightCounts[fabric] ?? 0,
                                       selected: light == fabric,
-                                      onTap: () => setSheet(() => light = fabric),
+                                      onTap: () =>
+                                          setSheet(() => light = fabric),
                                     ),
                                 ],
                               ),
@@ -1384,10 +1376,8 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                       Container(
                         padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
                         decoration: BoxDecoration(
-                          color: AppPalette.panel,
-                          border: Border(
-                            top: BorderSide(color: AppPalette.line),
-                          ),
+                          color: AdminLux.panel,
+                          border: Border(top: BorderSide(color: AdminLux.line)),
                         ),
                         child: Row(
                           children: [
@@ -1397,7 +1387,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                 light = null;
                               }),
                               style: TextButton.styleFrom(
-                                foregroundColor: AppPalette.muted,
+                                foregroundColor: AdminLux.muted,
                               ),
                               child: const Text(
                                 'مسح',
@@ -1415,7 +1405,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                 onPressed: () =>
                                     Navigator.pop(sheetContext, true),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: AppPalette.gold,
+                                  backgroundColor: AdminLux.gold,
                                   foregroundColor: AppColors.bgDark,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 22,
@@ -1424,10 +1414,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                                icon: const Icon(
-                                  Icons.check_rounded,
-                                  size: 18,
-                                ),
+                                icon: const Icon(Icons.check_rounded, size: 18),
                                 label: const Text(
                                   'تطبيق الفلتر',
                                   style: TextStyle(
@@ -1476,11 +1463,11 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
             color: selected
-                ? AppPalette.gold.withValues(alpha: 0.16)
-                : AppPalette.panel,
+                ? AdminLux.gold.withValues(alpha: 0.16)
+                : AdminLux.panel,
             borderRadius: BorderRadius.circular(11),
             border: Border.all(
-              color: selected ? AppPalette.gold : AppPalette.line,
+              color: selected ? AdminLux.gold : AdminLux.line,
               width: selected ? 1.4 : 1,
             ),
           ),
@@ -1493,19 +1480,16 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                   fontFamily: 'Cairo',
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: selected ? AppPalette.goldLight : AppPalette.text,
+                  color: selected ? AdminLux.goldLight : AdminLux.text,
                 ),
               ),
               const SizedBox(width: 5),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 5,
-                  vertical: 1,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
                   color: selected
-                      ? AppPalette.gold.withValues(alpha: 0.22)
-                      : AppPalette.gold.withValues(alpha: 0.10),
+                      ? AdminLux.gold.withValues(alpha: 0.22)
+                      : AdminLux.gold.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -1515,7 +1499,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                     fontFamily: 'Cairo',
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
-                    color: selected ? AppPalette.goldLight : AppPalette.gold,
+                    color: selected ? AdminLux.goldLight : AdminLux.gold,
                   ),
                 ),
               ),
@@ -1532,7 +1516,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
       fontFamily: 'Cairo',
       fontSize: 11.5,
       fontWeight: FontWeight.w800,
-      color: AppPalette.muted,
+      color: AdminLux.muted,
     ),
   );
 
@@ -1551,11 +1535,11 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: selected
-                ? AppPalette.gold.withValues(alpha: 0.16)
-                : AppPalette.panel,
+                ? AdminLux.gold.withValues(alpha: 0.16)
+                : AdminLux.panel,
             borderRadius: BorderRadius.circular(11),
             border: Border.all(
-              color: selected ? AppPalette.gold : AppPalette.line,
+              color: selected ? AdminLux.gold : AdminLux.line,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -1565,7 +1549,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
               fontFamily: 'Cairo',
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
-              color: selected ? AppPalette.goldLight : AppPalette.text,
+              color: selected ? AdminLux.goldLight : AdminLux.text,
             ),
           ),
         ),
@@ -1586,23 +1570,23 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 13),
             decoration: BoxDecoration(
-              color: AppPalette.panel,
+              color: AdminLux.panel,
               borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: AppPalette.line),
+              border: Border.all(color: AdminLux.line),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: value,
                 isExpanded: true,
-                dropdownColor: AppPalette.panel,
+                dropdownColor: AdminLux.panel,
                 borderRadius: BorderRadius.circular(13),
                 icon: Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  color: AppPalette.gold,
+                  color: AdminLux.gold,
                 ),
                 style: TextStyle(
                   fontFamily: 'Cairo',
-                  color: AppPalette.text,
+                  color: AdminLux.text,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1626,17 +1610,13 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                 width: 46,
                 height: 47,
                 decoration: BoxDecoration(
-                  color: AppPalette.gold.withValues(alpha: 0.10),
+                  color: AdminLux.gold.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(
-                    color: AppPalette.gold.withValues(alpha: 0.55),
+                    color: AdminLux.gold.withValues(alpha: 0.55),
                   ),
                 ),
-                child: Icon(
-                  Icons.add_rounded,
-                  color: AppPalette.gold,
-                  size: 21,
-                ),
+                child: Icon(Icons.add_rounded, color: AdminLux.gold, size: 21),
               ),
             ),
           ),
@@ -1688,10 +1668,10 @@ class _ImageCard extends StatelessWidget {
         onLongPress: onLongPress,
         child: Ink(
           decoration: BoxDecoration(
-            color: AppPalette.panel,
+            color: AdminLux.panel,
             borderRadius: BorderRadius.circular(17),
             border: Border.all(
-              color: selected ? AppPalette.gold : AppPalette.line,
+              color: selected ? AdminLux.gold : AdminLux.line,
               width: selected ? 2 : 1,
             ),
           ),
@@ -1709,15 +1689,14 @@ class _ImageCard extends StatelessWidget {
                       CachedNetworkImage(
                         imageUrl: ImageUrl.thumbnail(url),
                         fit: BoxFit.cover,
-                        placeholder: (_, _) => Container(
-                          color: AppPalette.panel2,
-                        ),
+                        placeholder: (_, _) =>
+                            Container(color: AdminLux.panel2),
                         errorWidget: (_, _, _) => Container(
-                          color: AppPalette.panel2,
+                          color: AdminLux.panel2,
                           alignment: Alignment.center,
                           child: Icon(
                             Icons.broken_image_outlined,
-                            color: AppPalette.muted,
+                            color: AdminLux.muted,
                           ),
                         ),
                       ),
@@ -1740,7 +1719,7 @@ class _ImageCard extends StatelessWidget {
                                 Icon(
                                   Icons.star_rounded,
                                   size: 11,
-                                  color: AppPalette.gold,
+                                  color: AdminLux.gold,
                                 ),
                                 const SizedBox(width: 2),
                                 Text(
@@ -1752,7 +1731,7 @@ class _ImageCard extends StatelessWidget {
                                     fontFamily: 'Cairo',
                                     fontSize: 9,
                                     fontWeight: FontWeight.w800,
-                                    color: AppPalette.text,
+                                    color: AdminLux.text,
                                   ),
                                 ),
                               ],
@@ -1768,10 +1747,9 @@ class _ImageCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: (isAccessory
-                                    ? AppPalette.violet
-                                    : AppPalette.sky)
-                                .withValues(alpha: 0.88),
+                            color:
+                                (isAccessory ? AdminLux.violet : AdminLux.sky)
+                                    .withValues(alpha: 0.88),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -1789,7 +1767,7 @@ class _ImageCard extends StatelessWidget {
                         Positioned.fill(
                           child: Container(
                             color: selected
-                                ? AppPalette.gold.withValues(alpha: 0.16)
+                                ? AdminLux.gold.withValues(alpha: 0.16)
                                 : Colors.black.withValues(alpha: 0.18),
                             alignment: Alignment.center,
                             child: Container(
@@ -1798,12 +1776,12 @@ class _ImageCard extends StatelessWidget {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: selected
-                                    ? AppPalette.gold
+                                    ? AdminLux.gold
                                     : Colors.black.withValues(alpha: 0.45),
                                 border: Border.all(
                                   color: selected
-                                      ? AppPalette.gold
-                                      : AppPalette.text.withValues(alpha: 0.7),
+                                      ? AdminLux.gold
+                                      : AdminLux.text.withValues(alpha: 0.7),
                                   width: 1.6,
                                 ),
                               ),
@@ -1833,21 +1811,21 @@ class _ImageCard extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'Cairo',
                           fontSize: 9.5,
-                          color: AppPalette.muted,
+                          color: AdminLux.muted,
                         ),
                       ),
                     ),
                     if (!selectionMode) ...[
                       _action(
                         icon: Icons.edit_outlined,
-                        color: AppPalette.gold,
+                        color: AdminLux.gold,
                         tooltip: 'تعديل',
                         onTap: () => onEdit(doc),
                       ),
                       if (onDelete != null)
                         _action(
                           icon: Icons.delete_outline_rounded,
-                          color: AppPalette.red,
+                          color: AdminLux.red,
                           tooltip: 'حذف',
                           onTap: () => onDelete!(doc.id),
                         ),

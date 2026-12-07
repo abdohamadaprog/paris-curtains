@@ -14,13 +14,11 @@ extension _UploadSteps on _UploadImagePageState {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: AppPalette.gold.withValues(alpha: 0.11),
+            color: AdminLux.gold.withValues(alpha: 0.11),
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(
-              color: AppPalette.gold.withValues(alpha: 0.28),
-            ),
+            border: Border.all(color: AdminLux.gold.withValues(alpha: 0.28)),
           ),
-          child: Icon(icon, color: AppPalette.gold, size: 19),
+          child: Icon(icon, color: AdminLux.gold, size: 19),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -57,7 +55,7 @@ extension _UploadSteps on _UploadImagePageState {
           trailing: TextButton.icon(
             onPressed: _isUploading ? null : _pickImages,
             style: TextButton.styleFrom(
-              foregroundColor: AppPalette.gold,
+              foregroundColor: AdminLux.gold,
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 6),
             ),
@@ -83,20 +81,20 @@ extension _UploadSteps on _UploadImagePageState {
               _miniStat(
                 icon: Icons.star_rounded,
                 label: 'الغلاف: صورة ١',
-                color: AppPalette.gold,
+                color: AdminLux.gold,
               ),
               const SizedBox(width: 8),
               _miniStat(
                 icon: Icons.photo_library_outlined,
                 label: '${_selectedImages.length} صورة',
-                color: AppPalette.sky,
+                color: AdminLux.sky,
               ),
               const Spacer(),
               if (_selectedImages.length > 1)
                 TextButton(
                   onPressed: _isUploading ? null : _clearImages,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppPalette.red,
+                    foregroundColor: AdminLux.red,
                     visualDensity: VisualDensity.compact,
                   ),
                   child: const Text(
@@ -124,10 +122,10 @@ extension _UploadSteps on _UploadImagePageState {
         borderRadius: BorderRadius.circular(18),
         child: Ink(
           decoration: BoxDecoration(
-            color: AppPalette.panel,
+            color: AdminLux.panel,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: AppPalette.gold.withValues(alpha: 0.55),
+              color: AdminLux.gold.withValues(alpha: 0.55),
               width: 1.3,
             ),
           ),
@@ -159,7 +157,7 @@ extension _UploadSteps on _UploadImagePageState {
                           fontFamily: 'Cairo',
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
-                          color: AppPalette.text,
+                          color: AdminLux.text,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -170,11 +168,7 @@ extension _UploadSteps on _UploadImagePageState {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.add_circle_rounded,
-                  color: AppPalette.gold,
-                  size: 27,
-                ),
+                Icon(Icons.add_circle_rounded, color: AdminLux.gold, size: 27),
               ],
             ),
           ),
@@ -234,9 +228,9 @@ extension _UploadSteps on _UploadImagePageState {
         Container(
           padding: const EdgeInsets.fromLTRB(13, 12, 13, 13),
           decoration: BoxDecoration(
-            color: AppPalette.panel,
+            color: AdminLux.panel,
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: AppPalette.line),
+            border: Border.all(color: AdminLux.line),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -249,8 +243,8 @@ extension _UploadSteps on _UploadImagePageState {
                         : Icons.touch_app_rounded,
                     size: 17,
                     color: typed == total && total > 0
-                        ? AppPalette.green
-                        : AppPalette.gold,
+                        ? AdminLux.green
+                        : AdminLux.gold,
                   ),
                   const SizedBox(width: 7),
                   Expanded(
@@ -264,7 +258,7 @@ extension _UploadSteps on _UploadImagePageState {
                         fontFamily: 'Cairo',
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color: AppPalette.text,
+                        color: AdminLux.text,
                       ),
                     ),
                   ),
@@ -275,7 +269,7 @@ extension _UploadSteps on _UploadImagePageState {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppPalette.orange.withValues(alpha: 0.12),
+                        color: AdminLux.orange.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(7),
                       ),
                       child: Text(
@@ -284,7 +278,7 @@ extension _UploadSteps on _UploadImagePageState {
                           fontFamily: 'Cairo',
                           fontSize: 8.5,
                           fontWeight: FontWeight.w800,
-                          color: AppPalette.orange,
+                          color: AdminLux.orange,
                         ),
                       ),
                     ),
@@ -326,11 +320,11 @@ extension _UploadSteps on _UploadImagePageState {
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
             color: selected
-                ? AppPalette.gold.withValues(alpha: 0.16)
-                : AppPalette.panel2,
+                ? AdminLux.gold.withValues(alpha: 0.16)
+                : AdminLux.panel2,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? AppPalette.gold : AppPalette.line,
+              color: selected ? AdminLux.gold : AdminLux.line,
               width: selected ? 1.4 : 1,
             ),
           ),
@@ -343,16 +337,12 @@ extension _UploadSteps on _UploadImagePageState {
                   fontFamily: 'Cairo',
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  color: selected ? AppPalette.goldLight : AppPalette.text,
+                  color: selected ? AdminLux.goldLight : AdminLux.text,
                 ),
               ),
               if (selected) ...[
                 const SizedBox(width: 4),
-                Icon(
-                  Icons.check_rounded,
-                  size: 12,
-                  color: AppPalette.gold,
-                ),
+                Icon(Icons.check_rounded, size: 12, color: AdminLux.gold),
               ],
             ],
           ),
@@ -371,14 +361,14 @@ extension _UploadSteps on _UploadImagePageState {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: AppPalette.gold.withValues(alpha: 0.08),
+            color: AdminLux.gold.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppPalette.gold.withValues(alpha: 0.5)),
+            border: Border.all(color: AdminLux.gold.withValues(alpha: 0.5)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add_rounded, size: 13, color: AppPalette.gold),
+              Icon(Icons.add_rounded, size: 13, color: AdminLux.gold),
               SizedBox(width: 3),
               Text(
                 'نوع جديد',
@@ -386,7 +376,7 @@ extension _UploadSteps on _UploadImagePageState {
                   fontFamily: 'Cairo',
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  color: AppPalette.gold,
+                  color: AdminLux.gold,
                 ),
               ),
             ],
@@ -408,7 +398,7 @@ extension _UploadSteps on _UploadImagePageState {
           trailing: TextButton(
             onPressed: _isUploading ? null : _showDetailsSheet,
             style: TextButton.styleFrom(
-              foregroundColor: AppPalette.gold,
+              foregroundColor: AdminLux.gold,
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 6),
             ),
@@ -430,12 +420,12 @@ extension _UploadSteps on _UploadImagePageState {
             onTap: _isUploading ? null : _showDetailsSheet,
             child: Ink(
               decoration: BoxDecoration(
-                color: AppPalette.panel,
+                color: AdminLux.panel,
                 borderRadius: BorderRadius.circular(17),
                 border: Border.all(
                   color: _selectedHeavy == null || _selectedLight == null
-                      ? AppPalette.gold.withValues(alpha: 0.45)
-                      : AppPalette.line,
+                      ? AdminLux.gold.withValues(alpha: 0.45)
+                      : AdminLux.line,
                 ),
               ),
               child: Padding(
@@ -443,28 +433,33 @@ extension _UploadSteps on _UploadImagePageState {
                 child: Column(
                   children: [
                     _detailRow(
-                      icon: GalleryOptions.categoryIcon(_selectedCategory),
+                      iconWidget: CurtainCategoryIcon(
+                        category: _selectedCategory,
+                        size: 17,
+                        color: AdminLux.gold,
+                        active: true,
+                      ),
                       label: 'القسم',
                       value: _selectedCategory,
-                      color: AppPalette.sky,
+                      color: AdminLux.sky,
                     ),
                     _detailRow(
                       icon: Icons.layers_rounded,
                       label: 'قماش ثقيل',
                       value: _selectedHeavy ?? 'لسه متحددش',
-                      color: AppPalette.gold,
+                      color: AdminLux.gold,
                     ),
                     _detailRow(
                       icon: Icons.blur_on_rounded,
                       label: 'قماش خفيف',
                       value: _selectedLight ?? 'لسه متحددش',
-                      color: AppPalette.violet,
+                      color: AdminLux.violet,
                     ),
                     _detailRow(
                       icon: Icons.star_rounded,
                       label: 'التقييم',
                       value: '${_rating.toStringAsFixed(0)} من 5',
-                      color: AppPalette.orange,
+                      color: AdminLux.orange,
                       isLast: true,
                     ),
                   ],
@@ -478,7 +473,8 @@ extension _UploadSteps on _UploadImagePageState {
   }
 
   Widget _detailRow({
-    required IconData icon,
+    IconData? icon,
+    Widget? iconWidget,
     required String label,
     required String value,
     required Color color,
@@ -495,7 +491,9 @@ extension _UploadSteps on _UploadImagePageState {
               color: color.withValues(alpha: 0.11),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(icon, size: 16, color: color),
+            child:
+                iconWidget ??
+                Icon(icon ?? Icons.curtains_rounded, size: 16, color: color),
           ),
           const SizedBox(width: 9),
           Text(
@@ -503,7 +501,7 @@ extension _UploadSteps on _UploadImagePageState {
             style: TextStyle(
               fontFamily: 'Cairo',
               fontSize: 10.5,
-              color: AppPalette.muted,
+              color: AdminLux.muted,
             ),
           ),
           const Spacer(),
@@ -517,8 +515,8 @@ extension _UploadSteps on _UploadImagePageState {
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 color: value.startsWith('لسه')
-                    ? AppPalette.orange
-                    : AppPalette.text,
+                    ? AdminLux.orange
+                    : AdminLux.text,
               ),
             ),
           ),
@@ -526,7 +524,7 @@ extension _UploadSteps on _UploadImagePageState {
           Icon(
             Icons.chevron_left_rounded,
             size: 17,
-            color: AppPalette.muted.withValues(alpha: 0.7),
+            color: AdminLux.muted.withValues(alpha: 0.7),
           ),
         ],
       ),

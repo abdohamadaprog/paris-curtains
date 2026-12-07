@@ -440,9 +440,7 @@ class GalleryOptions {
     try {
       await SyncStatus.instance.settle(
         doc.set({
-          'custom_accessories': FieldValue.arrayUnion([
-            ..._customAccessories,
-          ]),
+          'custom_accessories': FieldValue.arrayUnion([..._customAccessories]),
           'updated_at': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true)),
       );
