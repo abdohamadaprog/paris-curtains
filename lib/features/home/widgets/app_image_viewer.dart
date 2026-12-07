@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/contact_links.dart';
+import '../../../core/utils/digits.dart';
 import '../../../core/utils/image_url.dart';
 
 /// بيانات صورة واحدة في العارض الكامل: القسم + الخامة.
@@ -105,13 +106,14 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
     _index = widget.initialIndex.clamp(0, widget.imageUrls.length - 1);
     _pageController = PageController(initialPage: _index);
     _transform = TransformationController();
-    _zoomAnim = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 220),
-    )..addListener(() {
-        final a = _zoomMatrixAnim;
-        if (a != null) _transform.value = a.value;
-      });
+    _zoomAnim =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 220),
+        )..addListener(() {
+          final a = _zoomMatrixAnim;
+          if (a != null) _transform.value = a.value;
+        });
   }
 
   @override
@@ -135,8 +137,10 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
   }
 
   void _animateZoomTo(Matrix4 target, {bool zoomed = false}) {
-    _zoomMatrixAnim = Matrix4Tween(begin: _transform.value, end: target)
-        .animate(CurvedAnimation(parent: _zoomAnim, curve: Curves.easeOutCubic));
+    _zoomMatrixAnim = Matrix4Tween(
+      begin: _transform.value,
+      end: target,
+    ).animate(CurvedAnimation(parent: _zoomAnim, curve: Curves.easeOutCubic));
     _zoomAnim.forward(from: 0);
     setState(() => _zoomed = zoomed);
   }
@@ -222,10 +226,15 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
       if (!hasAccess) {
         final granted = await Gal.requestAccess();
         if (!granted) {
-          throw Exception('مفيش صلاحية حفظ الصور. فعّل صلاحية المعرض من الإعدادات.');
+          throw Exception(
+            'مفيش صلاحية حفظ الصور. فعّل صلاحية المعرض من الإعدادات.',
+          );
         }
       }
-      await Gal.putImageBytes(bytes, name: 'paris_${DateTime.now().millisecondsSinceEpoch}');
+      await Gal.putImageBytes(
+        bytes,
+        name: 'paris_${DateTime.now().millisecondsSinceEpoch}',
+      );
       _snack('تم حفظ الصورة في المعرض', color: AppColors.success);
     } catch (error) {
       _snack('فشل حفظ الصورة: $error', color: AppColors.danger);
@@ -268,11 +277,15 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
       _snack('بنجهّز الصورة للمشاركة...');
       final bytes = await _fetchBytes(url);
       final dir = await getTemporaryDirectory();
-      tempFile = File('${dir.path}/paris_share_${DateTime.now().millisecondsSinceEpoch}.${_fileExtension(url)}');
+      tempFile = File(
+        '${dir.path}/paris_share_${DateTime.now().millisecondsSinceEpoch}.${_fileExtension(url)}',
+      );
       await tempFile.writeAsBytes(bytes, flush: true);
       if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
-      final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+      final origin = box == null
+          ? null
+          : box.localToGlobal(Offset.zero) & box.size;
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(tempFile.path, mimeType: _mimeFor(url))],
@@ -375,13 +388,18 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                           duration: const Duration(milliseconds: 350),
                           child: CachedNetworkImage(
                             key: ValueKey('ambient-$_index'),
-                            imageUrl: ImageUrl.thumbnail(widget.imageUrls[_index], width: 120),
+                            imageUrl: ImageUrl.thumbnail(
+                              widget.imageUrls[_index],
+                              width: 120,
+                            ),
                             memCacheWidth: 120,
                             fit: BoxFit.cover,
                             color: Colors.black.withValues(alpha: 0.72),
                             colorBlendMode: BlendMode.darken,
-                            placeholder: (_, _) => const ColoredBox(color: Color(0xFF070605)),
-                            errorWidget: (_, _, _) => const ColoredBox(color: Color(0xFF070605)),
+                            placeholder: (_, _) =>
+                                const ColoredBox(color: Color(0xFF070605)),
+                            errorWidget: (_, _, _) =>
+                                const ColoredBox(color: Color(0xFF070605)),
                           ),
                         ),
                       ),
@@ -392,7 +410,9 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                       controller: _pageController,
                       physics: _zoomed || _draggingToDismiss
                           ? const NeverScrollableScrollPhysics()
-                          : const BouncingScrollPhysics(parent: PageScrollPhysics()),
+                          : const BouncingScrollPhysics(
+                              parent: PageScrollPhysics(),
+                            ),
                       itemCount: total,
                       onPageChanged: (index) {
                         setState(() {
@@ -414,18 +434,30 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                           fadeInDuration: const Duration(milliseconds: 180),
                           fadeOutDuration: const Duration(milliseconds: 120),
                           placeholder: (_, _) => const Center(
-                            child: CircularProgressIndicator(color: AppColors.primaryGold),
+                            child: CircularProgressIndicator(
+                              color: AppColors.primaryGold,
+                            ),
                           ),
                           errorWidget: (_, _, _) => const Center(
-                            child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: Colors.white54,
+                              size: 48,
+                            ),
                           ),
                         );
 
                         final tags = widget.heroTags;
-                        final tag = (tags != null && index < tags.length) ? tags[index] : null;
-                        final heroImage = tag == null ? image : Hero(tag: tag, child: image);
+                        final tag = (tags != null && index < tags.length)
+                            ? tags[index]
+                            : null;
+                        final heroImage = tag == null
+                            ? image
+                            : Hero(tag: tag, child: image);
                         final interactive = InteractiveViewer(
-                          transformationController: index == _index ? _transform : null,
+                          transformationController: index == _index
+                              ? _transform
+                              : null,
                           minScale: 1,
                           maxScale: 5,
                           panEnabled: index == _index,
@@ -437,7 +469,8 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
 
                         return GestureDetector(
                           onTap: _toggleChrome,
-                          onDoubleTapDown: (details) => _doubleTapDetails = details,
+                          onDoubleTapDown: (details) =>
+                              _doubleTapDetails = details,
                           onDoubleTap: _handleDoubleTap,
                           child: Container(
                             color: Colors.transparent,
@@ -457,7 +490,9 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
 
             // تدرج علوي
             PositionedDirectional(
-              start: 0, end: 0, top: 0,
+              start: 0,
+              end: 0,
+              top: 0,
               child: _chromeOverlay(
                 visible: _chromeVisible && !_draggingToDismiss,
                 child: IgnorePointer(
@@ -465,7 +500,8 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                     height: 140,
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
                         colors: [Color(0xC0000000), Color(0x00000000)],
                       ),
                     ),
@@ -476,7 +512,9 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
 
             // الشريط العلوي
             PositionedDirectional(
-              start: 12, end: 12, top: 0,
+              start: 12,
+              end: 12,
+              top: 0,
               child: _chromeOverlay(
                 visible: _chromeVisible && !_draggingToDismiss,
                 child: SafeArea(
@@ -492,14 +530,21 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                         ),
                         const Spacer(),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.45),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.35)),
+                            border: Border.all(
+                              color: AppColors.primaryGold.withValues(
+                                alpha: 0.35,
+                              ),
+                            ),
                           ),
                           child: Text(
-                            '${_index + 1} / $total',
+                            '${toArabicDigits(_index + 1)} / ${toArabicDigits(total)}',
                             textDirection: TextDirection.ltr,
                             style: const TextStyle(
                               fontFamily: 'Cairo',
@@ -524,7 +569,9 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
 
             // اللوحة السفلية
             PositionedDirectional(
-              start: 0, end: 0, bottom: 0,
+              start: 0,
+              end: 0,
+              bottom: 0,
               child: _chromeOverlay(
                 visible: _chromeVisible && !_draggingToDismiss,
                 slideFromBottom: true,
@@ -532,8 +579,13 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                   padding: const EdgeInsets.fromLTRB(16, 38, 16, 14),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                      colors: [Color(0x00070604), Color(0xE8070604), Color(0xF7070604)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x00070604),
+                        Color(0xE8070604),
+                        Color(0xF7070604),
+                      ],
                       stops: [0, 0.35, 1],
                     ),
                   ),
@@ -546,7 +598,8 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                         if (total > 1)
                           Center(
                             child: Container(
-                              width: 36, height: 4,
+                              width: 36,
+                              height: 4,
                               margin: const EdgeInsets.only(bottom: 12),
                               decoration: BoxDecoration(
                                 color: Colors.white24,
@@ -557,11 +610,16 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                         Row(
                           children: [
                             Container(
-                              width: 4, height: 16,
+                              width: 4,
+                              height: 16,
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                                  colors: [AppColors.lightGold, AppColors.goldDeep],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    AppColors.lightGold,
+                                    AppColors.goldDeep,
+                                  ],
                                 ),
                                 borderRadius: BorderRadius.circular(4),
                               ),
@@ -569,65 +627,129 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                meta.title.trim().isEmpty ? 'باريس للستائر' : meta.title,
-                                maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontFamily: 'Cairo', fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
+                                meta.title.trim().isEmpty
+                                    ? 'باريس للستائر'
+                                    : meta.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                             if (total > 1 && total <= 12)
                               Row(
                                 mainAxisSize: MainAxisSize.min,
-                                children: List.generate(total, (i) => AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                                  width: i == _index ? 14 : 5, height: 5,
-                                  decoration: BoxDecoration(
-                                    color: i == _index ? AppColors.lightGold : Colors.white24,
-                                    borderRadius: BorderRadius.circular(8),
+                                children: List.generate(
+                                  total,
+                                  (i) => AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    width: i == _index ? 14 : 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      color: i == _index
+                                          ? AppColors.lightGold
+                                          : Colors.white24,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
                                   ),
-                                )),
+                                ),
                               ),
                           ],
                         ),
                         const SizedBox(height: 12),
                         if (meta.heavy.isNotEmpty || meta.light.isNotEmpty)
                           Wrap(
-                            spacing: 8, runSpacing: 8,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               if (meta.heavy.isNotEmpty)
-                                _FabricBadge(caption: 'قماش ثقيل', value: meta.heavy, icon: Icons.layers_rounded, color: AppColors.lightGold),
+                                _FabricBadge(
+                                  caption: 'قماش ثقيل',
+                                  value: meta.heavy,
+                                  icon: Icons.layers_rounded,
+                                  color: AppColors.lightGold,
+                                ),
                               if (meta.light.isNotEmpty)
-                                _FabricBadge(caption: 'قماش خفيف', value: meta.light, icon: Icons.blur_on_rounded, color: AppPalette.violet),
+                                _FabricBadge(
+                                  caption: 'قماش خفيف',
+                                  value: meta.light,
+                                  icon: Icons.blur_on_rounded,
+                                  color: AppPalette.violet,
+                                ),
                             ],
                           )
                         else
-                          Row(children: [
-                            const Icon(Icons.auto_awesome, size: 14, color: AppColors.primaryGold),
-                            const SizedBox(width: 6),
-                            Text('شغل باريس للستائر — تصميم وتنفيذ', style: TextStyle(fontFamily: 'Cairo', fontSize: 11, color: Colors.white.withValues(alpha: 0.72))),
-                          ]),
-                        const SizedBox(height: 14),
-                        Row(children: [
-                          Expanded(
-                            child: SizedBox(
-                              height: 46,
-                              child: FilledButton.icon(
-                                onPressed: _requestSimilar,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF25D366),
-                                  foregroundColor: const Color(0xFF06281A),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.auto_awesome,
+                                size: 14,
+                                color: AppColors.primaryGold,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'شغل باريس للستائر — تصميم وتنفيذ',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 11,
+                                  color: Colors.white.withValues(alpha: 0.72),
                                 ),
-                                icon: const Icon(Icons.chat_bubble_rounded, size: 17),
-                                label: const Text('اطلب زي كده', style: TextStyle(fontFamily: 'Cairo', fontSize: 12.5, fontWeight: FontWeight.w900)),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 46,
+                                child: FilledButton.icon(
+                                  onPressed: _requestSimilar,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFF25D366),
+                                    foregroundColor: const Color(0xFF06281A),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.chat_bubble_rounded,
+                                    size: 17,
+                                  ),
+                                  label: const Text(
+                                    'اطلب زي كده',
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          _PanelAction(icon: Icons.share_rounded, tooltip: 'مشاركة', busy: _isSharing, onTap: _shareCurrent),
-                          const SizedBox(width: 8),
-                          _PanelAction(icon: Icons.download_rounded, tooltip: 'حفظ', busy: _isDownloading, onTap: _downloadCurrent),
-                        ]),
+                            const SizedBox(width: 10),
+                            _PanelAction(
+                              icon: Icons.share_rounded,
+                              tooltip: 'مشاركة',
+                              busy: _isSharing,
+                              onTap: _shareCurrent,
+                            ),
+                            const SizedBox(width: 8),
+                            _PanelAction(
+                              icon: Icons.download_rounded,
+                              tooltip: 'حفظ',
+                              busy: _isDownloading,
+                              onTap: _downloadCurrent,
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -640,13 +762,21 @@ class _AppImageViewerPageState extends State<AppImageViewerPage>
     );
   }
 
-  Widget _chromeOverlay({required bool visible, required Widget child, bool slideFromBottom = false}) {
+  Widget _chromeOverlay({
+    required bool visible,
+    required Widget child,
+    bool slideFromBottom = false,
+  }) {
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedSlide(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
-        offset: visible ? Offset.zero : (slideFromBottom ? const Offset(0, 0.12) : const Offset(0, -0.12)),
+        offset: visible
+            ? Offset.zero
+            : (slideFromBottom
+                  ? const Offset(0, 0.12)
+                  : const Offset(0, -0.12)),
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 180),
           opacity: visible ? 1 : 0,
@@ -661,7 +791,11 @@ class _RoundButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
-  const _RoundButton({required this.icon, required this.tooltip, required this.onTap});
+  const _RoundButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -673,7 +807,11 @@ class _RoundButton extends StatelessWidget {
         onTap: onTap,
         child: Tooltip(
           message: tooltip,
-          child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: Colors.white)),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(icon, size: 20, color: Colors.white),
+          ),
         ),
       ),
     );
@@ -685,7 +823,12 @@ class _PanelAction extends StatelessWidget {
   final String tooltip;
   final bool busy;
   final VoidCallback onTap;
-  const _PanelAction({required this.icon, required this.tooltip, required this.busy, required this.onTap});
+  const _PanelAction({
+    required this.icon,
+    required this.tooltip,
+    required this.busy,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -698,13 +841,25 @@ class _PanelAction extends StatelessWidget {
           borderRadius: BorderRadius.circular(13),
           onTap: busy ? null : onTap,
           child: Container(
-            width: 46, height: 46,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.35)),
+              border: Border.all(
+                color: AppColors.primaryGold.withValues(alpha: 0.35),
+              ),
             ),
             child: busy
-                ? const Center(child: SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70)))
+                ? const Center(
+                    child: SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  )
                 : Icon(icon, size: 19, color: Colors.white),
           ),
         ),
@@ -718,7 +873,12 @@ class _FabricBadge extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color color;
-  const _FabricBadge({required this.caption, required this.value, required this.icon, required this.color});
+  const _FabricBadge({
+    required this.caption,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -734,9 +894,26 @@ class _FabricBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: color),
           const SizedBox(width: 5),
-          Text('$caption: ', style: TextStyle(fontFamily: 'Cairo', fontSize: 10, color: Colors.white.withValues(alpha: 0.6))),
+          Text(
+            '$caption: ',
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 10,
+              color: Colors.white.withValues(alpha: 0.6),
+            ),
+          ),
           Flexible(
-            child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Cairo', fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
           ),
         ],
       ),

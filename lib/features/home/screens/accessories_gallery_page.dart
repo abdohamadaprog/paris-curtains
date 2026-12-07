@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_manager.dart';
+import '../../../core/utils/digits.dart';
 import '../../../core/utils/responsive.dart';
 import '../widgets/gallery_grid.dart';
 import '../widgets/gallery_widgets.dart';
@@ -269,7 +270,7 @@ class _GridCountButton extends StatelessWidget {
               const Icon(Icons.grid_view_rounded, size: 16, color: gold),
               const SizedBox(width: 6),
               Text(
-                '×$count',
+                '×${toArabicDigits(count)}',
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: gold,
                   fontWeight: FontWeight.bold,
@@ -359,7 +360,7 @@ class _TypeChip extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '$count',
+                    toArabicDigits(count),
                     textDirection: TextDirection.ltr,
                     style: TextStyle(
                       fontFamily: 'Cairo',

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/digits.dart';
 import '../../../core/utils/image_url.dart';
 
 /// عناصر صفحة الهوم للعميل.
@@ -213,7 +214,7 @@ class CategoryChip extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  '$count',
+                  toArabicDigits(count),
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
                     fontFamily: 'Cairo',
@@ -751,7 +752,7 @@ class FabricFilterChip extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '$count',
+                  toArabicDigits(count),
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
                     fontFamily: 'Cairo',
@@ -836,7 +837,7 @@ class AccessoryShowcaseCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            '$count',
+                            toArabicDigits(count),
                             textDirection: TextDirection.ltr,
                             style: const TextStyle(
                               fontFamily: 'Cairo',

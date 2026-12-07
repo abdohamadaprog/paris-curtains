@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/digits.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/curtain_category_icon.dart';
 import '../../../core/widgets/paris_footer.dart';
@@ -320,7 +321,7 @@ class _FullGalleryPageState extends State<FullGalleryPage> {
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                '${items.length} صورة',
+                                '${toArabicDigits(items.length)} صورة',
                                 style: TextStyle(
                                   fontFamily: 'Cairo',
                                   fontSize: 11,

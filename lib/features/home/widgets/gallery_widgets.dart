@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/digits.dart';
 import '../../../core/utils/image_url.dart';
 
 /// نص بتدرج ذهبي فاخر.
@@ -159,7 +160,7 @@ class CountPill extends StatelessWidget {
         border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.4)),
       ),
       child: Text(
-        '$count صورة',
+        '${toArabicDigits(count)} صورة',
         style: theme.textTheme.labelSmall?.copyWith(
           color: AppColors.primaryGold,
           fontWeight: FontWeight.bold,
@@ -437,7 +438,7 @@ class PromoBanner extends StatelessWidget {
                             border: Border.all(color: Colors.white24),
                           ),
                           child: Text(
-                            '${index + 1} / $count',
+                            '${toArabicDigits(index + 1)} / ${toArabicDigits(count)}',
                             textDirection: TextDirection.ltr,
                             style: const TextStyle(
                               fontFamily: 'Cairo',
@@ -670,12 +671,10 @@ class GalleryImageCard extends StatelessWidget {
                 fit: BoxFit.cover,
                 color: Colors.black.withValues(alpha: 0.72),
                 colorBlendMode: BlendMode.darken,
-                placeholder: (context, url) => const ColoredBox(
-                  color: AppColors.surfaceDark,
-                ),
-                errorWidget: (context, url, error) => const ColoredBox(
-                  color: AppColors.surfaceDark,
-                ),
+                placeholder: (context, url) =>
+                    const ColoredBox(color: AppColors.surfaceDark),
+                errorWidget: (context, url, error) =>
+                    const ColoredBox(color: AppColors.surfaceDark),
               ),
               Padding(
                 padding: EdgeInsets.all(compact ? 2 : 3),

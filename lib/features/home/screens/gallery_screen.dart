@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../core/utils/digits.dart';
 import '../../../core/widgets/curtain_category_icon.dart';
 import '../../../core/widgets/paris_footer.dart';
 import '../../admin/data/gallery_options.dart';
@@ -348,7 +349,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        '(${entries.length})',
+                        '(${toArabicDigits(entries.length)})',
                         textDirection: TextDirection.ltr,
                         style: TextStyle(
                           fontFamily: 'Cairo',
@@ -482,7 +483,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: Text(
-                                    'محدد ${selection.length} قماش',
+                                    'محدد ${toArabicDigits(selection.length)} قماش',
                                     style: TextStyle(
                                       fontFamily: 'Cairo',
                                       fontSize: 10.5,
@@ -557,7 +558,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                                 label: Text(
                                   selection.isEmpty
                                       ? 'عرض الكل'
-                                      : 'تطبيق (${selection.length})',
+                                      : 'تطبيق (${toArabicDigits(selection.length)})',
                                   style: const TextStyle(
                                     fontFamily: 'Cairo',
                                     fontWeight: FontWeight.w900,
@@ -598,7 +599,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         ? 'القماش'
         : _fabricFilters.length == 1
         ? _fabricFilters.first
-        : '${_fabricFilters.length} أقمشة';
+        : '${toArabicDigits(_fabricFilters.length)} أقمشة';
 
     return Material(
       color: Colors.transparent,
@@ -737,8 +738,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
         final accessoryGroups = _accessoryGroups(accessories);
 
         final subtitle = _fabricFilters.isNotEmpty
-            ? '$_categoryTitle · ${_fabricFilters.length == 1 ? _fabricFilters.first : '${_fabricFilters.length} أقمشة محددة'}'
-            : '${visible.length} صورة · دوس على أي صورة تكبّرها';
+            ? '$_categoryTitle · ${_fabricFilters.length == 1 ? _fabricFilters.first : '${toArabicDigits(_fabricFilters.length)} أقمشة محددة'}'
+            : '${toArabicDigits(visible.length)} صورة · دوس على أي صورة تكبّرها';
 
         return RefreshIndicator(
           color: AppPalette.gold,
