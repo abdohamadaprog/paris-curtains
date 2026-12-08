@@ -374,6 +374,34 @@ class _HomeWorkCardState extends State<HomeWorkCard> {
                     ),
                   ),
                 ),
+                // خط فضي نيون رفيع على الحرف العلوي — لمسة بلاتينية تكسر
+                // الذهبي من غير ما تسيطر على الكارت.
+                IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                      height: 1.4,
+                      margin: EdgeInsets.symmetric(horizontal: wide ? 26 : 20),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(99),
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0x00FFFFFF),
+                            Color(0xB3E8ECFA),
+                            Color(0x00FFFFFF),
+                          ],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0x809FB7FF),
+                            blurRadius: 9,
+                            spreadRadius: 0.5,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 // القسم (ويفي / دابل ويفي / ...)
                 PositionedDirectional(
                   top: 9,
@@ -384,11 +412,27 @@ class _HomeWorkCardState extends State<HomeWorkCard> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.45),
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.62),
+                          const Color(0xFF2A2E3A).withValues(alpha: 0.55),
+                        ],
+                      ),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: AppColors.primaryGold.withValues(alpha: 0.55),
+                        color: const Color(0xFFE6E9F5).withValues(alpha: 0.78),
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(
+                            0xFFAFC4FF,
+                          ).withValues(alpha: 0.42),
+                          blurRadius: 11,
+                          spreadRadius: 0.6,
+                        ),
+                      ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -407,7 +451,8 @@ class _HomeWorkCardState extends State<HomeWorkCard> {
                             fontFamily: 'Cairo',
                             fontSize: wide ? 10.5 : 9.5,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.lightGold,
+                            letterSpacing: 0.2,
+                            color: const Color(0xFFF4F6FF),
                           ),
                         ),
                       ],
@@ -423,12 +468,22 @@ class _HomeWorkCardState extends State<HomeWorkCard> {
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.42),
                       borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: Colors.white24),
+                      border: Border.all(
+                        color: const Color(0xFFE6E9F5).withValues(alpha: 0.55),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(
+                            0xFFAFC4FF,
+                          ).withValues(alpha: 0.28),
+                          blurRadius: 8,
+                        ),
+                      ],
                     ),
                     child: const Icon(
                       Icons.open_in_full_rounded,
                       size: 12,
-                      color: Colors.white,
+                      color: Color(0xFFF4F6FF),
                     ),
                   ),
                 ),
