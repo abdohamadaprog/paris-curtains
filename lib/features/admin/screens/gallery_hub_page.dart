@@ -3,11 +3,14 @@ import '../theme/admin_lux.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/digits.dart';
+import '../../../core/utils/gallery_flags.dart';
 import '../../../core/utils/responsive.dart';
 import '../widgets/gallery_ui.dart';
 import 'featured_works_page.dart';
 import 'gallery_management_page.dart';
 import 'gallery_reorder_page.dart';
+import 'gallery_trash_page.dart';
 import 'promo_management_page.dart';
 import 'upload_image_page.dart';
 import 'upload_queue_page.dart';
@@ -53,13 +56,20 @@ class GalleryHubPage extends StatelessWidget {
             final docs = snap.data?.docs ?? const [];
             var curtains = 0;
             var accessories = 0;
+            var deleted = 0;
             for (final doc in docs) {
-              if (doc.data()['category'] == 'إكسسوارات') {
+              final data = doc.data();
+              if (galleryIsDeleted(data)) {
+                deleted++;
+                continue;
+              }
+              if (data['category'] == 'إكسسوارات') {
                 accessories++;
               } else {
                 curtains++;
               }
             }
+            final active = curtains + accessories;
             final ready = snap.hasData;
 
             return ListView(
@@ -74,17 +84,17 @@ class GalleryHubPage extends StatelessWidget {
                   stats: [
                     GalleryStat(
                       label: 'إجمالي الصور',
-                      value: ready ? '${docs.length}' : '—',
+                      value: ready ? toArabicDigits('$active') : '—',
                       color: _gold,
                     ),
                     GalleryStat(
                       label: 'ستائر',
-                      value: ready ? '$curtains' : '—',
+                      value: ready ? toArabicDigits('$curtains') : '—',
                       color: _sky,
                     ),
                     GalleryStat(
                       label: 'إكسسوارات',
-                      value: ready ? '$accessories' : '—',
+                      value: ready ? toArabicDigits('$accessories') : '—',
                       color: _violet,
                     ),
                   ],
@@ -144,6 +154,15 @@ class GalleryHubPage extends StatelessWidget {
                       icon: Icons.cloud_upload_rounded,
                       color: _green,
                       onTap: () => _open(context, const UploadQueuePage()),
+                    ),
+                    _HubTile(
+                      title: 'سلة المحذوفات',
+                      subtitle: deleted == 0
+                          ? 'مفيش صور محذوفة'
+                          : '${toArabicDigits('$deleted')} صورة — ترجيع أو حذف نهائي',
+                      icon: Icons.delete_sweep_rounded,
+                      color: AdminLux.red,
+                      onTap: () => _open(context, const GalleryTrashPage()),
                     ),
                   ],
                 ),

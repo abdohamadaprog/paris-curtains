@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_manager.dart';
 import '../../../core/utils/digits.dart';
+import '../../../core/utils/gallery_flags.dart';
 import '../../../core/utils/responsive.dart';
 import '../widgets/gallery_grid.dart';
 import '../widgets/gallery_widgets.dart';
@@ -47,6 +48,7 @@ class _AccessoriesGalleryPageState extends State<AccessoriesGalleryPage> {
 
     for (final doc in docs) {
       final data = doc.data();
+      if (!galleryIsVisible(data)) continue;
       final category = (data['category'] ?? '').toString();
       if (category != 'إكسسوارات' && category != 'اكسسوارات') continue;
       final url = (data['url'] ?? '').toString().trim();

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/image_url.dart';
+import '../../../core/utils/gallery_flags.dart';
 import '../../../core/utils/responsive.dart';
 import 'app_image_viewer.dart';
 import 'gallery_widgets.dart';
@@ -89,6 +90,7 @@ class _GalleryGridState extends State<GalleryGrid> {
             });
 
         final images = documents
+            .where((document) => galleryIsVisible(document.data()))
             .where((document) {
               final data = document.data();
               final itemCategory = data['category']?.toString() ?? 'عام';

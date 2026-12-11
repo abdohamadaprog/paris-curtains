@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/admin_lux.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/digits.dart';
 
 /// عناصر واجهة مشتركة لصفحات "المعرض والمحتوى":
 /// الهيدر، شريط الفلاتر، والحالة الفاضية — عشان كل الصفحات تبقى بنفس اللغة.
@@ -220,7 +221,7 @@ class GalleryHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            stat.value,
+            toArabicDigits(stat.value),
             textDirection: TextDirection.ltr,
             style: TextStyle(
               fontFamily: 'Cairo',
@@ -331,7 +332,7 @@ class GalleryFilterBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '$count',
+                    toArabicDigits('$count'),
                     textDirection: TextDirection.ltr,
                     style: TextStyle(
                       fontFamily: 'Cairo',

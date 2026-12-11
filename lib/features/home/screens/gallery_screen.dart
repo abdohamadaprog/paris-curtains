@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/digits.dart';
+import '../../../core/utils/gallery_flags.dart';
 import '../../../core/widgets/curtain_category_icon.dart';
 import '../../../core/widgets/paris_footer.dart';
 import '../../admin/data/gallery_options.dart';
@@ -684,9 +685,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
         }
 
         // النوع مكتوب صريح عشان الـ spread مع `?? []` ميرجعش List<dynamic>.
-        final List<QueryDocumentSnapshot<Map<String, dynamic>>> allDocs = [
-          ...(snapshot.data?.docs ?? []),
-        ]..sort(_compareGalleryDocs);
+        // الصور المخفية أو اللي في سلة المحذوفات مش بتوصل للعميل خالص.
+        final List<QueryDocumentSnapshot<Map<String, dynamic>>> allDocs =
+            <QueryDocumentSnapshot<Map<String, dynamic>>>[
+                ...(snapshot.data?.docs ?? const []),
+              ].where((doc) => galleryIsVisible(doc.data())).toList()
+              ..sort(_compareGalleryDocs);
         final curtains = allDocs.where(_isCurtainImage).toList(growable: false);
         final accessories = allDocs
             .where(_isAccessoryImage)
@@ -714,13 +718,30 @@ class _GalleryScreenState extends State<GalleryScreen> {
             .where(_matchesFabric)
             .toList(growable: false);
 
+        // الغلاف أولًا، وبعده ترتيب الإدارة (sort_order).
+        final orderedWorks = [...works]
+          ..sort((a, b) {
+            final aCover = galleryIsCover(a.data());
+            final bCover = galleryIsCover(b.data());
+            if (aCover != bCover) return aCover ? -1 : 1;
+            return _compareGalleryDocs(a, b);
+          });
+
         // لو فيه صور مميزة بنعرضها الأول، وإلا الأحدث.
-        final featured = works
+        final featured = orderedWorks
             .where((doc) => doc.data()['is_featured'] == true)
             .toList(growable: false);
-        final visible = (featured.isNotEmpty ? featured : works)
-            .take(_homeCount)
-            .toList(growable: false);
+
+        // الغلاف لازم يظهر دايمًا في المقدمة حتى لو مش متحدد «مميز».
+        final chosen = featured.isNotEmpty ? [...featured] : [...orderedWorks];
+        final coverIndex = chosen.indexWhere(
+          (doc) => galleryIsCover(doc.data()),
+        );
+        if (coverIndex > 0) {
+          chosen.insert(0, chosen.removeAt(coverIndex));
+        }
+
+        final visible = chosen.take(_homeCount).toList(growable: false);
 
         final items = visible
             .map((doc) {

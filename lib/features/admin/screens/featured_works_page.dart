@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../theme/admin_lux.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/digits.dart';
+import '../../../core/utils/gallery_flags.dart';
 import '../../../core/utils/image_url.dart';
 import '../../../core/utils/responsive.dart';
 
@@ -112,7 +114,10 @@ class _FeaturedWorksPageState extends State<FeaturedWorksPage> {
               return Center(child: CircularProgressIndicator(color: _gold));
             }
 
-            final docs = snapshot.data!.docs;
+            // الصور المخفية أو اللي في السلة مش بتنفع تتحط في الرئيسية.
+            final docs = snapshot.data!.docs
+                .where((d) => galleryIsVisible(d.data()))
+                .toList();
             final featuredCount = docs
                 .where((d) => d.data()['is_featured'] == true)
                 .length;
@@ -138,7 +143,7 @@ class _FeaturedWorksPageState extends State<FeaturedWorksPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'المحدد للرئيسية: $featuredCount من $_maxLimit صورة',
+                            'المحدد للرئيسية: ${toArabicDigits('$featuredCount')} من ${toArabicDigits('$_maxLimit')} صورة',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: AdminLux.text,
@@ -181,7 +186,7 @@ class _FeaturedWorksPageState extends State<FeaturedWorksPage> {
                             ),
                           ),
                           Text(
-                            '$_maxLimit',
+                            toArabicDigits('$_maxLimit'),
                             style: TextStyle(
                               color: AdminLux.text,
                               fontWeight: FontWeight.bold,

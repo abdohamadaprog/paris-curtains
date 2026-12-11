@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/digits.dart';
+import '../../../core/utils/gallery_flags.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/curtain_category_icon.dart';
 import '../../../core/widgets/paris_footer.dart';
@@ -81,6 +82,10 @@ class _FullGalleryPageState extends State<FullGalleryPage> {
   ) {
     final ad = a.data();
     final bd = b.data();
+    // صورة الغلاف بتتقدم على أي ترتيب تاني.
+    final aCover = galleryIsCover(ad);
+    final bCover = galleryIsCover(bd);
+    if (aCover != bCover) return aCover ? -1 : 1;
     final ao = ad['sort_order'];
     final bo = bd['sort_order'];
     final aHas = ao is num;
@@ -162,9 +167,12 @@ class _FullGalleryPageState extends State<FullGalleryPage> {
                   return const HomeSkeleton();
                 }
 
-                final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs = [
-                  ...(snapshot.data?.docs ?? const []),
-                ]..sort(_compare);
+                // الصور المخفية أو اللي في سلة المحذوفات مش بتظهر للعميل.
+                final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs =
+                    <QueryDocumentSnapshot<Map<String, dynamic>>>[
+                        ...(snapshot.data?.docs ?? const []),
+                      ].where((d) => galleryIsVisible(d.data())).toList()
+                      ..sort(_compare);
 
                 final counts = <String, int>{
                   _all: docs

@@ -4,10 +4,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/services/cloudinary_service.dart';
+import '../../../core/utils/gallery_flags.dart';
 import '../../../core/utils/image_url.dart';
 import '../../../core/utils/responsive.dart';
 import '../../auth/admin_auth_service.dart';
+import '../data/gallery_admin_ops.dart';
 import '../data/gallery_options.dart';
 import '../widgets/add_option_dialog.dart';
 import '../widgets/gallery_ui.dart';
@@ -127,32 +128,22 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
 
     final count = _selectedIds.length;
     final confirm = await _confirm(
-      title: 'حذف $count صورة؟',
+      title: 'نقل $count صورة للسلة؟',
       message:
-          'الصور المحددة هتتشال من المعرض نهائيًا، ومش هتظهر للعملاء تاني.',
-      confirmLabel: 'حذف الكل',
+          'الصور هتتشال من المعرض فورًا وتفضل في «سلة المحذوفات»، وتقدر '
+          'ترجّعها في أي وقت.',
+      confirmLabel: 'نقل للسلة',
     );
     if (confirm != true || !mounted) return;
 
+    final ids = _selectedIds.toList();
     setState(() => _isBulkDeleting = true);
-    var deleted = 0;
-    for (final id in _selectedIds.toList()) {
-      try {
-        final ref = FirebaseFirestore.instance
-            .collection('gallery_images')
-            .doc(id);
-        String? url;
-        try {
-          url = (await ref.get()).data()?['url']?.toString();
-        } catch (_) {}
-        await ref.delete();
-        if (url != null && url.isNotEmpty) {
-          await CloudinaryService.deleteByUrl(url);
-        }
-        deleted++;
-      } catch (error) {
-        debugPrint('Bulk delete failed for $id: $error');
-      }
+    var moved = 0;
+    try {
+      await GalleryAdminOps.softDelete(ids);
+      moved = ids.length;
+    } catch (error) {
+      debugPrint('Bulk soft delete failed: $error');
     }
 
     if (!mounted) return;
@@ -161,37 +152,110 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
       _selectionMode = false;
       _selectedIds.clear();
     });
-    GalleryUi.snack(
-      context,
-      deleted == count
-          ? 'تم حذف $deleted صورة'
-          : 'تم حذف $deleted من $count صورة',
-      error: deleted != count,
+    _showUndoSnack(
+      moved == count
+          ? 'تم نقل $moved صورة للسلة'
+          : 'تم نقل $moved من $count صورة',
+      moved > 0 ? ids : const [],
+      error: moved != count,
     );
   }
 
   Future<void> _deleteImage(String docId) async {
     final confirm = await _confirm(
-      title: 'حذف الصورة؟',
-      message: 'الصورة هتتشال من المعرض نهائيًا، ومش هتظهر للعملاء تاني.',
-      confirmLabel: 'حذف',
+      title: 'نقل الصورة للسلة؟',
+      message:
+          'الصورة هتتشال من المعرض فورًا، وتفضل في «سلة المحذوفات» لحد ما '
+          'ترجّعها أو تمسحها نهائي.',
+      confirmLabel: 'نقل للسلة',
     );
     if (!mounted || confirm != true) return;
 
-    final ref = FirebaseFirestore.instance
-        .collection('gallery_images')
-        .doc(docId);
-    String? url;
     try {
-      url = (await ref.get()).data()?['url']?.toString();
-    } catch (_) {}
-    await ref.delete();
-    if (url != null && url.isNotEmpty) {
-      await CloudinaryService.deleteByUrl(url);
+      await GalleryAdminOps.softDelete([docId]);
+      if (mounted) {
+        _showUndoSnack('تم نقل الصورة للسلة', [docId], error: false);
+      }
+    } catch (error) {
+      debugPrint('Soft delete failed: $error');
+      if (mounted) {
+        GalleryUi.snack(context, 'تعذر حذف الصورة، جرّب تاني', error: true);
+      }
     }
-    if (mounted) {
-      GalleryUi.snack(context, 'تم حذف الصورة من المعرض');
+  }
+
+  /// إخفاء/إظهار الصورة من غير ما تتحذف — العميل مش بيشوف المخفي.
+  Future<void> _toggleHidden(DocumentSnapshot doc) async {
+    final hidden = galleryIsHidden(doc.data() as Map<String, dynamic>);
+    try {
+      await GalleryAdminOps.setHidden(doc.id, !hidden);
+      if (!mounted) return;
+      GalleryUi.snack(
+        context,
+        hidden ? 'الصورة بقت ظاهرة في المعرض' : 'تم إخفاء الصورة من المعرض',
+      );
+    } catch (error) {
+      debugPrint('Toggle hidden failed: $error');
+      if (mounted) {
+        GalleryUi.snack(context, 'تعذر تغيير حالة الصورة', error: true);
+      }
     }
+  }
+
+  void _showUndoSnack(String message, List<String> ids, {required bool error}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AdminLux.panel,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: (error ? AdminLux.red : AdminLux.green).withValues(
+                alpha: 0.45,
+              ),
+            ),
+          ),
+          content: Row(
+            children: [
+              Icon(
+                error
+                    ? Icons.error_outline_rounded
+                    : Icons.delete_sweep_rounded,
+                size: 19,
+                color: error ? AdminLux.red : AdminLux.green,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  message,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    color: AdminLux.text,
+                    fontSize: 12.5,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          action: ids.isEmpty
+              ? null
+              : SnackBarAction(
+                  label: 'تراجع',
+                  textColor: AdminLux.gold,
+                  onPressed: () {
+                    GalleryAdminOps.restore(ids).then((_) {
+                      if (!mounted) return;
+                      GalleryUi.snack(context, 'تم ترجيع الصور للمعرض');
+                    });
+                  },
+                ),
+        ),
+      );
   }
 
   Future<bool> _confirm({
@@ -262,6 +326,8 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
     String? accType = data['accessory_type']?.toString();
     String? heavy = data['heavy_fabric']?.toString();
     String? light = data['light_fabric']?.toString();
+    var visible = !galleryIsHidden(data);
+    var cover = galleryIsCover(data);
 
     showModalBottomSheet<void>(
       context: context,
@@ -463,6 +529,32 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                                 },
                               ),
                             ],
+                            const SizedBox(height: 18),
+                            _sheetLabel('ظهور الصورة'),
+                            const SizedBox(height: 8),
+                            _switchTile(
+                              icon: visible
+                                  ? Icons.visibility_rounded
+                                  : Icons.visibility_off_rounded,
+                              color: visible ? AdminLux.green : AdminLux.orange,
+                              title: 'ظهور في المعرض',
+                              subtitle: visible
+                                  ? 'الصورة ظاهرة للعملاء دلوقتي'
+                                  : 'الصورة مخفية — مش بتظهر للعملاء',
+                              value: visible,
+                              onChanged: (v) => setSheet(() => visible = v),
+                            ),
+                            const SizedBox(height: 10),
+                            _switchTile(
+                              icon: Icons.photo_size_select_large_rounded,
+                              color: AdminLux.gold,
+                              title: 'صورة الغلاف',
+                              subtitle: cover
+                                  ? 'دي الصورة الكبيرة الأولى في الرئيسية'
+                                  : 'خليها أول صورة كبيرة في الرئيسية',
+                              value: cover,
+                              onChanged: (v) => setSheet(() => cover = v),
+                            ),
                           ],
                         ),
                       ),
@@ -485,12 +577,27 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                             ),
                           ),
                           onPressed: () async {
-                            await doc.reference.update({
-                              'category': cat,
-                              'accessory_type': accType,
-                              'heavy_fabric': heavy,
-                              'light_fabric': light,
-                            });
+                            try {
+                              await doc.reference.update({
+                                'category': cat,
+                                'accessory_type': accType,
+                                'heavy_fabric': heavy,
+                                'light_fabric': light,
+                                kGalleryHiddenField: !visible,
+                              });
+                              if (cover != galleryIsCover(data)) {
+                                await GalleryAdminOps.setCover(doc.id, cover);
+                              }
+                            } catch (error) {
+                              debugPrint('Save image edit failed: $error');
+                              if (!mounted) return;
+                              GalleryUi.snack(
+                                this.context,
+                                'تعذر حفظ التعديلات، جرّب تاني',
+                                error: true,
+                              );
+                              return;
+                            }
                             if (!mounted) return;
                             Navigator.of(this.context).pop();
                             GalleryUi.snack(this.context, 'تم حفظ التعديلات');
@@ -596,7 +703,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
             ),
             if (_canDelete)
               IconButton(
-                tooltip: 'حذف المحدد',
+                tooltip: 'نقل المحدد للسلة',
                 onPressed: _isBulkDeleting ? null : () => _deleteSelected(),
                 icon: _isBulkDeleting
                     ? const SizedBox(
@@ -632,17 +739,23 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
               );
             }
 
-            final allDocs = snap.data!.docs.toList()
-              ..sort((a, b) {
-                final ad = a.data() as Map<String, dynamic>;
-                final bd = b.data() as Map<String, dynamic>;
-                final at = ad['created_at'];
-                final bt = bd['created_at'];
-                final am = at is Timestamp ? at.millisecondsSinceEpoch : 0;
-                final bm = bt is Timestamp ? bt.millisecondsSinceEpoch : 0;
-                final byDate = bm.compareTo(am);
-                return byDate != 0 ? byDate : a.id.compareTo(b.id);
-              });
+            final allDocs =
+                snap.data!.docs
+                    .where(
+                      (d) =>
+                          !galleryIsDeleted(d.data() as Map<String, dynamic>),
+                    )
+                    .toList()
+                  ..sort((a, b) {
+                    final ad = a.data() as Map<String, dynamic>;
+                    final bd = b.data() as Map<String, dynamic>;
+                    final at = ad['created_at'];
+                    final bt = bd['created_at'];
+                    final am = at is Timestamp ? at.millisecondsSinceEpoch : 0;
+                    final bm = bt is Timestamp ? bt.millisecondsSinceEpoch : 0;
+                    final byDate = bm.compareTo(am);
+                    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+                  });
 
             final searched = allDocs.where(_matchesSearch).toList();
 
@@ -754,7 +867,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                     child: GalleryHero(
                       title: 'صور المعرض',
                       subtitle:
-                          'ابحث، راجع، عدّل أو احذف — وحدد كذا صورة مرة واحدة '
+                          'ابحث، راجع، اخفي أو انقل للسلة — وحدد كذا صورة مرة واحدة '
                           'لتنظيف سريع.',
                       icon: Icons.collections_rounded,
                       stats: [
@@ -929,6 +1042,7 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
                               },
                               onLongPress: () => _toggleSelection(doc),
                               onEdit: _showEditSheet,
+                              onToggleHidden: _toggleHidden,
                               onDelete:
                                   AdminAuthService
                                       .effectiveRole
@@ -1520,6 +1634,82 @@ class _GalleryManagementPageState extends State<GalleryManagementPage> {
     ),
   );
 
+  Widget _switchTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: AdminLux.panel,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(
+          color: value ? color.withValues(alpha: 0.5) : AdminLux.line,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: color),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: AdminLux.text,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 9.5,
+                    color: AdminLux.muted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Transform.scale(
+            scale: 0.82,
+            child: Switch(
+              value: value,
+              onChanged: onChanged,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              thumbColor: WidgetStateProperty.resolveWith(
+                (states) =>
+                    states.contains(WidgetState.selected) ? color : null,
+              ),
+              trackColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? color.withValues(alpha: 0.45)
+                    : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _editPill({
     required String label,
     required bool selected,
@@ -1634,6 +1824,7 @@ class _ImageCard extends StatelessWidget {
     required this.onLongPress,
     required this.onEdit,
     this.onDelete,
+    this.onToggleHidden,
     this.selectionMode = false,
     this.selected = false,
   });
@@ -1643,6 +1834,7 @@ class _ImageCard extends StatelessWidget {
   final VoidCallback onLongPress;
   final ValueChanged<DocumentSnapshot> onEdit;
   final ValueChanged<String>? onDelete;
+  final ValueChanged<DocumentSnapshot>? onToggleHidden;
   final bool selectionMode;
   final bool selected;
 
@@ -1652,6 +1844,8 @@ class _ImageCard extends StatelessWidget {
     final url = data['url']?.toString() ?? '';
     final category = data['category']?.toString() ?? '—';
     final isAccessory = GalleryOptions.isAccessory(category);
+    final hidden = galleryIsHidden(data);
+    final cover = galleryIsCover(data);
     final detail = isAccessory
         ? (data['accessory_type']?.toString() ?? 'بدون نوع')
         : [
@@ -1763,6 +1957,29 @@ class _ImageCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (hidden || cover)
+                        Positioned(
+                          left: 6,
+                          bottom: 6,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (cover)
+                                _statusBadge(
+                                  'الغلاف',
+                                  Icons.photo_size_select_large_rounded,
+                                  AdminLux.gold,
+                                ),
+                              if (cover && hidden) const SizedBox(width: 4),
+                              if (hidden)
+                                _statusBadge(
+                                  'مخفي',
+                                  Icons.visibility_off_rounded,
+                                  AdminLux.orange,
+                                ),
+                            ],
+                          ),
+                        ),
                       if (selectionMode)
                         Positioned.fill(
                           child: Container(
@@ -1816,6 +2033,17 @@ class _ImageCard extends StatelessWidget {
                       ),
                     ),
                     if (!selectionMode) ...[
+                      if (onToggleHidden != null)
+                        _action(
+                          icon: hidden
+                              ? Icons.visibility_off_rounded
+                              : Icons.visibility_rounded,
+                          color: hidden ? AdminLux.orange : AdminLux.green,
+                          tooltip: hidden
+                              ? 'إظهار في المعرض'
+                              : 'إخفاء من المعرض',
+                          onTap: () => onToggleHidden!(doc),
+                        ),
                       _action(
                         icon: Icons.edit_outlined,
                         color: AdminLux.gold,
@@ -1826,7 +2054,7 @@ class _ImageCard extends StatelessWidget {
                         _action(
                           icon: Icons.delete_outline_rounded,
                           color: AdminLux.red,
-                          tooltip: 'حذف',
+                          tooltip: 'نقل للسلة',
                           onTap: () => onDelete!(doc.id),
                         ),
                     ],
@@ -1836,6 +2064,33 @@ class _ImageCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _statusBadge(String label, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: color.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 9.5, color: color),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 8,
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
